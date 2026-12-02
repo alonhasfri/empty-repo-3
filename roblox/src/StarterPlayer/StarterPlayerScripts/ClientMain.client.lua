@@ -45,7 +45,7 @@ local Watchdog = require(Client.Watchdog) -- 1.8.8: frees you if something left 
 Watchdog.isLocked = function(): boolean
 	local lp = game:GetService("Players").LocalPlayer
 	local BE = Client:FindFirstChild("BrainEnding") and require(Client.BrainEnding)
-	return Conversation.isOpen() or Cutscene.isPlaying() or Machines.isBusy() or GeniusIntro.isPlaying() or (BE ~= nil and BE.isPlaying()) or lp:GetAttribute("AdminFrozen") == true or (UI.state ~= nil and UI.state.dead == true)
+	return Conversation.isOpen() or Cutscene.isPlaying() or Tutorial.isPlaying() or Machines.isBusy() or GeniusIntro.isPlaying() or (BE ~= nil and BE.isPlaying()) or lp:GetAttribute("AdminFrozen") == true or (UI.state ~= nil and UI.state.dead == true)
 end
 local SpeedrunTimer = require(Client.SpeedrunTimer)
 local DayNight = require(Client.DayNight)

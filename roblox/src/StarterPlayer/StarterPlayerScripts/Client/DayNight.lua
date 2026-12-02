@@ -63,34 +63,58 @@ local function setWindows(on: boolean)
 	end
 end
 
+-- batch 2 #1: night dims the light; once it's day again (by the clock, "Always day" or the test
+-- command) the look's own light comes back. It used to stay night-grey until your brain level changed.
+local dimmed = false
+local function nightLight(night: boolean)
+	if night then
+		dimmed = true
+		Lighting.Ambient = Lighting.Ambient:Lerp(CD.NightAmbient, 0.2) -- never pitch black at night
+		Lighting.OutdoorAmbient = CD.NightOutdoor
+		return
+	end
+	if not dimmed then
+		return -- nothing to undo (and other scripts' lighting is left alone)
+	end
+	local lookAmbient = Lighting:GetAttribute("LookAmbient")
+	local lookOutdoor = Lighting:GetAttribute("LookOutdoor")
+	if typeof(lookOutdoor) == "Color3" then
+		Lighting.OutdoorAmbient = lookOutdoor
+	end
+	if typeof(lookAmbient) ~= "Color3" then
+		dimmed = false
+		return
+	end
+	local a = Lighting.Ambient
+	if math.abs(a.R - lookAmbient.R) + math.abs(a.G - lookAmbient.G) + math.abs(a.B - lookAmbient.B) < 0.02 then
+		Lighting.Ambient = lookAmbient
+		dimmed = false
+	else
+		Lighting.Ambient = a:Lerp(lookAmbient, 0.25)
+	end
+end
+
 task.spawn(function()
 	while true do
 		task.wait(1)
 		local s = UI.settings
 		if inTown() then
+			local clock
 			if Lighting:GetAttribute("TestClock") then
-				-- 1.9 test command "Time of day" (only on this screen)
-				local clock = Lighting:GetAttribute("TestClock")
-				Lighting.ClockTime = clock
-				setLamps(isNight(clock))
-				setWindows(isNight(clock))
+				-- 1.9 test command "Time of day" (only on this screen); batch 2: it dims at night too now
+				clock = Lighting:GetAttribute("TestClock")
 			elseif s and s.alwaysDay then
-				Lighting.ClockTime = Lighting:GetAttribute("LookClock") or 13
-				setLamps(false)
-				setWindows(false)
+				clock = Lighting:GetAttribute("LookClock") or 13
 			else
 				local length = CD.DayMinutes * 60
 				local t = ((os.time() + serverOffset) % length) / length -- 0..1
-				local clock = (t * 24 + CD.StartHour) % 24
-				Lighting.ClockTime = clock
-				setLamps(isNight(clock))
-				setWindows(isNight(clock))
-				-- never pitch black at night
-				if isNight(clock) then
-					Lighting.Ambient = Lighting.Ambient:Lerp(CD.NightAmbient, 0.2)
-					Lighting.OutdoorAmbient = CD.NightOutdoor
-				end
+				clock = (t * 24 + CD.StartHour) % 24
 			end
+			local night = isNight(clock)
+			Lighting.ClockTime = clock
+			setLamps(night)
+			setWindows(night)
+			nightLight(night)
 		end
 	end
 end)

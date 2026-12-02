@@ -304,8 +304,41 @@ end
 ---------------------------------------------------------------------
 local root = nil -- current cinematic frame
 
+-- batch 2 #2 (phones): the note cards get their own full-screen layer (bars reach the real edges,
+-- past the notch) and the joystick / jump button are hidden while a card is up, like the brain ending.
+local stageGui: ScreenGui? = nil
+local function stageLayer(): ScreenGui
+	if stageGui and stageGui.Parent then
+		return stageGui
+	end
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "TutorialGui"
+	sg.ResetOnSpawn = false
+	sg.IgnoreGuiInset = true
+	pcall(function()
+		sg.ScreenInsets = Enum.ScreenInsets.None
+	end)
+	sg.DisplayOrder = 30
+	sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	sg.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	stageGui = sg
+	return sg
+end
+local function setTouch(on: boolean)
+	pcall(function()
+		game:GetService("GuiService").TouchControlsEnabled = on
+	end)
+end
+function Tutorial.isPlaying(): boolean
+	return root ~= nil and root.Parent ~= nil
+end
+
 local function buildStage(color: Color3)
-	local stage = UI.new("Frame", { Name = "TutorialStage", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Active = true, ZIndex = 100, Parent = UI.gui })
+	setTouch(false)
+	local stage = UI.new("Frame", { Name = "TutorialStage", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Active = true, ZIndex = 100, Parent = stageLayer() })
+	stage.Destroying:Connect(function()
+		setTouch(true)
+	end)
 	-- letterbox bars slide in
 	local top = UI.new("Frame", { Size = UDim2.new(1, 0, 0.1, 0), Position = UDim2.fromScale(0, -0.1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 101, Parent = stage })
 	local bot = UI.new("Frame", { Size = UDim2.new(1, 0, 0.1, 0), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 101, Parent = stage })

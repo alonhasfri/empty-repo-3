@@ -559,6 +559,7 @@ end
 ---------------------------------------------------------------------
 -- GAIN: BrainTalks (1.9) - the smart scroll. The server picks clips and checks every choice.
 ---------------------------------------------------------------------
+local talksIntroShown = false
 function Stations.braintalks()
 	local T = Content.BrainTalks
 	local first = Remote.call("talks_next")
@@ -568,7 +569,11 @@ function Stations.braintalks()
 	end
 	event("braintalks")
 	local m = UI.modal(T.Title, phoneOpts(Color3.fromRGB(60, 140, 230)))
-	local intro = UI.label(m.content, T.Intro, { TextSize = UI.textSize(13), TextColor3 = Color3.fromRGB(200, 210, 230), LayoutOrder = 1 })
+	-- batch 2: the intro bar sat on top of the clip picture; it is now a toast, once per visit to the game
+	if not talksIntroShown then
+		talksIntroShown = true
+		UI.toast(T.Intro, nil, 5)
+	end
 	local card = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(18, 24, 40), Size = UDim2.new(1, 0, 0, 230), LayoutOrder = 2, Parent = m.content })
 	UI.corner(card, 16)
 	-- 1.8.7 phone pass: everything inside the card is placed by share, and the card shrinks to the
@@ -578,12 +583,7 @@ function Stations.braintalks()
 	local creator = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.06, 0.81), Size = UDim2.fromScale(0.88, 0.1), TextScaled = true, Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(170, 185, 210), Text = "", Parent = card })
 	task.defer(function()
 		local h = m.content.AbsoluteSize.Y / math.max(0.1, UI.D)
-		if h < 280 then
-			-- short (landscape phone) screen: the intro goes to a toast, the card and buttons get the room
-			intro.Visible = false
-			UI.toast(T.Intro, nil, 5)
-		end
-		card.Size = UDim2.new(1, 0, 0, math.clamp(h - (intro.Visible and 150 or 100), 90, 230))
+		card.Size = UDim2.new(1, 0, 0, math.clamp(h - 100, 90, 230))
 	end)
 	local bar = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(90, 200, 255), BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -5), Size = UDim2.new(0, 0, 0, 5), Parent = card })
 	local streak = UI.label(m.content, "", { TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Color3.fromRGB(255, 200, 90), LayoutOrder = 3 })
@@ -783,7 +783,7 @@ function Stations.quickplay()
 		UI.new("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 46), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	local factLabel = UI.label(m.content, "", { LayoutOrder = 6, TextColor3 = C.muted })
-	local index, busy, token = 1, false, 0
+	local index, busy, token = r.index or 1, false, 0 -- batch 2: reopening resumes the same question
 
 	local function show(q)
 		token += 1
@@ -1322,6 +1322,15 @@ end
 local readingFrame = nil
 
 function Stations.reading(d)
+	-- batch 2 #5: never on top of the phone, a minigame or another pop-up: wait until they close
+	local waited = 0
+	while UI.isModalOpen() and waited < 90 do
+		task.wait(0.5)
+		waited += 0.5
+	end
+	if UI.isModalOpen() then
+		return -- still busy: the server counts a pop-up left open as read after a while
+	end
 	if readingFrame then
 		readingFrame:Destroy()
 	end
@@ -1404,6 +1413,7 @@ function Stations.reading(d)
 	end
 	task.spawn(function()
 		while not done and f.Parent do
+			f.Visible = not UI.isModalOpen() -- batch 2 #5: tuck it away while the phone or a pop-up is open
 			timer.Text = math.floor(os.clock() - opened) .. "s"
 			if d.tier == 1 and math.random() < 0.15 then
 				-- the skip button runs away

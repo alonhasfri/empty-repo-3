@@ -144,7 +144,11 @@ local function slotFor(part: BasePart, role: string, orig): string?
 	elseif role == "wall" then
 		return "wall"
 	elseif role == "floor" then
-		return part.Name == "Grass" and nil or "floor"
+		-- batch 2 #16: `x and nil or y` always gave "floor"; grass keeps its own look
+		if part.Name == "Grass" then
+			return nil
+		end
+		return "floor"
 	elseif role == "trim" then
 		return "trim"
 	end
@@ -256,6 +260,10 @@ local function applyLighting(styleName: string)
 	cc.Contrast = L.contrast
 	cc.TintColor = L.tint
 	Lighting:SetAttribute("LookClock", Lighting.ClockTime) -- 1.8.1: "Always day" goes back to the style's own time
+	-- batch 2 #1: the look's own light, so night (DayNight) and weather (Weather) can put it back
+	Lighting:SetAttribute("LookAmbient", L.ambient)
+	Lighting:SetAttribute("LookOutdoor", Lighting.OutdoorAmbient)
+	Lighting:SetAttribute("LookDensity", L.density)
 end
 
 local function applyCashGrabParts(look: string)

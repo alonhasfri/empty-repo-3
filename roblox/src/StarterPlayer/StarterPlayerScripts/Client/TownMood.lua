@@ -156,10 +156,11 @@ end
 
 function BUILD.realistic()
 	local facts = Content.MoodFacts or { "🐙 Octopuses have 3 hearts.", "🍯 Honey never goes bad.", "🌍 Earth is 4.5 billion years old." }
+	local offset = math.random(0, #facts - 1) -- batch 2 #19: different facts each time, not always the first 4
 	for i, pos in ipairs(ring(4, 46, 0)) do
 		local g = ground(pos)
 		local screen = part({ Size = Vector3.new(12, 6, 0.4), CFrame = CFrame.lookAt(g + Vector3.new(0, 8, 0), PLAZA + Vector3.new(0, 8, 0)), Color = Color3.fromRGB(20, 25, 35) })
-		sign(screen, "💡 DID YOU KNOW?\n" .. facts[((i - 1) % #facts) + 1], Color3.fromRGB(220, 235, 255), Enum.NormalId.Front)
+		sign(screen, "💡 DID YOU KNOW?\n" .. facts[((i - 1 + offset) % #facts) + 1], Color3.fromRGB(220, 235, 255), Enum.NormalId.Front)
 		part({ Size = Vector3.new(0.6, 5, 0.6), CFrame = CFrame.new(g + Vector3.new(0, 2.5, 0)), Color = Color3.fromRGB(150, 155, 165), Material = Enum.Material.Metal })
 	end
 	for _, pos in ipairs(ring(6, 30, 0)) do

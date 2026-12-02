@@ -234,14 +234,22 @@ function DataService.resetProgress(player: Player): (boolean, string?)
 	if not ok then
 		return false, "save"
 	end
-	DataService.forget(player)
+	-- batch 2 #8: write the fresh save FIRST (with autosave paused so it can't write the old data
+	-- over it), and only forget the profile once that worked. If it fails, the player keeps playing
+	-- normally with their old save.
+	noSave[player] = true
 	local removed = pcall(function()
 		-- keep only the reset time, so the cooldown still works after the reset
 		local fresh = defaultData()
 		fresh.lastReset = now
 		store:SetAsync(key(player.UserId), fresh)
 	end)
-	return removed, removed and nil or "save"
+	if not removed then
+		noSave[player] = nil
+		return false, "save"
+	end
+	DataService.forget(player)
+	return true, nil
 end
 
 -- Admin: delete a player's data (Roblox data-deletion requests)
@@ -252,7 +260,11 @@ function DataService.wipe(userId: number): boolean
 	local ok = pcall(function()
 		store:RemoveAsync(key(userId))
 	end)
-	return ok
+	-- batch 2 #7: also delete the "Reset my progress" backup copy, or a deletion request leaves data behind
+	local okBackup = pcall(function()
+		store:RemoveAsync(key(userId) .. "_backup")
+	end)
+	return ok and okBackup
 end
 
 -- Admin: read another player's manual rank while they're offline is not needed in 1.0.

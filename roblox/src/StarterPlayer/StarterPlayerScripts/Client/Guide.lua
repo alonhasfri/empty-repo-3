@@ -96,7 +96,7 @@ local function pick(st)
 		return G.PickDoor, nil
 	end
 	if isAnimal(st) then
-		return G.Animal, "Station_clickbait"
+		return (G.AnimalBy and G.AnimalBy[st.stage]) or G.Animal, "Station_clickbait"
 	end
 	if st.path == "Lose" then
 		return G.LoseStands, "Station_clickbait"

@@ -95,6 +95,11 @@ local function sendReading(player)
 	if not data or sess.reading then
 		return
 	end
+	-- batch 2 #5: flies and worms can't read (the text shrank to one emoji = a blank pop-up)
+	if Brain.decayLevel(data.cells) >= 3 then
+		sess.nextReading = os.clock() + Config.ReadingPopupMin
+		return
+	end
 	local isTOS = math.random() < Config.TOSChance and not data.badges.ReadTOS
 	local text = isTOS and Content.TermsOfService or Content.ReadingTexts[math.random(1, #Content.ReadingTexts)]
 	local id = newId()

@@ -22,7 +22,24 @@ local holder: Part? = nil
 local emitter: ParticleEmitter? = nil
 local puddles = {}
 local atmo: Atmosphere? = nil
-local baseDensity = nil
+local currentKind: string? = nil
+
+-- batch 2 #1: fog/rain haze sits on top of the CURRENT look's density (Style.applyLighting sets
+-- LookDensity). It used to save the density once and write that stale value back after every rain.
+local function applyDensity()
+	atmo = atmo or Lighting:FindFirstChildOfClass("Atmosphere")
+	local base = Lighting:GetAttribute("LookDensity")
+	if not atmo or typeof(base) ~= "number" then
+		return
+	end
+	local kind = currentKind
+	atmo.Density = base + ((kind == "fog" and CW.FogDensity) or (kind == "rain" and CW.RainHaze) or (kind == "snow" and CW.SnowHaze) or 0)
+end
+Lighting:GetAttributeChangedSignal("LookDensity"):Connect(function()
+	if currentKind then
+		applyDensity()
+	end
+end)
 
 local function ensureHolder()
 	if holder and holder.Parent then
@@ -94,13 +111,8 @@ local function apply(kind: string?)
 		emitter = nil
 	end
 	clearPuddles()
-	atmo = atmo or Lighting:FindFirstChildOfClass("Atmosphere")
-	if atmo and baseDensity == nil then
-		baseDensity = atmo.Density
-	end
-	if atmo and baseDensity then
-		atmo.Density = baseDensity + ((kind == "fog" and CW.FogDensity) or (kind == "rain" and CW.RainHaze) or (kind == "snow" and CW.SnowHaze) or 0)
-	end
+	currentKind = kind
+	applyDensity()
 	local few = UI.effects() <= 0 or (UI.settings and UI.settings.lowGraphics)
 	if kind == "rain" then
 		local e = Instance.new("ParticleEmitter")
