@@ -506,7 +506,7 @@ Config.GamePasses = {
 		path = "Gain",
 		cellsLost = 0,
 		name = "VIP Library Card",
-		desc = "VIP tag and +10% brain cells from the library.",
+		desc = "A gold [VIP] tag by your name. (No extra brain cells: passes never buy brain cells.)", -- batch 2 #13: it used to sell +10% brain cells, which broke the Store's own promise
 	},
 	ExtraHints = {
 		id = 0,
@@ -1488,7 +1488,7 @@ Config.Icons = {
 	camera = 92077948706642,
 	-- 1.9.3 (user: "everything should have full 3D icons"): gadgets (hotbar tools), the bus app and More
 	duck = 115794845018076,
-	rain = 81257653102441,
+	rain = 79695929146711,
 	boots = 121966556353126,
 	remote = 96281161287625,
 	goggles = 114159496420099,

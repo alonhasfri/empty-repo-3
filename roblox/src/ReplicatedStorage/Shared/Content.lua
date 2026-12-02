@@ -1687,6 +1687,7 @@ Content.Minigames = {
 	Pay = "💰 +%d coins",
 	Again = "🔁 Another shift",
 	FailTip = "💡 So close! Rounds are short: tap fast and go straight for the goal. Tap 🔁 to try again.",
+	FailTipLow = "💡 Rounds are short: tap as fast as you can and go straight for the goal. Tap 🔁 to try again.", -- batch 2 #17: no "So close!" after 0 points
 	GoalDone = "🎉 Goal reached!",
 	StarWords = { "Done!", "Nice and quick!", "LIGHTNING FAST!" }, -- 1.9.3: 1-3 speed stars -- 1.9.3: the round ends by itself at the goal
 	Break = "Take a break",

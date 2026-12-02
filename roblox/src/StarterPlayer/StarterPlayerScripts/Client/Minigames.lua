@@ -54,7 +54,7 @@ function GAMES.scan(area, ctx)
 	local belt = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(60, 64, 76), Position = UDim2.fromScale(0, 0.42), Size = UDim2.new(1, 0, 0, 10), Parent = area })
 	UI.corner(belt, 5)
 	local hint = label(area, MG.TapToScan, { Size = UDim2.new(1, 0, 0.12, 0), Font = UI.T.body })
-	local item = tapButton(area, "", { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(84, 84), BackgroundTransparency = 1, Position = UDim2.fromScale(-0.2, 0.42) }, function() end)
+	local item = tapButton(area, "", { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(120, 120), BackgroundTransparency = 1, Position = UDim2.fromScale(-0.2, 0.42) }, function() end)
 	local bags = row(area, 0.62, 0.3, 2)
 	local soft = tapButton(bags, MG.SoftBag, { LayoutOrder = 1, BackgroundColor3 = Color3.fromRGB(90, 140, 200) }, function() end)
 	local strong = tapButton(bags, MG.StrongBag, { LayoutOrder = 2, BackgroundColor3 = Color3.fromRGB(150, 110, 70) }, function() end)
@@ -1188,7 +1188,9 @@ function Minigames.play(info, opts)
 			UI.sound(stars == 3 and "BadgeSparkle" or "LevelUp", 0.4)
 		end
 		if not good and not r.flagged then
-			UI.label(m.content, MG.FailTip, { LayoutOrder = 2, TextColor3 = UI.T.muted }) -- 1.9.3: not a dead end
+			-- batch 2 #17: "So close!" only when you really were close (half the goal or more)
+			local close = (r.score or 0) >= math.max(1, (r.pass or 0) / 2)
+			UI.label(m.content, close and MG.FailTip or MG.FailTipLow, { LayoutOrder = 2, TextColor3 = UI.T.muted }) -- 1.9.3: not a dead end
 		end
 		if r.flagged then
 			UI.label(m.content, MG.TooFast, { LayoutOrder = 2, TextColor3 = UI.Colors.bad })
@@ -1219,7 +1221,8 @@ function Minigames.play(info, opts)
 		local top =UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1, Parent = m.content })
 		local timeL = label(top, "", { Size = UDim2.fromScale(0.33, 1), TextXAlignment = Enum.TextXAlignment.Left })
 		local scoreL = label(top, "", { Size = UDim2.fromScale(0.33, 1), Position = UDim2.fromScale(0.33, 0) })
-		local goalL = label(top, string.format(MG.Goal, info.pass or 0), { Size = UDim2.fromScale(0.33, 1), Position = UDim2.fromScale(0.66, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = UI.T.muted })
+		-- batch 2 #17: the score already reads "⭐ 3 / 6", so this corner stays empty until the goal is reached
+		local goalL = label(top, "", { Size = UDim2.fromScale(0.33, 1), Position = UDim2.fromScale(0.66, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = UI.T.muted })
 		local barBack = UI.new("Frame", { BackgroundColor3 = UI.T.panel2, Size = UDim2.new(1, 0, 0, 8), LayoutOrder = 2, Parent = m.content })
 		UI.corner(barBack, 4)
 		local barFill = UI.new("Frame", { BackgroundColor3 = UI.T.accent, Size = UDim2.fromScale(1, 1), Parent = barBack })

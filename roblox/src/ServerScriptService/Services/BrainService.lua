@@ -590,9 +590,7 @@ function BrainService.gain(player, points: number, reason: string?)
 		local mult = Brain.gainMultiplier(data.cells)
 		local glasses = BrainService.currentGlasses(player)
 		local boost = glasses and glasses.boost or 1
-		if reason == "library" and data.perks.VIPLibrary then
-			boost *= 1.1
-		end
+		-- batch 2 #13 (honest money): the VIP Library Card no longer adds brain cells ("passes never buy brain cells")
 		amount = math.max(1, data.cells * Config.Rates.GainRate) * mult * points * boost * BrainService.boost.Gain * castleMult(data)
 		-- 1.9.1 inventions: clean water and space travel make every brain gain bigger
 		local IP = Config.InventionPerks
