@@ -79,15 +79,30 @@ local chipRow = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.f
 })
 local iqChip = UI.chip(chipRow, "IQ 100", Color3.fromRGB(255, 170, 40), { TextSize = UI.textSize(12), Size = UDim2.fromOffset(10, UI.textSize(12) + 6) })
 local coinChip = UI.chip(chipRow, "", Color3.fromRGB(230, 180, 30), { TextSize = UI.textSize(12), Size = UDim2.fromOffset(10, UI.textSize(12) + 6), Visible = false })
-themedPart(function(T)
-	-- 1.9 kit: the counter card is a calm panel with a thin light outline (was darkened theme + black stroke)
-	top.BackgroundColor3 = T.bg
-	top.BackgroundTransparency = 0.12
-	UI.corner(top, 12)
-	UI.stroke(top, Color3.new(1, 1, 1), 2, 0.88)
-	cellsLabel.Font = T.title
-	iqChip.Font = T.font
-	coinChip.Font = T.font
+-- 1.9.6 brain looks: the card is painted in your brain's look (fancy / glass / toy / cash grab / washed)
+UI.skin(top)
+UI.onLook(function(L, key)
+	cellsLabel.Font = L.title
+	cellsLabel.TextColor3 = L.text
+	local st = cellsLabel:FindFirstChildOfClass("UIStroke")
+	if st then
+		st.Transparency = (key == "fancy" or key == "washed") and 1 or 0 -- dark text needs no outline
+	end
+	iqChip.Font = L.font
+	coinChip.Font = L.font
+	if L.titleFace then
+		pcall(function()
+			cellsLabel.FontFace = Font.new(L.titleFace, Enum.FontWeight.Bold)
+		end)
+	end
+	-- the washed-out look: no bright chips either
+	if key == "washed" then
+		iqChip.BackgroundColor3, coinChip.BackgroundColor3 = L.inner, L.inner
+		iqChip.TextColor3, coinChip.TextColor3 = L.text, L.text
+	else
+		iqChip.BackgroundColor3, coinChip.BackgroundColor3 = Color3.fromRGB(255, 170, 40), Color3.fromRGB(230, 180, 30)
+		iqChip.TextColor3, coinChip.TextColor3 = Color3.new(1, 1, 1), Color3.new(1, 1, 1)
+	end
 end)
 
 -- 1.9 (UI judge): ONE chip row under the counter card for status and career (no floating status lines)
@@ -147,6 +162,18 @@ local stripFill = UI.new("Frame", { Size = UDim2.fromScale(0, 1), Parent = strip
 UI.corner(stripFill, 3)
 local stripGo = UI.new("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(64, 54), Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = Color3.new(1, 1, 1), Text = PS.Go, Parent = strip })
 UI.corner(stripGo, 10)
+-- 1.9.6 brain looks: the strip is a look panel, GO is the look's main button
+UI.skin(strip)
+UI.skin(stripGo, "primary")
+UI.onLook(function(L)
+	stripText.TextColor3 = L.text
+	stripText.Font = L.font
+	stripGo.TextColor3 = L.primText
+	stripGo.Font = L.title
+	stripFill.BackgroundColor3 = L.accent
+	stripBar.BackgroundColor3 = L.inner
+	stripBar.BackgroundTransparency = L.innerT or 0
+end)
 local stripTarget = nil
 stripGo.Activated:Connect(function()
 	Hud.tutorialEvent("go") -- batch 2 #3: the tutorial's "Tap GO" step
@@ -157,11 +184,7 @@ end)
 -- 1.9.1 fun fixes ("no visible short-term goal on Lose"): the strip shows the NEXT animal form and how close you
 -- are (log scale, like the brain shrinking feels), with the stages Human › Barely human › Animal › Rock.
 local function updateLoseStrip(st)
-	local T = UI.T
-	strip.BackgroundColor3 = T.bg
-	strip.BackgroundTransparency = 0.12
-	stripFill.BackgroundColor3 = Color3.fromRGB(255, 90, 180)
-	stripGo.BackgroundColor3 = Color3.fromRGB(255, 90, 180)
+	stripFill.BackgroundColor3 = UI.look().accent -- 1.9.6: the strip itself is painted by the brain look
 	local stages = Brain.Stages
 	local cells = math.max(1, st.cells or 1)
 	local idx = #stages
@@ -180,7 +203,7 @@ local function updateLoseStrip(st)
 	for i, l in ipairs(stepLabels) do
 		l.Text = (i > 1 and "› " or "") .. (PS.LoseSteps[i] or "")
 		local active = (cur.key == "human" and i == 1) or (cur.key == "barelyhuman" and i == 2) or (cur.key ~= "human" and cur.key ~= "barelyhuman" and cur.key ~= "dead" and i == 3) or (cur.key == "dead" and i == 4)
-		l.TextColor3 = active and Color3.fromRGB(255, 120, 200) or Color3.fromRGB(150, 150, 170)
+		l.TextColor3 = active and UI.look().accent or UI.look().muted
 	end
 	if not nxt then
 		stripText.Text = PS.LoseDone
@@ -219,11 +242,7 @@ local function updateStrip(st)
 	for i, l in ipairs(stepLabels) do
 		l.Text = (i > 1 and "› " or "") .. PS.Steps[i]
 	end
-	local T = UI.T
-	strip.BackgroundColor3 = T.bg
-	strip.BackgroundTransparency = 0.12
-	stripFill.BackgroundColor3 = T.accent
-	stripGo.BackgroundColor3 = T.accent
+	stripFill.BackgroundColor3 = UI.look().accent -- 1.9.6: the strip itself is painted by the brain look
 	local c = st.career
 	local step, msg, share, go = 1, PS.PickJob, 0, "jobs"
 	-- 1.9.1 (user: "make the progression easier to know what you're gonna do next"): every line says the
@@ -250,7 +269,8 @@ local function updateStrip(st)
 		step, msg, share, go = 2, string.format(PS.Promo, c.xp or 0, c.nextXP or 1, c.nextTitle or "?", unlock), (c.xp or 0) / math.max(1, c.nextXP or 1), "work"
 	end
 	for i, l in ipairs(stepLabels) do
-		l.TextColor3 = i == step and T.accent or (i < step and Color3.fromRGB(200, 205, 215) or Color3.fromRGB(120, 126, 145))
+		local L = UI.look()
+		l.TextColor3 = i == step and L.accent or (i < step and L.text or L.muted)
 	end
 	stripText.Text = msg
 	stripFill.Size = UDim2.fromScale(math.clamp(share, 0.02, 1), 1)
@@ -316,23 +336,18 @@ local function iconButton(parent, item, order: number, onClick)
 		Size = UDim2.fromOffset(math.max(60, MT), math.max(60, MT)),
 		Parent = parent,
 	})
-	UI.corner(b, 12)
-	UI.stroke(b, Color3.new(1, 1, 1), 2, 0.88)
-	local stripe = UI.new("Frame", { Position = UDim2.new(0.2, 0, 0, 0), Size = UDim2.new(0.6, 0, 0, 3), BackgroundColor3 = item.color, BorderSizePixel = 0, Parent = b })
-	UI.corner(stripe, 2)
+	UI.skin(b, "tile") -- 1.9.6 brain looks (the button's own colour stripe is gone: the look carries it)
 	local emoji = text(b, { Position = UDim2.new(0.2, 0, 0, 6), Size = UDim2.new(0.6, 0, 0.5, 0), Text = item.icon })
 	-- 1.9.1 real icon art instead of the emoji (UI.iconImage / UI.drawPhoneIcon)
 	local art, tint, rot = UI.iconImage(item.key)
 	if art or item.key == "phone" then
 		emoji.Text = ""
 		if art then
-			-- batch 2 #7: the same light tile + colourful icon as the phone apps
-			local tile = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5), Size = UDim2.new(0.62, 0, 0.62, 0), BackgroundColor3 = Color3.new(1, 1, 1), Parent = b }, {
+			-- 1.9.6 brain looks: the colourful icon sits right on the look-coloured button (as in the mockups)
+			local tile = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 3), Size = UDim2.new(0.7, 0, 0.66, 0), BackgroundTransparency = 1, Parent = b }, {
 				UI.new("UIAspectRatioConstraint", { AspectRatio = 1 }),
-				UI.new("UICorner", { CornerRadius = UDim.new(0.27, 0) }),
-				UI.new("UIGradient", { Color = ColorSequence.new(Config.UI.IconTile, Config.UI.IconTile2), Rotation = 90 }),
 			})
-			local img = UI.new("ImageLabel", { BackgroundTransparency = 1, Image = art, ImageColor3 = tint or Color3.new(1, 1, 1), Rotation = rot or 0, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromScale(0.04, 0.04), Size = UDim2.fromScale(0.92, 0.92), Parent = tile })
+			local img = UI.new("ImageLabel", { BackgroundTransparency = 1, Image = art, ImageColor3 = UI.look().iconTint or tint or Color3.new(1, 1, 1), Rotation = rot or 0, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromScale(1, 1), Parent = tile })
 			UI.watchIcon(img, function() -- 1.9.3: picture failed to load: show the emoji again
 				tile:Destroy()
 				emoji.Text = item.icon
@@ -344,7 +359,7 @@ local function iconButton(parent, item, order: number, onClick)
 		end
 	end
 	-- labels: a fixed 13 px white bold label (never auto-scaled, so "Quick Play" matches its neighbours)
-	local name = text(b, { Position = UDim2.new(0, 2, 1, -20), Size = UDim2.new(1, -4, 0, 16), Text = item.name, Font = Enum.Font.GothamBold, TextScaled = true })
+	local name = text(b, { Position = UDim2.new(0, 2, 1, -20), Size = UDim2.new(1, -4, 0, 16), Text = item.name, Font = UI.look().font, TextColor3 = UI.look().text, TextScaled = true })
 	UI.new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 9, Parent = name }) -- shrinks long names like "Quick Play" to fit instead of cutting them
 	local _ = name
 	local scale = UI.new("UIScale", { Parent = b })
@@ -811,12 +826,10 @@ nameLabel.TextStrokeTransparency = 0.35 -- 1.8.5: the speaker name was faint on 
 nameLabel.TextStrokeColor3 = Color3.fromRGB(20, 20, 30)
 local speech = text(bubble, { Position = UDim2.fromOffset(54, 24), Size = UDim2.new(1, -62, 1, -28), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Font = Enum.Font.GothamMedium, Text = "" })
 UI.new("UITextSizeConstraint", { MaxTextSize = 16, Parent = speech })
-themedPart(function(T)
-	bubble.BackgroundColor3 = T.bg
-	bubble.BackgroundTransparency = math.min(0.2, T.bgT + 0.05)
-	UI.corner(bubble, 16)
-	UI.stroke(bubble, Color3.new(1, 1, 1), 2, 0.88) -- 1.9 kit: calm panel, thin light border
-	speech.TextColor3 = T.text
+UI.skin(bubble) -- 1.9.6 brain looks
+UI.onLook(function(L)
+	speech.TextColor3 = L.text
+	speech.Font = L.body
 end)
 
 local MOOD = {
@@ -847,6 +860,11 @@ local objectiveLabel = UI.new("TextLabel", {
 })
 UI.new("UITextSizeConstraint", { MaxTextSize = 16, Parent = objectiveLabel }) -- 1.9.3: no giant banner on phones
 UI.corner(objectiveLabel, 10)
+UI.skin(objectiveLabel) -- 1.9.6 brain looks
+UI.onLook(function(L)
+	objectiveLabel.TextColor3 = L.text
+	objectiveLabel.Font = L.font
+end)
 UI.autoScale(objectiveLabel)
 function Hud.objective(msg: string?)
 	objectiveLabel.Text = msg or ""
@@ -1204,6 +1222,7 @@ function Hud.update(st)
 	pcall(rewardFeedback, st)
 	updatePower(st)
 	UI.setTier(st.tier)
+	UI.refreshLook() -- 1.9.6 brain looks
 	if st.settings then
 		Hud.layoutCounter(st.settings)
 		if tutState.path ~= st.path then

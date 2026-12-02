@@ -771,57 +771,294 @@ end
 -- buttons and the same red close button. Brain level only changes the accent line, roundness, outline
 -- and title font, never the colours of the body (the cream / yellow / white / neon skins made the game
 -- look "all over the place").
-local BASE = {
-	bg = Color3.fromRGB(27, 32, 48), -- #1B2030
-	header = Color3.fromRGB(27, 32, 48),
-	title = Color3.fromRGB(245, 246, 250),
-	text = Color3.fromRGB(245, 246, 250), -- #F5F6FA
-	muted = Color3.fromRGB(168, 176, 200), -- #A8B0C8
-	card = Color3.fromRGB(42, 49, 71), -- #2A3147
-	btn = Color3.fromRGB(62, 74, 107), -- #3E4A6B secondary
-	btnText = Color3.new(1, 1, 1),
-	stroke = Color3.new(1, 1, 1),
-	strokeT = 0.88,
-	strokeW = 1.5,
-	radius = 16,
-	closeBg = Color3.fromRGB(240, 72, 90), -- #F0485A, the same close button on every pop-up
-	closeFg = Color3.new(1, 1, 1),
-	light = false,
-}
-local function kit(over)
-	local t = table.clone(BASE)
-	for k, v in pairs(over) do
-		t[k] = v
-	end
-	return t
+---------------------------------------------------------------------
+-- 1.9.6 BRAIN LOOKS (user, Dec 2, from the mockups on the "Brain game UI: 3 looks" page: "make them appear
+-- based on how smart/dumb you are"). The whole HUD and every pop-up follow your brain:
+--   really smart (Gain, IQ 135+)  -> fancy    : white marble + gold, serif titles, soft shadows
+--   a bit smart  (Gain, IQ 100+)  -> glass    : dark see-through glass, light edge, soft shadows
+--   regular      (start / low)    -> toy      : chunky blue, dark outline, a raised 3D edge
+--   medium dumb  (Lose)           -> cashgrab : neon purple/pink/orange, yellow outline, pink glow
+--   really dumb  (Lose < 45B, animals) -> washed : flat greys, faded (prices and buttons stay clear)
+-- Depth: `shadow` = a soft dark copy behind the panel, `lip` = a solid darker edge under it (toy feel),
+-- `glow` = a coloured halo around it. `pop` holds the pop-up colours (white body + dark text = light).
+---------------------------------------------------------------------
+local function rgb(r, g, b)
+	return Color3.fromRGB(r, g, b)
 end
-UI.PopStyles = {
-	-- batch 2 #4: one shape for all (radius 14, thin outline); only the accent line colour shows the brain level
-	clean = kit({ line = Color3.fromRGB(255, 200, 61), radius = 14 }), -- really smart: gold
-	glass = kit({ line = Color3.fromRGB(77, 168, 255), radius = 14 }), -- smart: blue
-	storybook = kit({ line = Color3.fromRGB(154, 107, 255), radius = 14 }), -- average / new: purple
-	bubbly = kit({ line = Color3.fromRGB(255, 138, 61), radius = 14 }), -- Lose / animals: orange
-	neon = kit({ line = Color3.fromRGB(255, 79, 163), radius = 14 }), -- really dumb: pink
+UI.Looks = {
+	fancy = {
+		card1 = rgb(255, 255, 255), card2 = rgb(239, 231, 214), cardT = 0,
+		stroke = rgb(217, 178, 90), strokeW = 2, strokeT = 0, radius = 14,
+		shadow = rgb(60, 40, 0), shadowT = 0.62, shadowY = 8,
+		text = rgb(43, 36, 22), muted = rgb(110, 96, 64),
+		font = Enum.Font.GothamBold, title = Enum.Font.Merriweather, body = Enum.Font.GothamMedium,
+		titleFace = "rbxasset://fonts/families/Merriweather.json", -- a bold serif for titles (Garamond was thin)
+		inner = rgb(251, 247, 238), innerT = 0, accent = rgb(217, 178, 90),
+		prim1 = rgb(246, 227, 168), prim2 = rgb(184, 145, 60), primText = rgb(60, 42, 8), primStroke = rgb(184, 145, 60),
+		close1 = rgb(246, 227, 168), close2 = rgb(184, 145, 60),
+		tile1 = rgb(255, 255, 255), tile2 = rgb(239, 231, 214),
+		pop = { bg1 = rgb(255, 255, 255), bg2 = rgb(244, 237, 222), head1 = rgb(255, 255, 255), head2 = rgb(247, 240, 225), title = rgb(43, 36, 22), text = rgb(43, 36, 22), muted = rgb(110, 96, 64), row = rgb(255, 255, 255), btn = rgb(236, 226, 200), btnText = rgb(43, 36, 22), light = true },
+	},
+	glass = {
+		card1 = rgb(34, 42, 66), card2 = rgb(16, 20, 34), cardT = 0.12,
+		stroke = rgb(255, 255, 255), strokeW = 1, strokeT = 0.82, radius = 16,
+		shadow = rgb(0, 0, 0), shadowT = 0.55, shadowY = 8,
+		text = rgb(255, 255, 255), muted = rgb(196, 203, 224),
+		font = Enum.Font.GothamBold, title = Enum.Font.GothamBlack, body = Enum.Font.GothamMedium,
+		inner = rgb(255, 255, 255), innerT = 0.93, accent = rgb(77, 168, 255),
+		prim1 = rgb(95, 180, 255), prim2 = rgb(47, 126, 240), primText = rgb(255, 255, 255),
+		close1 = rgb(255, 107, 125), close2 = rgb(226, 58, 82),
+		tile1 = rgb(40, 50, 80), tile2 = rgb(16, 20, 34),
+		pop = { bg1 = rgb(35, 43, 69), bg2 = rgb(22, 27, 44), head1 = rgb(48, 74, 120), head2 = rgb(35, 43, 69), title = rgb(255, 255, 255), text = rgb(255, 255, 255), muted = rgb(170, 180, 212), row = rgb(46, 55, 84), btn = rgb(62, 74, 107), btnText = rgb(255, 255, 255), light = false },
+	},
+	toy = {
+		card1 = rgb(79, 141, 255), card2 = rgb(47, 95, 224), cardT = 0,
+		stroke = rgb(18, 36, 94), strokeW = 3, strokeT = 0, radius = 18,
+		lip = rgb(18, 36, 94), lipY = 5,
+		text = rgb(255, 255, 255), muted = rgb(214, 226, 255),
+		font = Enum.Font.FredokaOne, title = Enum.Font.FredokaOne, body = Enum.Font.FredokaOne,
+		inner = rgb(28, 60, 158), innerT = 0, accent = rgb(255, 210, 63),
+		prim1 = rgb(126, 227, 106), prim2 = rgb(47, 179, 76), primText = rgb(255, 255, 255), primStroke = rgb(18, 36, 94),
+		close1 = rgb(255, 122, 138), close2 = rgb(238, 51, 80),
+		tile1 = rgb(180, 139, 255), tile2 = rgb(122, 77, 255),
+		pop = { bg1 = rgb(255, 255, 255), bg2 = rgb(238, 244, 255), head1 = rgb(79, 141, 255), head2 = rgb(47, 95, 224), title = rgb(255, 255, 255), text = rgb(18, 36, 94), muted = rgb(60, 79, 134), row = rgb(232, 240, 255), btn = rgb(79, 141, 255), btnText = rgb(255, 255, 255), light = true },
+	},
+	cashgrab = {
+		card1 = rgb(166, 77, 255), card2 = rgb(91, 16, 214), cardT = 0,
+		stroke = rgb(255, 230, 0), strokeW = 3, strokeT = 0, radius = 18,
+		lip = rgb(43, 5, 112), lipY = 5, glow = rgb(255, 47, 176), glowT = 0.45,
+		text = rgb(255, 255, 255), muted = rgb(255, 240, 150),
+		font = Enum.Font.FredokaOne, title = Enum.Font.LuckiestGuy, body = Enum.Font.FredokaOne,
+		inner = rgb(0, 0, 0), innerT = 0.72, accent = rgb(255, 230, 0),
+		prim1 = rgb(255, 47, 176), prim2 = rgb(255, 122, 0), primText = rgb(255, 255, 255), primStroke = rgb(255, 255, 255),
+		close1 = rgb(255, 60, 80), close2 = rgb(220, 20, 50),
+		tile1 = rgb(166, 77, 255), tile2 = rgb(91, 16, 214),
+		pop = { bg1 = rgb(166, 77, 255), bg2 = rgb(91, 16, 214), head1 = rgb(255, 47, 176), head2 = rgb(255, 122, 0), title = rgb(255, 255, 255), text = rgb(255, 255, 255), muted = rgb(255, 240, 150), row = rgb(120, 40, 220), btn = rgb(255, 47, 176), btnText = rgb(255, 255, 255), light = false },
+	},
+	washed = {
+		card1 = rgb(142, 145, 150), card2 = rgb(142, 145, 150), cardT = 0,
+		stroke = rgb(120, 122, 126), strokeW = 1, strokeT = 0.6, radius = 8,
+		text = rgb(31, 32, 35), muted = rgb(44, 46, 50),
+		font = Enum.Font.GothamMedium, title = Enum.Font.GothamMedium, body = Enum.Font.Gotham,
+		inner = rgb(163, 166, 171), innerT = 0, accent = rgb(75, 77, 82),
+		prim1 = rgb(90, 92, 97), prim2 = rgb(90, 92, 97), primText = rgb(255, 255, 255),
+		close1 = rgb(90, 92, 97), close2 = rgb(90, 92, 97),
+		tile1 = rgb(142, 145, 150), tile2 = rgb(142, 145, 150), iconTint = rgb(205, 205, 205),
+		pop = { bg1 = rgb(154, 157, 162), bg2 = rgb(154, 157, 162), head1 = rgb(127, 130, 135), head2 = rgb(127, 130, 135), title = rgb(255, 255, 255), text = rgb(31, 32, 35), muted = rgb(44, 46, 50), row = rgb(176, 179, 184), btn = rgb(90, 92, 97), btnText = rgb(255, 255, 255), light = true },
+	},
 }
 
-function UI.popupStyle(): string
-	local st = UI.state or {}
+-- which look your brain gets
+function UI.lookFor(st): string
+	st = st or {}
 	local animal = st.stage ~= nil and st.stage ~= "human" and st.stage ~= "barelyhuman"
-	if st.path == "Lose" or animal then
-		if not animal and (st.cells or math.huge) < Config.UI.NeonBelowCells then
-			return "neon"
-		end
-		return "bubbly"
+	if animal or (st.path == "Lose" and (st.cells or math.huge) < Config.UI.NeonBelowCells) then
+		return "washed"
+	end
+	if st.path == "Lose" then
+		return "cashgrab"
 	end
 	if st.path == "Gain" then
 		local iq = st.iq or 0
 		if iq >= Config.UI.CleanCardIQ then
-			return "clean"
+			return "fancy"
 		elseif iq >= Config.UI.GlassIQ then
 			return "glass"
 		end
 	end
-	return "storybook"
+	return "toy"
+end
+function UI.popupStyle(): string
+	return UI.lookFor(UI.state)
+end
+function UI.look()
+	return UI.Looks[UI.popupStyle()] or UI.Looks.toy
+end
+
+-- the pop-up palette of each look, in the shape the pop-up code reads
+UI.PopStyles = {}
+for key, L in pairs(UI.Looks) do
+	local p = L.pop
+	UI.PopStyles[key] = {
+		bg = p.bg1, bg2 = p.bg2, header = p.head1, header2 = p.head2, title = p.title, text = p.text, muted = p.muted,
+		card = p.row, btn = p.btn, btnText = p.btnText, stroke = L.stroke, strokeT = L.strokeT, strokeW = L.strokeW,
+		radius = L.radius, closeBg = L.close2, closeBg1 = L.close1, closeFg = rgb(255, 255, 255), line = L.accent,
+		light = p.light, look = key, font = L.font, title_font = L.title, titleFace = L.titleFace, body = L.body,
+		prim1 = L.prim1, prim2 = L.prim2, primText = L.primText, primStroke = L.primStroke,
+	}
+end
+
+-- DEPTH: a shadow / raised edge / glow that sits BEHIND a panel (a sibling, since a child would draw on top).
+-- It follows the panel's real on-screen spot and size (so UIScale and moving panels are fine).
+function UI.backing(target: GuiObject, L)
+	local old = target.Parent and target.Parent:FindFirstChild(target.Name .. "_Backing")
+	if old then
+		old:Destroy()
+	end
+	if not L or not target.Parent then
+		return
+	end
+	-- inside an auto-arranged list or grid the backing would be laid out as one more item: skip it there
+	if target.Parent:FindFirstChildWhichIsA("UIGridStyleLayout") then
+		return
+	end
+	local layers = {}
+	if L.glow then
+		table.insert(layers, { color = L.glow, t = L.glowT or 0.5, spread = 6, y = 0 })
+	end
+	if L.lip then
+		table.insert(layers, { color = L.lip, t = 0, spread = 0, y = L.lipY or 5 })
+	end
+	if L.shadow then
+		table.insert(layers, { color = L.shadow, t = L.shadowT or 0.6, spread = 2, y = L.shadowY or 8 })
+		table.insert(layers, { color = L.shadow, t = math.min(0.92, (L.shadowT or 0.6) + 0.22), spread = 6, y = (L.shadowY or 8) + 4 })
+	end
+	if #layers == 0 then
+		return
+	end
+	local holder = Instance.new("Folder")
+	holder.Name = target.Name .. "_Backing"
+	holder.Parent = target.Parent
+	local frames = {}
+	for _, ly in ipairs(layers) do
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = ly.color
+		f.BackgroundTransparency = ly.t
+		f.ZIndex = math.max(0, target.ZIndex - 1)
+		f.Active = false
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, (L.radius or 12) + ly.spread)
+		c.Parent = f
+		f.Parent = target.Parent
+		table.insert(frames, { f = f, ly = ly })
+	end
+	local function sync()
+		if not target.Parent then
+			holder:Destroy()
+			for _, x in ipairs(frames) do
+				x.f:Destroy()
+			end
+			return
+		end
+		local parent = target.Parent
+		local po = parent:IsA("GuiObject") and parent.AbsolutePosition or Vector2.zero
+		local p, s = target.AbsolutePosition - po, target.AbsoluteSize
+		local vis = target.Visible and s.X > 1
+		for _, x in ipairs(frames) do
+			x.f.Visible = vis
+			x.f.Position = UDim2.fromOffset(p.X - x.ly.spread, p.Y - x.ly.spread + x.ly.y)
+			x.f.Size = UDim2.fromOffset(s.X + x.ly.spread * 2, s.Y + x.ly.spread * 2)
+		end
+	end
+	local conns = {}
+	for _, prop in ipairs({ "AbsolutePosition", "AbsoluteSize", "Visible" }) do
+		table.insert(conns, target:GetPropertyChangedSignal(prop):Connect(sync))
+	end
+	table.insert(conns, target.AncestryChanged:Connect(function()
+		if not target:IsDescendantOf(game) then
+			for _, cn in ipairs(conns) do
+				cn:Disconnect()
+			end
+			for _, x in ipairs(frames) do
+				x.f:Destroy()
+			end
+			holder:Destroy()
+		end
+	end))
+	holder.Destroying:Connect(function()
+		for _, cn in ipairs(conns) do
+			cn:Disconnect()
+		end
+		for _, x in ipairs(frames) do
+			if x.f.Parent then
+				x.f:Destroy()
+			end
+		end
+	end)
+	sync()
+end
+
+-- paint a panel in the current look: gradient body, outline, corners and its depth
+function UI.paintPanel(f: GuiObject, L, kind: string?)
+	L = L or UI.look()
+	local c1, c2 = L.card1, L.card2
+	if kind == "tile" then
+		c1, c2 = L.tile1 or c1, L.tile2 or c2
+	elseif kind == "primary" then
+		c1, c2 = L.prim1, L.prim2
+	elseif kind == "close" then
+		c1, c2 = L.close1, L.close2
+	end
+	f.BackgroundTransparency = (kind == nil or kind == "tile") and (L.cardT or 0) or 0
+	local g = f:FindFirstChild("LookGradient")
+	if f:IsA("TextLabel") or f:IsA("TextButton") or f:IsA("TextBox") then
+		-- a gradient also tints the element's OWN text (white "GO" turned green on green): one solid colour here
+		if g then
+			g:Destroy()
+		end
+		f.BackgroundColor3 = c1:Lerp(c2, 0.55)
+	else
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		if not g then
+			g = Instance.new("UIGradient")
+			g.Name = "LookGradient"
+			g.Rotation = 90
+			g.Parent = f
+		end
+		g.Color = ColorSequence.new(c1, c2)
+	end
+	local corner = f:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, kind == "primary" and math.max(8, (L.radius or 12) - 4) or (L.radius or 12))
+	corner.Parent = f
+	local s = f:FindFirstChild("LookStroke")
+	for _, old in ipairs(f:GetChildren()) do
+		if old:IsA("UIStroke") and old.Name ~= "LookStroke" then
+			old:Destroy()
+		end
+	end
+	if not s then
+		s = Instance.new("UIStroke")
+		s.Name = "LookStroke"
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Parent = f
+	end
+	local strokeColor = (kind == "primary" and L.primStroke) or L.stroke
+	s.Color = strokeColor or L.stroke
+	s.Thickness = (kind == "primary" and not L.primStroke) and 0 or (L.strokeW or 1)
+	s.Transparency = (kind == "primary" and not L.primStroke) and 1 or (L.strokeT or 0)
+	if kind ~= "primary" and kind ~= "close" then
+		UI.backing(f, L)
+	end
+end
+
+-- HUD parts register here and are repainted whenever your brain moves into another look
+local skinned = setmetatable({}, { __mode = "k" })
+local lookListeners = {}
+function UI.skin(f: GuiObject, kind: string?)
+	skinned[f] = kind or "card"
+	UI.paintPanel(f, UI.look(), kind)
+end
+function UI.onLook(fn)
+	table.insert(lookListeners, fn)
+	fn(UI.look(), UI.popupStyle())
+end
+local currentLook = nil
+function UI.refreshLook()
+	local key = UI.popupStyle()
+	if key == currentLook then
+		return
+	end
+	currentLook = key
+	local L = UI.Looks[key]
+	for f, kind in pairs(skinned) do
+		if f.Parent then
+			pcall(UI.paintPanel, f, L, kind ~= "card" and kind or nil)
+		end
+	end
+	for _, fn in ipairs(lookListeners) do
+		task.spawn(fn, L, key)
+	end
 end
 
 local function lum(c: Color3): number
@@ -833,12 +1070,13 @@ end
 
 -- batch 2 #4: inside pop-ups, one font family (Gotham) and three sizes (big / body / small). Emoji-only
 -- and auto-scaled labels (pictures, big numbers) keep their own size.
-local function oneTextStyle(d)
+local function oneTextStyle(d, P)
 	if d.TextScaled or d:GetAttribute("KeepFont") then
 		return
 	end
 	local bold = d:IsA("TextButton") or d.Font == Enum.Font.GothamBold or d.Font == Enum.Font.GothamBlack or d.Font == Enum.Font.FredokaOne or d.Font == Enum.Font.GothamMedium
-	d.Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham
+	-- 1.9.6: the look's own fonts (toy / cash grab: Fredoka, fancy: Gotham with serif titles, …)
+	d.Font = bold and ((P and P.font) or Enum.Font.GothamBold) or ((P and P.body) or Enum.Font.Gotham)
 	local big, body, small = UI.textSize(20), UI.textSize(15), UI.textSize(13)
 	if d.TextSize >= UI.textSize(19) then
 		d.TextSize = big
@@ -862,10 +1100,11 @@ local function skinOne(d: Instance, P)
 		elseif lum(d.BackgroundColor3) > 0.7 and lum(d.TextColor3) > 0.7 then
 			d.TextColor3 = Color3.fromRGB(30, 30, 40) -- light custom button: dark text
 		end
-		if P.font then
-			d.Font = P.font
-		elseif P.face then
-			d.FontFace = Font.new(P.face, Enum.FontWeight.Bold)
+		if P.look == "toy" or P.look == "cashgrab" then
+			local s2 = d:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+			s2.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			s2.Color, s2.Thickness, s2.Transparency = P.stroke, 2, 0
+			s2.Parent = d
 		end
 		if P.outlineButtons then
 			local s = d:FindFirstChildOfClass("UIStroke")
@@ -873,7 +1112,7 @@ local function skinOne(d: Instance, P)
 				s.Color, s.Transparency, s.Thickness = P.stroke, 0, 3
 			end
 		end
-		oneTextStyle(d)
+		oneTextStyle(d, P)
 	elseif d:IsA("TextLabel") then
 		if d.BackgroundTransparency > 0.5 then
 			local c = d.TextColor3
@@ -885,13 +1124,7 @@ local function skinOne(d: Instance, P)
 				d.TextColor3 = P.muted
 			end
 		end
-		if P.font then
-			d.Font = P.font
-		elseif P.face then
-			local bold = d.Font == Enum.Font.GothamBold or d.Font == Enum.Font.GothamBlack
-			d.FontFace = Font.new(P.face, bold and Enum.FontWeight.Bold or Enum.FontWeight.Regular)
-		end
-		oneTextStyle(d)
+		oneTextStyle(d, P)
 	elseif d:IsA("Frame") then
 		if same(d.BackgroundColor3, KIT.panel) or same(d.BackgroundColor3, KIT.panel2) or same(d.BackgroundColor3, KIT.bg) then
 			d.BackgroundColor3 = P.card
@@ -1042,8 +1275,22 @@ function UI.modal(title: string, opts)
 		end
 		-- batch 2 #4: ONE design for every pop-up (no ribbon, all-caps, double border or see-through
 		-- header any more): the same header, title font and size; only the thin accent line changes
-		titleLabel.Font = Enum.Font.GothamBold
-		titleLabel.TextSize = UI.textSize(20)
+		titleLabel.Font = P.title_font or Enum.Font.GothamBold
+		if P.titleFace then
+			pcall(function()
+				titleLabel.FontFace = Font.new(P.titleFace, Enum.FontWeight.Bold)
+			end)
+		end
+		titleLabel.TextSize = UI.textSize(P.look == "fancy" and 22 or 20)
+		-- 1.9.6 brain looks: the header is a gradient band in the look's colours
+		header.BackgroundColor3 = Color3.new(1, 1, 1)
+		header.BackgroundTransparency = 0
+		UI.new("UIGradient", { Color = ColorSequence.new(P.header, P.header2 or P.header), Rotation = 90, Parent = header })
+		for _, c in ipairs(header:GetChildren()) do
+			if c:IsA("Frame") and c.Size.Y.Offset ~= 2 then
+				c.BackgroundColor3 = P.header2 or P.header -- the square-off strip matches the band's bottom
+			end
+		end
 	end
 
 	local closeBtn = nil
@@ -1061,7 +1308,7 @@ function UI.modal(title: string, opts)
 		})
 		UI.corner(closeBtn, UI.minTouch() / 2)
 		if P then
-			closeBtn.BackgroundColor3 = P.closeBg
+			closeBtn.BackgroundColor3 = (P.closeBg1 or P.closeBg):Lerp(P.closeBg, 0.55) -- (a gradient would tint the X too)
 			closeBtn.TextColor3 = P.closeFg
 			if P.outlineButtons then
 				UI.stroke(closeBtn, P.stroke, 3, 0)
@@ -1113,6 +1360,14 @@ function UI.modal(title: string, opts)
 				opts.onHome()
 			else
 				UI.closeModal()
+			end
+		end)
+	end
+
+	if P then
+		task.defer(function()
+			if frame.Parent then
+				UI.backing(frame, UI.Looks[P.look])
 			end
 		end)
 	end

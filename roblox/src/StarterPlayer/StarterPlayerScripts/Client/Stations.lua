@@ -2978,7 +2978,7 @@ function Stations.jokejobs()
 				return
 			end
 			Minigames.play(info, { onAgain = Stations.jokejobs })
-		end, { LayoutOrder = 1 + i, Size = UDim2.new(1, 0, 0, 84) })
+		end, { LayoutOrder = 1 + i, Size = UDim2.new(1, 0, 0, 84), AutomaticSize = Enum.AutomaticSize.Y }) -- batch 2 sweep: three lines no longer get cut
 	end
 	m.focus()
 end

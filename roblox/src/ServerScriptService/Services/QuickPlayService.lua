@@ -72,7 +72,8 @@ Net.on("qp_start", function(player)
 	if not data or data.dead or not data.path then
 		return { ok = false, msg = Content.QuickPlay.PickDoor }
 	end
-	if player:GetAttribute("Stage") and player:GetAttribute("Stage") ~= "human" then
+	local stage = player:GetAttribute("Stage")
+	if stage and stage ~= "human" and stage ~= "barelyhuman" then -- batch 2: Barely Human is still a human
 		return { ok = false, msg = Content.QuickPlay.Animal }
 	end
 	local uid = player.UserId
