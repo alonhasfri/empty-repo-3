@@ -132,15 +132,16 @@ local stackH = 96 -- how tall the counter + chips (+ strip) column is; the activ
 local strip = UI.new("Frame", { Name = "PathStrip", Position = UDim2.new(0, 0, 1, 30), Size = UDim2.new(1, 0, 0, 48), Visible = false, Parent = top })
 UI.corner(strip, 12)
 UI.stroke(strip, Color3.new(1, 1, 1), 2, 0.88)
-local stepsRow = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 3), Size = UDim2.new(1, -64, 0, 16), Parent = strip }, {
+-- batch 2 #5: everything on the strip stops 82 px from the right, so it never runs under GO (64 px + margins)
+local stepsRow = UI.new("Frame", { BackgroundTransparency = 1, ClipsDescendants = true, Position = UDim2.fromOffset(8, 3), Size = UDim2.new(1, -82, 0, 16), Parent = strip }, {
 	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
 local stepLabels = {}
 for i, name in ipairs(PS.Steps) do
 	stepLabels[i] = UI.new("TextLabel", { BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 16), Font = Enum.Font.GothamBold, TextSize = 11, Text = (i > 1 and "› " or "") .. name, LayoutOrder = i, Parent = stepsRow })
 end
-local stripText = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 19), Size = UDim2.new(1, -64, 0, 14), Font = Enum.Font.GothamMedium, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1), Text = "", Parent = strip }, { UI.new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 8 }) }) -- 1.9.1: longer "next step" lines shrink to fit
-local stripBar = UI.new("Frame", { Position = UDim2.fromOffset(8, 36), Size = UDim2.new(1, -64, 0, 6), BackgroundColor3 = Color3.fromRGB(60, 66, 90), Parent = strip })
+local stripText = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 19), Size = UDim2.new(1, -82, 0, 14), Font = Enum.Font.GothamMedium, TextScaled = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1), Text = "", Parent = strip }, { UI.new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 8 }) }) -- 1.9.1: longer "next step" lines shrink to fit
+local stripBar = UI.new("Frame", { Position = UDim2.fromOffset(8, 36), Size = UDim2.new(1, -82, 0, 6), BackgroundColor3 = Color3.fromRGB(60, 66, 90), Parent = strip })
 UI.corner(stripBar, 3)
 local stripFill = UI.new("Frame", { Size = UDim2.fromScale(0, 1), Parent = stripBar })
 UI.corner(stripFill, 3)
@@ -262,21 +263,14 @@ local ACTIVITIES = {
 	none = {},
 	-- 1.9 phone = main menu: only the Phone and Quick Play stay on the screen (plus 🆘 Unstuck top right);
 	-- every other activity is an app in the phone now
+	-- batch 2 #6: Store, Items and Vs Mode are phone apps now; on screen: Phone, Quick Play (and 🆘)
 	Lose = {
 		{ key = "phone", icon = "📱", name = "Phone", color = Color3.fromRGB(150, 80, 250) },
 		{ key = "quickplay", icon = "⚡", name = "Quick Play", color = Color3.fromRGB(240, 170, 20) }, -- 1.8.5 tester feedback
-		-- 1.9.3 (user): the left rail: one tap for the things you use a lot (the phone keeps only daily apps)
-		{ key = "shop", icon = "🛒", name = "Store", color = Color3.fromRGB(255, 90, 200) },
-		{ key = "items", icon = "🎒", name = "Items", color = Color3.fromRGB(70, 200, 190) },
-		{ key = "together", icon = "🎭", name = "Vs Mode", color = Color3.fromRGB(255, 140, 70) },
 	},
 	Gain = {
 		{ key = "phone", icon = "📱", name = "Phone", color = Color3.fromRGB(150, 80, 250) },
 		{ key = "quickplay", icon = "⚡", name = "Quick Play", color = Color3.fromRGB(240, 170, 20) }, -- 1.8.5 tester feedback
-		-- 1.9.3 (user): the left rail: one tap for the things you use a lot (the phone keeps only daily apps)
-		{ key = "shop", icon = "🛒", name = "Store", color = Color3.fromRGB(255, 90, 200) },
-		{ key = "items", icon = "🎒", name = "Items", color = Color3.fromRGB(70, 200, 190) },
-		{ key = "together", icon = "🎭", name = "Vs Mode", color = Color3.fromRGB(255, 140, 70) },
 	},
 }
 
@@ -1341,5 +1335,89 @@ task.spawn(function()
 	grid.Visible = st.path ~= nil
 	pcall(updateStrip, st)
 end)
+
+
+---------------------------------------------------------------------
+-- batch 2 #5 (overlaps): on touch screens, keep the Phone button and the animal power button ABOVE
+-- Roblox's jump button and the Dr. Wrinkles bubble to its LEFT, on every phone size. Each element
+-- keeps its normal spot (its "base") and is only nudged while it would overlap.
+---------------------------------------------------------------------
+do
+	local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	local base, lastSet = {}, {}
+	local function rect(g: GuiObject)
+		local sg = g:FindFirstAncestorWhichIsA("ScreenGui")
+		local origin = sg and sg.AbsolutePosition or Vector2.zero
+		return g.AbsolutePosition + origin, g.AbsoluteSize
+	end
+	local function hits(p1, s1, p2, s2, pad)
+		return p1.X < p2.X + s2.X + pad and p2.X < p1.X + s1.X + pad and p1.Y < p2.Y + s2.Y + pad and p2.Y < p1.Y + s1.Y + pad
+	end
+	-- order matters: the power button keeps its spot first, then the phone, then the bubble
+	local ITEMS = { { powerBtn, { "up", "left" } }, { phoneSlot, { "up", "left" } }, { bubble, { "left", "up" } } }
+	local shift = {} -- [el] = Vector2 pixels currently applied on top of its base
+	local function anyHit(p, sz, blockers)
+		for _, b in ipairs(blockers) do
+			if hits(p, sz, b[1], b[2], 6) then
+				return b
+			end
+		end
+		return nil
+	end
+	local function pass()
+		local blockers = {}
+		local tg = playerGui:FindFirstChild("TouchGui")
+		local jump = tg and tg.Enabled and tg:FindFirstChild("JumpButton", true)
+		if jump and jump:IsA("GuiObject") and jump.Visible and jump.AbsoluteSize.X > 0 then
+			local p, sz = rect(jump)
+			table.insert(blockers, { p, sz })
+		end
+		local cp, cs = rect(corner)
+		table.insert(blockers, { cp, cs })
+		local minY = cp.Y + cs.Y + 4
+		for _, item in ipairs(ITEMS) do
+			local el, dirs = item[1], item[2]
+			if lastSet[el] == nil or el.Position ~= lastSet[el] then
+				base[el] = el.Position -- first time, or someone else moved it (scale change): the new normal spot
+				shift[el] = Vector2.zero
+			end
+			if el.Visible and el.AbsoluteSize.X > 2 then
+				-- where it sits at its normal spot (AbsolutePosition still shows the spot from the last pass)
+				local now, sz = rect(el)
+				local p0 = now - (shift[el] or Vector2.zero)
+				local best = p0
+				if anyHit(p0, sz, blockers) then
+					for _, dir in ipairs(dirs) do
+						local p = p0
+						for _ = 1, 4 do
+							local b = anyHit(p, sz, blockers)
+							if not b then
+								break
+							end
+							p = dir == "up" and Vector2.new(p.X, b[1].Y - 10 - sz.Y) or Vector2.new(b[1].X - 10 - sz.X, p.Y)
+						end
+						if p.Y >= minY and p.X >= 0 and not anyHit(p, sz, blockers) then
+							best = p
+							break
+						end
+					end
+				end
+				shift[el] = best - p0
+				table.insert(blockers, { best, sz })
+			else
+				shift[el] = Vector2.zero
+			end
+			local d = shift[el]
+			el.Position = base[el] + UDim2.fromOffset(math.floor(d.X + 0.5), math.floor(d.Y + 0.5))
+			lastSet[el] = el.Position
+		end
+	end
+	task.spawn(function()
+		while true do
+			pcall(pass)
+			task.wait(0.25)
+		end
+	end)
+end
 
 return Hud

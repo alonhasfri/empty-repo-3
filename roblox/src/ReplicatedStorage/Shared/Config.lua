@@ -846,13 +846,15 @@ Config.UI = {
 	-- 1.9.3 (user: "the phone only for important apps you use regularly; places you walk to"): the ONLY apps
 	-- the phone shows (when unlocked). Library, Jack B, Jobs, Projects, Space, Coffee, Nap, Pigeons, Town, the
 	-- newsstand, café and arcade are places in town; Store, Items and Vs Mode are on the left rail.
+	-- batch 2 #6: Store, Items and Vs Mode moved from the left rail into the phone (on screen stay only the
+	-- Phone, Quick Play and 🆘). Vs Mode shows only once one of its roles is open to you (#10).
 	PhoneApps = {
-		Gain = { "map", "quests", "work", "braintalks", "bank", "events", "genius", "home", "camera", "badges", "settings" }, -- 1.9.4 (user): Hoppr merged into Bus, Shifts into Work
-		Lose = { "map", "quests", "scroller", "jokejobs", "events", "home", "camera", "badges", "settings" },
+		Gain = { "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera", "badges", "settings" }, -- 1.9.4 (user): Hoppr merged into Bus, Shifts into Work
+		Lose = { "map", "quests", "scroller", "shop", "items", "jokejobs", "events", "together", "home", "camera", "badges", "settings" },
 	},
 	PhoneFirst = {
-		Gain = { "map", "quests", "work", "braintalks", "bank", "events", "genius", "home", "camera" },
-		Lose = { "map", "quests", "scroller", "jokejobs", "events", "home", "camera" },
+		Gain = { "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera" },
+		Lose = { "map", "quests", "scroller", "shop", "items", "jokejobs", "events", "together", "home", "camera" },
 	},
 	PhoneDim = 0.75, -- the phone dims the world only lightly (pop-ups use ModalDim)
 	ModalDim = 0.45, -- full-screen dim behind every pop-up (covers the top bar too)

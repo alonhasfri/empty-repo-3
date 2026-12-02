@@ -1102,6 +1102,12 @@ function UI.modal(title: string, opts)
 			Parent = frame,
 		})
 		UI.corner(home, 17)
+		if not opts.onHome then
+			-- batch 2 #5: no empty grey block on the home screen: a thin home line, same tap area
+			home.BackgroundTransparency = 1
+			local line = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.fromOffset(110, 5), BackgroundColor3 = Color3.fromRGB(200, 200, 210), BorderSizePixel = 0, ZIndex = 31, Parent = home })
+			UI.corner(line, 3)
+		end
 		home.Activated:Connect(function()
 			if opts.onHome then
 				opts.onHome()

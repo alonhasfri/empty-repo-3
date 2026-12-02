@@ -946,7 +946,20 @@ local function lobbySign()
 	end)
 end
 
+-- batch 2 #10: is any Vs Mode role open to this player? (the phone hides Vs Mode until one is)
+function SocialService.anyRole(player): boolean
+	for key, act in pairs(ACT) do
+		for _, roleKey in ipairs({ "a", "b" }) do
+			if act[roleKey] and eligible(player, key, roleKey) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function SocialService.start()
+	BrainService.hooks.vsOpen = SocialService.anyRole
 	lobbySign()
 	LoseService.onDumbAction = SocialService.maybeSue
 	Players.PlayerRemoving:Connect(function(p)

@@ -149,6 +149,14 @@ local function appsFor(st, tier: string)
 			table.remove(list, i)
 		end
 	end
+	-- batch 2 #10: Vs Mode only once one of its roles is open to you (it was a dead end for most players)
+	if not st.vsOpen then
+		for i = #list, 1, -1 do
+			if list[i].key == "together" then
+				table.remove(list, i)
+			end
+		end
+	end
 	-- 1.9.3: only the daily apps (Config.UI.PhoneApps); everything else is a place or a rail button
 	local keep = Config.UI.PhoneApps and Config.UI.PhoneApps[st.path or ""]
 	if keep then
