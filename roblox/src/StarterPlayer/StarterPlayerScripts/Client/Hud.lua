@@ -1187,7 +1187,7 @@ local function floatDelta(text: string, color: Color3)
 		Size = UDim2.fromOffset(200, 34),
 		Text = text,
 		Font = Enum.Font.FredokaOne,
-		TextSize = UI.textSize(26),
+		TextSize = UI.textSize(20), -- batch 2: smaller, stays just under the counter
 		TextColor3 = color,
 		TextStrokeTransparency = 0.2,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -1207,20 +1207,6 @@ local function bounceCounter()
 	counterScale.Scale = 1.12
 	TweenService:Create(counterScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
-local function coinsFly(n: number)
-	if UI.effects() <= 0 or UI.reducedMotion() then
-		return
-	end
-	local goal = UDim2.fromOffset(top.AbsolutePosition.X + 150, top.AbsolutePosition.Y + 44)
-	local vp = workspace.CurrentCamera.ViewportSize
-	for i = 1, math.clamp(math.ceil(n / 5), 2, 6) do
-		local c = UI.new("TextLabel", { BackgroundTransparency = 1, Text = "💰", TextScaled = true, Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(vp.X / 2 + math.random(-60, 60), vp.Y / 2 + math.random(-30, 30)), ZIndex = 60, Parent = UI.gui })
-		TweenService:Create(c, TweenInfo.new(0.55 + i * 0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = goal }):Play()
-		task.delay(0.65 + i * 0.07, function()
-			c:Destroy()
-		end)
-	end
-end
 local function rewardFeedback(st)
 	local cells, coins = tonumber(st.cells), tonumber(st.coins)
 	if lastCells and cells and cells ~= lastCells and not st.dead then
@@ -1230,7 +1216,7 @@ local function rewardFeedback(st)
 		bounceCounter()
 	end
 	if lastCoins and coins and coins > lastCoins then
-		coinsFly(coins - lastCoins)
+		bounceCounter() -- batch 2: the 💰 bags that flew around your avatar are gone
 	end
 	lastCells, lastCoins = cells, coins
 end

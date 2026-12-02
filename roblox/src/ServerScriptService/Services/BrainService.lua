@@ -738,7 +738,6 @@ function BrainService.embarrass(player, amount: number, moment: string?)
 			table.remove(data.embarrassingMoments)
 		end
 	end
-	Net.send(player, "friendsLaugh", {})
 	BrainService.narrate(player, "embarrassed")
 	local r = rt(player)
 	if data.embarrass > Config.Embarrassment.HideAt and os.clock() >= r.hidingUntil then

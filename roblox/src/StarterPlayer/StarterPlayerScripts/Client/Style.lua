@@ -640,165 +640,15 @@ Players.PlayerRemoving:Connect(function(p)
 end)
 
 ---------------------------------------------------------------------
--- Your NPC friends: REAL avatars (your actual Roblox friends if available).
--- Only you see them. They follow you on the Lose path and laugh at you;
--- in Comeback mode they visit to apologize.
+-- batch 2: the "friends" crowd (built from your real Roblox friends) is removed: it stood on top of
+-- you, its name tags piled into one line, and it covered the buttons in animal form.
+-- What's left: Comeback-mode apologies show as a short toast.
 ---------------------------------------------------------------------
-local WALK_ANIM = "rbxassetid://507777826" -- Roblox default R15 walk
-local IDLE_ANIM = "rbxassetid://507766388" -- Roblox default R15 idle
-local friends = {} -- [i] = { model, humanoid, walk, idle, bubble }
-local friendBubbleUntil = 0
-local friendBubbleText = ""
-local visitUntil = 0
-local visitLines = nil
+function Style.friendsLaugh() end -- kept so old server messages are harmless
 
-local function friendTemplates()
-	local root = ReplicatedStorage:FindFirstChild("FriendModels")
-	return root and root:FindFirstChild(tostring(player.UserId))
-end
-
-local function spawnFriend(i: number, near: CFrame)
-	local templates = friendTemplates()
-	local template = templates and templates:FindFirstChild("Friend" .. i)
-	if not template then
-		return nil
-	end
-	local model = template:Clone()
-	local hum = model:FindFirstChildOfClass("Humanoid")
-	local root = model:FindFirstChild("HumanoidRootPart")
-	if not hum or not root then
-		model:Destroy()
-		return nil
-	end
-	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("BasePart") then
-			d.Anchored = false
-			d.CanCollide = false
-			d.CanQuery = false
-		end
-	end
-	model:PivotTo(near * CFrame.new(-4 + i * 2.5, 0, 6))
-	model.Parent = workspace
-	-- name + speech bubble
-	local head = model:FindFirstChild("Head") or root
-	local g = Instance.new("BillboardGui")
-	g.Name = "Bubble"
-	g.Size = UDim2.fromOffset(170, 40) -- test fix (Nov 26): stud-sized tags filled the whole screen up close
-	g.MaxDistance = 90
-	g.StudsOffset = Vector3.new(0, 2.2, 0)
-	g.Adornee = head
-	local l = Instance.new("TextLabel")
-	l.Name = "T"
-	l.BackgroundColor3 = Color3.new(1, 1, 1)
-	l.BackgroundTransparency = 0.15
-	l.Size = UDim2.fromScale(1, 1)
-	l.TextScaled = true
-	l.Font = Enum.Font.FredokaOne
-	l.TextColor3 = Color3.fromRGB(30, 30, 40)
-	l.Text = model:GetAttribute("FriendName") or "Friend"
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0.3, 0)
-	c.Parent = l
-	l.Parent = g
-	g.Parent = model
-	-- animations
-	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
-	animator.Parent = hum
-	local walk, idle
-	pcall(function()
-		local a = Instance.new("Animation")
-		a.AnimationId = WALK_ANIM
-		walk = animator:LoadAnimation(a)
-		local b = Instance.new("Animation")
-		b.AnimationId = IDLE_ANIM
-		idle = animator:LoadAnimation(b)
-		idle:Play()
-	end)
-	hum.WalkSpeed = 18
-	return { model = model, humanoid = hum, root = root, walk = walk, idle = idle, label = l, name = l.Text, nextMove = 0 }
-end
-
-local function clearFriends()
-	for i, f in pairs(friends) do
-		if f.model then
-			f.model:Destroy()
-		end
-		friends[i] = nil
-	end
-end
-
-function Style.friendsLaugh()
-	local st = UI.state
-	if st and st.meterBroken then
-		friendBubbleText = "wut"
-	else
-		local lines = { "HAHAHA 😂", "bro 💀", "📸 *filming*", "LMAOOO", "nah 😭😭" }
-		friendBubbleText = lines[math.random(1, #lines)]
-	end
-	friendBubbleUntil = os.clock() + 2.5
-	for _, f in pairs(friends) do
-		if f.humanoid then
-			f.humanoid.Jump = true
-		end
-	end
-end
-
--- Comeback mode: friends visit to apologize
 function Style.friendVisit(lines, seconds: number)
-	visitLines = lines
-	visitUntil = os.clock() + seconds
-end
-
-local function updateFriends(dt: number)
-	local st = UI.state
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local visiting = os.clock() < visitUntil
-	local want = root ~= nil and st ~= nil and not st.dead and (st.path == "Lose" or visiting)
-	if not want then
-		if next(friends) then
-			clearFriends()
-		end
-		return
-	end
-	for i = 1, 3 do
-		local f = friends[i]
-		if not f or not f.model.Parent then
-			f = spawnFriend(i, root.CFrame)
-			friends[i] = f
-		end
-		if f then
-			local offset = CFrame.new(-4 + i * 2.5, 0, 7)
-			if st.meterBroken and not visiting then
-				-- they got dumb too: wander around and bonk into things
-				offset = offset * CFrame.new(math.sin(os.clock() * 0.7 + i) * 8, 0, math.cos(os.clock() * 0.5 + i) * 6)
-			end
-			local target = (root.CFrame * offset).Position
-			local dist = (f.root.Position - target).Magnitude
-			if dist > 70 then
-				f.model:PivotTo(CFrame.new(target))
-			elseif os.clock() > f.nextMove then
-				f.nextMove = os.clock() + 0.25
-				if dist > 3 then
-					f.humanoid:MoveTo(target)
-				end
-			end
-			local moving = f.root.AssemblyLinearVelocity.Magnitude > 2
-			if f.walk then
-				if moving and not f.walk.IsPlaying then
-					f.walk:Play()
-				elseif not moving and f.walk.IsPlaying then
-					f.walk:Stop()
-				end
-			end
-			local text = f.name
-			if visiting and visitLines then
-				text = visitLines[i] or f.name
-			elseif os.clock() < friendBubbleUntil then
-				text = friendBubbleText
-			end
-			f.label.Text = text
-		end
+	if type(lines) == "table" and #lines > 0 then
+		UI.toast("💬 " .. table.concat(lines, " · "), UI.Colors.good, math.clamp(seconds or 6, 4, 8))
 	end
 end
 
@@ -883,7 +733,6 @@ end
 RunService.RenderStepped:Connect(function(dt)
 	updateDuck(dt)
 	updateExtras(dt)
-	updateFriends(dt)
 end)
 
 ---------------------------------------------------------------------

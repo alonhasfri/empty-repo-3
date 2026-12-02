@@ -66,30 +66,9 @@ local function rescan()
 	npcs = list
 end
 
-local function bubble(head: BasePart, text: string)
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "NpcReact"
-	bb.Adornee = head
-	bb.Size = UDim2.fromOffset(220, 46)
-	bb.StudsOffset = Vector3.new(0, 3.6, 0)
-	bb.MaxDistance = 40
-	bb.AlwaysOnTop = true
-	bb.Parent = me:WaitForChild("PlayerGui")
-	local l = Instance.new("TextLabel")
-	l.Size = UDim2.fromScale(1, 1)
-	l.BackgroundColor3 = Color3.new(1, 1, 1)
-	l.TextColor3 = Color3.fromRGB(30, 30, 40)
-	l.Font = Enum.Font.GothamBold
-	l.TextScaled = true
-	l.TextWrapped = true
-	l.Text = text
-	l.Parent = bb
-	UI.new("UITextSizeConstraint", { MaxTextSize = 16, Parent = l })
-	UI.new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), Parent = l })
-	UI.corner(l, 12)
-	task.delay(CN.BubbleSeconds, function()
-		bb:Destroy()
-	end)
+-- batch 2 (user: remove the floating emojis): the line is a short toast, not a bubble over their head
+local function bubble(_head: BasePart, text: string)
+	UI.toast("💬 " .. text, nil, CN.BubbleSeconds)
 end
 
 task.spawn(function()

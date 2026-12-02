@@ -240,17 +240,7 @@ local function buildFriend(key: string, def)
 	head.Position = body.Position + Vector3.new(0, def.size.Y * 0.7, -def.size.Z / 2)
 	head.Parent = m
 	m.PrimaryPart = body
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(60, 60)
-	bb.StudsOffset = Vector3.new(0, def.size.Y + 2.5, 0)
-	bb.MaxDistance = 120
-	bb.Parent = body
-	local l = Instance.new("TextLabel")
-	l.Size = UDim2.fromScale(1, 1)
-	l.BackgroundTransparency = 1
-	l.TextScaled = true
-	l.Text = TL.Friends[key].icon
-	l.Parent = bb
+	-- batch 2 (user: remove the floating emojis): no face floating over the animal friend; its prompt shows the icon
 	local pp = Instance.new("ProximityPrompt")
 	pp.ActionText = "🐾"
 	pp.ObjectText = TL.Friends[key].icon

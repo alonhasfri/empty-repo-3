@@ -38,18 +38,7 @@ local function petModel(kind: string)
 	head.CFrame = body.CFrame * CFrame.new(0, look.size.Y / 2, -look.size.Z / 2)
 	hw.Part0, hw.Part1 = body, head
 	hw.Parent = body
-	local tag = Instance.new("BillboardGui")
-	tag.Size = UDim2.fromOffset(60, 30)
-	tag.StudsOffset = Vector3.new(0, 2, 0)
-	tag.MaxDistance = 60
-	tag.Parent = head
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.TextScaled = true
-	t.Name = "PetTagText"
-	t.Text = TP.PetNames[kind]
-	t.Parent = tag
+	-- batch 2 (user: remove the floating emojis): no more name/mood tag floating over the pet
 	m.PrimaryPart = body
 	return m
 end

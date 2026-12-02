@@ -12,7 +12,7 @@ local LoseService = require(Services.LoseService)
 local GainService = require(Services.GainService)
 local ShopService = require(Services.ShopService)
 local AdminService = require(Services.AdminService)
-local FriendService = require(Services.FriendService)
+local _FriendService = require(Services.FriendService) -- batch 2: only for the room NPCs (FriendModels folder)
 local SocialService = require(Services.SocialService)
 local ProjectService = require(Services.ProjectService)
 local SpaceService = require(Services.SpaceService)
@@ -318,7 +318,7 @@ local function onPlayerAdded(player: Player)
 	if not AdminService.onJoin(player) then
 		return
 	end
-	FriendService.build(player)
+	-- batch 2: no more "friends" crowd (FriendService.npc still builds the room NPCs)
 	BrainService.setup(player, data)
 	if data.inventions and data.inventions.duck then
 		player:SetAttribute("DuckPet", true)
@@ -375,7 +375,6 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	DataService.release(player)
 	BrainService.cleanup(player)
-	FriendService.cleanup(player)
 end)
 
 DataService.start()
