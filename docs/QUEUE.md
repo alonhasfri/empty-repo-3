@@ -381,3 +381,5 @@ The user picked these from Claude's idea list. Code them one by one (commit each
 - [ ] Icons + pop-ups: one polished consistent style, crisp at phone size
 - [ ] More real 3D models (Blender / free Creator Store, scripts stripped, credited) instead of part-built props
 - [ ] Harsh review by tester agents in Studio → docs/Harsh review.md, then fix worst first
+
+- Dec 2, 2026, 8:55 PM: **1.9.5 "Clean Screen" published** to Lose/Gain a Brain Cell (public, Cult of the 39) by Claude at the user's request (computer use: File → Publish As → Cult of the 39 → Lose/Gain a Brain Cell → Overwrite → "Successfully published!"). Build = commit 114097b. Save format unchanged.
