@@ -149,6 +149,7 @@ local stripGo = UI.new("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Positi
 UI.corner(stripGo, 10)
 local stripTarget = nil
 stripGo.Activated:Connect(function()
+	Hud.tutorialEvent("go") -- batch 2 #3: the tutorial's "Tap GO" step
 	if stripTarget and Hud.onStation then
 		Hud.onStation(stripTarget)
 	end
@@ -387,7 +388,7 @@ local function buildGrid(path: string?)
 			c:Destroy()
 		end
 	end
-	Hud.targets = {}
+	Hud.targets = { go = stripGo } -- batch 2 #3: GO stays a tutorial target when the rail is rebuilt
 	-- 1.8.1 UI review: one tidy column with at most Config.UI.HudMaxButtons; the rest go in "☰ More"
 	-- 1.9.1 (user: "the phone button should be on the right"): the 📱 Phone sits alone on the right edge
 	for _, c in ipairs(phoneSlot:GetChildren()) do
@@ -519,6 +520,7 @@ tutClose.Activated:Connect(function()
 end)
 
 Hud.targets = {}
+Hud.targets.go = stripGo -- batch 2 #3: the tutorial arrow can point at GO
 -- Where the tutorial arrow should point
 function Hud.target(key: string)
 	-- 1.9: everything but Quick Play lives in the phone, so the tutorial arrow points at the Phone button

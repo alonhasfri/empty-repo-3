@@ -19,6 +19,7 @@ local Lighting = game:GetService("Lighting")
 local SoundService = game:GetService("SoundService")
 
 local UI = require(script.Parent.UI)
+local T2 = require(game:GetService("ReplicatedStorage").Shared.Content).Tutorial2
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -124,6 +125,21 @@ local NOTES = {
 		quiz = { q = "You're frozen from stress. What fixes it?", options = { "Buy a pass", "Do a genius habit", "Wait forever" }, answer = 2 },
 		color = Color3.fromRGB(255, 140, 60),
 	},
+	-- batch 2 #3: the short plain-words welcome cards (text in Content.Tutorial2)
+	gainWelcome = {
+		bit = 13,
+		title = T2.GainWelcome.title,
+		text = T2.GainWelcome.text,
+		art = { "🧠", "➡️", "📚", "➡️", "🎓" },
+		color = Color3.fromRGB(70, 140, 255),
+	},
+	loseWelcome = {
+		bit = 14,
+		title = T2.LoseWelcome.title,
+		text = T2.LoseWelcome.text,
+		art = { "🧠", "➡️", "🥴", "➡️", "🗿" },
+		color = Color3.fromRGB(255, 70, 140),
+	},
 	money = {
 		bit = 12,
 		title = "⚠️ IMPORTANT",
@@ -135,25 +151,21 @@ local NOTES = {
 }
 
 -- The guided sequences
+-- batch 2 #3 (user: the tutorial was out of date and too hard for people who don't know games): one tap per
+-- step, each on a real button that's on the screen; ~1 minute. The older cards above stay as tips.
 local SEQ = {
-	-- 1.9.1 fun fixes (docs/Fun review.md: "the Gain start feels like homework"): both tutorials are short and
-	-- about DOING things; the old text cards (town, flashy, harder, rare, workIdeas, stress, money, gate) are gone
-	-- from the sequence and their notes still exist for later tips.
 	Lose = {
-		{ note = "loseIntro" },
-		{ note = "losePasses" },
-		{ practice = true, title = "SKIP A TEXT BOX!", desc = "A boring text box appears. DON'T read it. Find the tiny SKIP button." },
-		{ event = "clickbait", target = "phone", title = "CLICK THE CLICKBAIT!", desc = "Go to the 📰 Clickbait Newsstand (📱 Phone → 🚌 Bus & Map). Tap the DUMBEST headline." },
-		{ event = "steal", target = "phone", title = "PLAY A COPYCAT GAME!", desc = "Go to the 🎮 Steal A Arcade (📱 Phone → 🚌 Bus & Map). Pick the dumbest game." },
-		{ event = "comments", target = "phone", title = "POST A DUMB COMMENT!", desc = "Go to the 💬 Internet Café (📱 Phone → 🚌 Bus & Map). Dumber combo = more cells lost." },
-		{ event = "scroller", target = "phone", title = "DOOMSCROLL!", desc = "Open 📱 Phone → BrainTok. Swipe through videos." },
-		{ note = "loseFinal" },
+		{ note = "loseWelcome" },
+		{ practice = true, title = T2.Steps.skip.title, desc = T2.Steps.skip.desc },
+		{ event = "go", target = "go", title = T2.Steps.go.title, desc = T2.Steps.go.desc },
+		{ event = "phone", target = "phone", title = T2.Steps.phone.title, desc = T2.Steps.phone.desc },
+		{ event = "quickplay", target = "quickplay", title = T2.Steps.quickplayLose.title, desc = T2.Steps.quickplayLose.desc, last = true },
 	},
 	Gain = {
-		{ note = "gainIntro" },
-		{ event = "library", target = "phone", title = "READ A BOOK!", desc = "Go to the 📚 School Library (follow the arrow, or 📱 Phone → 🚌 Bus & Map). Read for real, then answer." },
-		{ event = "job", target = "phone", title = "GET A JOB!", desc = "Go to the 💼 Job Board (📱 Phone → 🚌 Bus & Map). Pick one your IQ allows." },
-		{ event = "work", target = "phone", title = "GO TO WORK!", desc = "Open 📱 Phone → 🛠 Work (or take the 🚌 bus) and play your job's minigame.", last = true },
+		{ note = "gainWelcome" },
+		{ event = "go", target = "go", title = T2.Steps.go.title, desc = T2.Steps.go.desc },
+		{ event = "phone", target = "phone", title = T2.Steps.phone.title, desc = T2.Steps.phone.desc },
+		{ event = "quickplay", target = "quickplay", title = T2.Steps.quickplay.title, desc = T2.Steps.quickplay.desc, last = true },
 	},
 }
 
@@ -674,6 +686,9 @@ local function showDo(step, index: number, count: number)
 		arrowConn = RunService.RenderStepped:Connect(function()
 			local target = Tutorial.target(step.target)
 			local show = target ~= nil and target.Parent ~= nil and target.Visible and not UI.isModalOpen()
+			if doCard then
+				doCard.Visible = not UI.isModalOpen() -- batch 2: never on top of a pop-up's title
+			end
 			arrow.Visible = show
 			ring.Visible = show
 			if show then
@@ -721,7 +736,7 @@ local function finish()
 	state.running = false
 	if not state.replay and state.path then
 		persist({ [key(state.path) .. "Done"] = true })
-		UI.toast("🎓 Tutorial complete! Dr. Wrinkles is proud of you (in his own way).", UI.Colors.good, 6)
+		UI.toast("🎓 Tutorial complete! " .. T2.Help, UI.Colors.good, 7)
 	end
 	state.replay = false
 	state.skipAll = false

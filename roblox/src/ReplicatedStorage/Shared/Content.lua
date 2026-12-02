@@ -1078,6 +1078,7 @@ Content.Conversations = {
 -- Add a new entry at the TOP each update (and bump Config.Version).
 ---------------------------------------------------------------------
 Content.Updates = {
+	{ v = "1.9.5", name = "Clean Screen", lines = { "👋 A new short tutorial in plain words: just tap GO, the Phone and Quick Play.", "🪟 Pop-ups look the same everywhere, are smaller, and wait their turn (one at a time, never on top of your phone).", "🎨 All new icons: big white icons on coloured tiles, the same everywhere.", "📱 Store, Items and Vs Mode moved into the phone. Vs Mode shows up once you can play it.", "🧹 No more floating emojis, money bags or the crowd of \"friends\" following you.", "🛠 Fixes: the dumb town keeps its look after night, Quick Play can not be cheated, buttons never sit under the jump button, the right goal for flies and worms." } },
 	{ v = "1.9.4", name = "Genius Moment", lines = { "🧠✨ Becoming a genius is a real cutscene now: five glowing genius roads, then you pick yours.", "📱 Fewer, clearer apps: Work and Shifts are one Work app, and the Bus takes you everywhere.", "🖼 App icons show right away (no more empty squares while they load).", "🛠 The staff menu fits phones.", "👆 Pop-ups no longer close when you tap beside them (so you can walk with one open). Close them with X.", "🔴 The red dot now also shows on the app that has news.", "🧹 Brain bits are gone from the streets.", "🧱 The whole town got real textures: wood, brick, metal, plaster and roof tiles on thousands of plain props (the cartoon and low-poly looks stay flat on purpose)." } },
 	{ v = "1.9.3", name = "Brain Bits Update", lines = { "🧠 Glowing brain bits on the streets: walk into them for brain cells and coins, grab them fast for a 🔥 streak!", "📋 Daily Quests: 3 small goals a day in your phone, with coins for each one.", "🛠 Invent machines like the Trace Teleporter, Jetpack and Bounce Pad. When one is invented, the whole server gets it!", "🎭 Vs Mode and the brain ending are real 3D cutscenes now.", "🏙 The town changes much more with your brain, smaller notes, a guide arrow on the ground and lots of new sounds and icons." } },
 	{ v = "1.9.2", name = "Fun Update", lines = { "🔊 Sounds and music everywhere!", "✨ Golden Brains pop up near you: grab them for a big brain change and coins (on both paths).", "🐶 Becoming a new animal is a big moment now, with a NEW FORM banner, an animal book and coins.", "🎨 Brand-new 3D icons, faster jobs and reading, a shorter tutorial and bigger rewards." } },
@@ -2138,6 +2139,28 @@ Content.MoodFacts = {
 	"🚲 A bicycle is one of the most energy-efficient ways to travel.",
 	"🎵 Music can help plants grow (some scientists think so!).",
 	"🌍 A day on Earth used to be shorter, long ago.",
+}
+
+-- batch 2 #3 (user: "the tutorial isn't caught up, and it's pretty hard for people, like old people
+-- that don't know the game"): a short tutorial in plain words. One thing to do per step, and every step
+-- points at a real button that is on the screen now (GO, Phone, Quick Play). About a minute, skippable.
+Content.Tutorial2 = {
+	GainWelcome = {
+		title = "👋 WELCOME!",
+		text = "In this game you get **smarter**. Your brain is the number at the **top left**: the bigger, the smarter. Walk with the stick (or WASD keys). Now 3 easy taps.",
+	},
+	LoseWelcome = {
+		title = "👋 WELCOME!",
+		text = "On this side you get **dumber** (it's a joke game!). Your brain is the number at the **top left**. Make it go down to **0**. Walk with the stick (or WASD keys). Now 4 easy taps.",
+	},
+	Steps = {
+		go = { title = "TAP GO!", desc = "The GO button always takes you to the next thing to do. Tap it now." },
+		phone = { title = "OPEN THE PHONE!", desc = "Tap 📱 Phone (on the right). Your map, Store, items and Settings are all in there." },
+		quickplay = { title = "TRY QUICK PLAY!", desc = "Tap ⚡ Quick Play (on the left) and answer 3 quick questions." },
+		quickplayLose = { title = "TRY QUICK PLAY!", desc = "Tap ⚡ Quick Play (on the left). Here the WRONG answer wins!" },
+		skip = { title = "SKIP THE BORING TEXT!", desc = "A boring text box appears. Don't read it: tap the small SKIP button." },
+	},
+	Help = "Stuck? Tap 🆘 (top right) and it moves you somewhere safe.",
 }
 
 Content.Guide = {
