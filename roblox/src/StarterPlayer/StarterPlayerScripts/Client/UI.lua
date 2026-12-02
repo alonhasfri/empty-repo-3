@@ -1367,7 +1367,7 @@ end
 
 -- 1.9.3 (user: "everything should have full 3D icons"): the 3D icon for `key` if we have one (emoji if the
 -- picture is missing or fails to load). props = Position / Size / ZIndex etc.
--- batch 2 #7: every icon sits on a coloured rounded tile (the white 3D shape on top), like the phone apps
+-- batch 2 #7: every icon sits on a light rounded tile (user picked "A: light tiles"), like the phone apps
 local TILE_COLORS = {
 	Color3.fromRGB(58, 141, 255), Color3.fromRGB(255, 95, 162), Color3.fromRGB(47, 191, 113), Color3.fromRGB(255, 138, 61),
 	Color3.fromRGB(154, 107, 255), Color3.fromRGB(24, 181, 200), Color3.fromRGB(228, 181, 42), Color3.fromRGB(239, 74, 90),
@@ -1382,7 +1382,8 @@ end
 
 function UI.icon(parent, key: string?, emoji: string, props, noTile: boolean?)
 	if not noTile and key and UI.iconImage(key) then
-		local tile = UI.new("Frame", { BackgroundColor3 = UI.tileColor(key), Parent = parent })
+		local tile = UI.new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), Parent = parent })
+		UI.new("UIGradient", { Color = ColorSequence.new(Config.UI.IconTile, Config.UI.IconTile2), Rotation = 90, Parent = tile })
 		for k, v in pairs(props or {}) do
 			tile[k] = v
 		end

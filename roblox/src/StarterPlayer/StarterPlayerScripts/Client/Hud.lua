@@ -134,11 +134,11 @@ UI.corner(strip, 12)
 UI.stroke(strip, Color3.new(1, 1, 1), 2, 0.88)
 -- batch 2 #5: everything on the strip stops 82 px from the right, so it never runs under GO (64 px + margins)
 local stepsRow = UI.new("Frame", { BackgroundTransparency = 1, ClipsDescendants = true, Position = UDim2.fromOffset(8, 3), Size = UDim2.new(1, -82, 0, 16), Parent = strip }, {
-	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
+	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
-local stepLabels = {}
+local stepLabels = {} -- batch 2 sweep: step names at 10 px with 2 px gaps so all four fit (needed 131 px of 118)
 for i, name in ipairs(PS.Steps) do
-	stepLabels[i] = UI.new("TextLabel", { BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 16), Font = Enum.Font.GothamBold, TextSize = 11, Text = (i > 1 and "› " or "") .. name, LayoutOrder = i, Parent = stepsRow })
+	stepLabels[i] = UI.new("TextLabel", { BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 16), Font = Enum.Font.GothamBold, TextSize = 10, Text = (i > 1 and "› " or "") .. name, LayoutOrder = i, Parent = stepsRow })
 end
 local stripText = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 19), Size = UDim2.new(1, -82, 0, 14), Font = Enum.Font.GothamMedium, TextScaled = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1), Text = "", Parent = strip }, { UI.new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 8 }) }) -- 1.9.1: longer "next step" lines shrink to fit
 local stripBar = UI.new("Frame", { Position = UDim2.fromOffset(8, 36), Size = UDim2.new(1, -82, 0, 6), BackgroundColor3 = Color3.fromRGB(60, 66, 90), Parent = strip })
@@ -326,10 +326,11 @@ local function iconButton(parent, item, order: number, onClick)
 	if art or item.key == "phone" then
 		emoji.Text = ""
 		if art then
-			-- batch 2 #7: the same coloured tile + white icon as the phone apps (in the button's own colour)
-			local tile = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5), Size = UDim2.new(0.62, 0, 0.62, 0), BackgroundColor3 = item.color, Parent = b }, {
+			-- batch 2 #7: the same light tile + colourful icon as the phone apps
+			local tile = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5), Size = UDim2.new(0.62, 0, 0.62, 0), BackgroundColor3 = Color3.new(1, 1, 1), Parent = b }, {
 				UI.new("UIAspectRatioConstraint", { AspectRatio = 1 }),
 				UI.new("UICorner", { CornerRadius = UDim.new(0.27, 0) }),
+				UI.new("UIGradient", { Color = ColorSequence.new(Config.UI.IconTile, Config.UI.IconTile2), Rotation = 90 }),
 			})
 			local img = UI.new("ImageLabel", { BackgroundTransparency = 1, Image = art, ImageColor3 = tint or Color3.new(1, 1, 1), Rotation = rot or 0, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromScale(0.04, 0.04), Size = UDim2.fromScale(0.92, 0.92), Parent = tile })
 			UI.watchIcon(img, function() -- 1.9.3: picture failed to load: show the emoji again

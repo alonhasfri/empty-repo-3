@@ -7,7 +7,8 @@ const fs = require("fs");
 const path = require("path");
 
 const GROUP_ID = "952453661"; // owner of the game (universe 10778517901)
-const DIR = path.join(__dirname, "png_white");
+// which set: ICON_SET=png_color (colourful, user pick Dec 2) or png_white
+const DIR = path.join(__dirname, process.env.ICON_SET || "png_white");
 const IDS = path.join(DIR, "ids.json");
 const KEY = process.env.ROBLOX_API_KEY;
 if (!KEY) {
@@ -39,7 +40,7 @@ async function upload(key) {
 	const form = new FormData();
 	form.append("request", JSON.stringify({
 		assetType: "Decal",
-		displayName: "Brain icon " + key,
+		displayName: "Brain icon " + key + (process.env.ICON_SET === "png_color" ? " (colour)" : ""),
 		description: "Lose a Brain Cell / Gain a Brain Cell app icon (white set)",
 		creationContext: { creator: { groupId: GROUP_ID } },
 	}));

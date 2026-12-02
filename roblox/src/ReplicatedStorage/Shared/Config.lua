@@ -831,6 +831,8 @@ Config.UI = {
 	ToastLowValue = { "interest", "bills paid", "bills skipped", "you already talked", "the next bus comes in", "give it " },
 	LandscapePhoneAspect = 1.6, -- 1.8.7 phone pass: the in-game phone is wide on a sideways phone screen, so apps and buttons fit without scrolling
 	ModalPhone = Vector2.new(0.62, 0.82), -- batch 2 #4: about 65% of a phone screen at most (was 0.8 x 0.88); content scrolls
+	IconTile = Color3.fromRGB(244, 246, 251), -- batch 2: the light tile behind every icon (user picked option A)
+	IconTile2 = Color3.fromRGB(214, 221, 235), -- its bottom colour (a soft gradient gives a little depth)
 	ModalUserWindow = 2, -- batch 2 #4: a pop-up opened this many seconds after a tap/click/key replaces the open one; later = it waits in line
 	-- (old note) 1.8.9 (user: menus did not fit phones): pop-ups use this share of a phone screen (0.68 x 0.74 squeezed their content)
 	ModalPC = Vector2.new(0.5, 0.62), -- and of a PC screen
@@ -1446,62 +1448,63 @@ Config.GadgetBrainRain = 25 -- 1.9.3: brains the Brain Rain Machine drops (was 1
 -- artworks yourself?"): every icon rendered in Blender with the same glossy material, light and camera, then uploaded.
 -- Average and silly players see these; smart players (glass / clean) and really dumb players (neon) get IconsMono.
 -- Keys are HUD buttons and phone app keys; anything not listed keeps its emoji.
--- batch 2 #7 (user: disliked the mixed icons, "the icons look tiny"): ONE white 3D set for everyone
--- (tools/make_icons_white.py, bigger than before), shown on a coloured rounded tile; IconsMono is no longer used.
+-- batch 2 #7 (user: disliked the mixed icons, "the icons look tiny", then "why does none of the icons have
+-- color?" and picked option A): ONE colourful 3D set for everyone (tools/make_icons_color.py, bigger than
+-- before), always shown on a light rounded tile (Config.UI.IconTile); IconsMono is no longer used.
 Config.Icons = {
-	phone = 111790614574448,
-	scroller = 111790614574448, -- BrainTok
-	quickplay = 130128187268911,
-	items = 99977676651330,
-	gadgets = 99977676651330,
-	settings = 73510174902223,
-	home = 106906367978737,
-	badges = 127731657904581,
-	shop = 131388738692075,
-	map = 86471157658895,
-	hoppr = 94421012480897,
-	town = 88118971747271,
-	events = 99474132737817,
-	shifts = 113258253316875,
-	jobs = 112336898148875,
-	work = 104056011924993,
-	jokejobs = 130458827519405,
-	bank = 80322293365085,
-	help = 84014885658740,
-	genius = 106634948430504,
-	gate = 84210776742236,
-	daily = 81876722932614,
-	friends = 124864159180868,
-	unstuck = 99105297694955,
-	braintalks = 121934846326946,
-	clickbait = 95430711212414,
-	comments = 86712798194328,
-	lab = 93996021064505,
-	library = 120739986824203,
-	space = 85655506888624,
-	steal = 95559178580052,
-	theater = 106339576112865,
-	together = 137173505858433,
-	coffee = 120615606413182,
-	nap = 84747856730091,
-	pigeons = 95646625881744,
-	camera = 92077948706642,
+	phone = 135593593578335,
+	scroller = 135593593578335, -- BrainTok
+	quickplay = 118751474943232,
+	items = 119058845531985,
+	gadgets = 119058845531985,
+	settings = 109584199984185,
+	home = 124980946621577,
+	badges = 119231021823009,
+	shop = 91737100377995,
+	map = 71792735912098,
+	hoppr = 85489390736723,
+	town = 120750983582847,
+	events = 87796521555293,
+	shifts = 112396151320076,
+	jobs = 83381504254686,
+	work = 102509423388219,
+	jokejobs = 107820575201271,
+	bank = 126551549505602,
+	help = 87936660732179,
+	genius = 76756976943894,
+	gate = 80050668523690,
+	daily = 122771304478276,
+	friends = 131615974897165,
+	unstuck = 82852320997045,
+	braintalks = 99421222648084,
+	clickbait = 96842800739292,
+	comments = 120026508299944,
+	lab = 128758356131978,
+	library = 91451768996148,
+	space = 122909609460075,
+	steal = 96748245532250,
+	theater = 126277543158955,
+	together = 116493607845647,
+	coffee = 131821916392007,
+	nap = 115922177176293,
+	pigeons = 106460241679276,
+	camera = 105584966217804,
 	-- 1.9.3 (user: "everything should have full 3D icons"): gadgets (hotbar tools), the bus app and More
-	duck = 115794845018076,
-	rain = 79695929146711,
-	boots = 121966556353126,
-	remote = 96281161287625,
-	goggles = 114159496420099,
-	rewind = 108353409233636,
-	robot = 89372879714927,
-	bus = 79875781875547,
-	more = 139671731452834,
-	quests = 81876722932614, -- 1.9.3 daily quests (the gift icon)
-	run = 111211055904509, -- sprint button
-	admin = 94647478995492, -- staff tools button
-	teleporter = 82690185447720, -- machines (1.9.3)
-	jetpack = 106635402156216,
-	bouncepad = 72562958486008,
+	duck = 104597639906702,
+	rain = 86364229536608,
+	boots = 104248505113116,
+	remote = 98959669977463,
+	goggles = 99206020417892,
+	rewind = 91004032666436,
+	robot = 108742604181233,
+	bus = 124786356784747,
+	more = 79031454131546,
+	quests = 122771304478276, -- 1.9.3 daily quests (the gift icon)
+	run = 109096497241174, -- sprint button
+	admin = 81755977055211, -- staff tools button
+	teleporter = 127741830899274, -- machines (1.9.3)
+	jetpack = 93057222685837,
+	bouncepad = 115603030609432,
 }
 -- 1.9.1 (user: "make the icons change according to how smart/dumb you are"): smart players (glass / clean pop-up
 -- styles) get clean white minimal icons ("Monochrome White UI Icon Pack", SodaBreadle); really dumb players (neon)

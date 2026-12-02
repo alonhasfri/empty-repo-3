@@ -913,7 +913,7 @@ function Stations.gate()
 				if b then
 					b:SetAttribute("Removed", true)
 					b.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-					b.Text = "✖ " .. b.Text
+					b.Text = "❌ " .. b.Text -- batch 2: "✖" showed as an empty box
 				end
 				hintsLabel.Text = "💡 Hints left: " .. h.hints
 			end, { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = Color3.fromRGB(70, 60, 30) })

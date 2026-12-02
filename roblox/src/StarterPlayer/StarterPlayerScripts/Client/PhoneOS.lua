@@ -231,7 +231,12 @@ local function appIcon(parent, app, order: number, size: number, labelH: number)
 		UI.new("UISizeConstraint", { MaxSize = Vector2.new(size, size) }),
 	})
 	UI.corner(icon, math.floor(size * 0.27))
-	UI.gradient(icon, app.c1, app.c2, 45)
+	-- batch 2 (user picked "A: light tiles"): colourful icons sit on a light tile; emoji-only apps keep their colours
+	if UI.iconImage(app.iconKey or app.key) then
+		UI.gradient(icon, Config.UI.IconTile, Config.UI.IconTile2, 90)
+	else
+		UI.gradient(icon, app.c1, app.c2, 45)
+	end
 	local pad = math.floor(size * 0.17)
 	local art, tint, rot = UI.iconImage(app.iconKey or app.key) -- 1.9.1 real icon art (by brain level) where we have it, the emoji otherwise
 	if art then
