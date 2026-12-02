@@ -235,7 +235,7 @@ local function appIcon(parent, app, order: number, size: number, labelH: number)
 	local pad = math.floor(size * 0.17)
 	local art, tint, rot = UI.iconImage(app.iconKey or app.key) -- 1.9.1 real icon art (by brain level) where we have it, the emoji otherwise
 	if art then
-		local p2 = math.floor(size * (tint and 0.2 or 0.08))
+		local p2 = math.floor(size * (tint and 0.2 or 0.04)) -- batch 2 (user: icons looked tiny): less padding
 		local img = UI.new("ImageLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Image = art, ImageColor3 = tint or Color3.new(1, 1, 1), Rotation = rot or 0, ScaleType = Enum.ScaleType.Fit, Parent = icon }, {
 			UI.new("UIPadding", { PaddingTop = UDim.new(0, p2), PaddingBottom = UDim.new(0, p2), PaddingLeft = UDim.new(0, p2), PaddingRight = UDim.new(0, p2) }),
 		})

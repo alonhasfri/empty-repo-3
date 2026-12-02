@@ -325,9 +325,14 @@ local function iconButton(parent, item, order: number, onClick)
 	if art or item.key == "phone" then
 		emoji.Text = ""
 		if art then
-			local img = UI.new("ImageLabel", { BackgroundTransparency = 1, Image = art, ImageColor3 = tint or Color3.new(1, 1, 1), Rotation = rot or 0, ScaleType = Enum.ScaleType.Fit, Position = UDim2.new(0.12, 0, 0, 2), Size = UDim2.new(0.76, 0, 0.62, 0), Parent = b })
+			-- batch 2 #7: the same coloured tile + white icon as the phone apps (in the button's own colour)
+			local tile = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5), Size = UDim2.new(0.62, 0, 0.62, 0), BackgroundColor3 = item.color, Parent = b }, {
+				UI.new("UIAspectRatioConstraint", { AspectRatio = 1 }),
+				UI.new("UICorner", { CornerRadius = UDim.new(0.27, 0) }),
+			})
+			local img = UI.new("ImageLabel", { BackgroundTransparency = 1, Image = art, ImageColor3 = tint or Color3.new(1, 1, 1), Rotation = rot or 0, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromScale(0.04, 0.04), Size = UDim2.fromScale(0.92, 0.92), Parent = tile })
 			UI.watchIcon(img, function() -- 1.9.3: picture failed to load: show the emoji again
-				img:Destroy()
+				tile:Destroy()
 				emoji.Text = item.icon
 			end)
 		elseif item.key == "phone" then
@@ -554,7 +559,7 @@ local function roundButton(parent, icon: string, color: Color3, order: number, o
 	})
 	if iconKey and UI.iconImage(iconKey) then -- 1.9.3: 3D icon instead of the emoji
 		b.Text = ""
-		UI.icon(b, iconKey, icon, { Size = UDim2.fromScale(1, 1) })
+		UI.icon(b, iconKey, icon, { Size = UDim2.fromScale(1, 1) }, true) -- (a round coloured button already)
 	end
 	UI.corner(b, MT / 2)
 	UI.stroke(b, Color3.new(0, 0, 0), 2, 0.3)

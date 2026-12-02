@@ -1305,10 +1305,15 @@ function UI.emojiUntilLoaded(img: ImageLabel, emoji: string?)
 		return
 	end
 	local l = UI.new("TextLabel", { Name = "Loading", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), TextScaled = true, Text = emoji, ZIndex = img.ZIndex, Parent = img })
-	local conn
-	conn = img:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+	-- batch 2 fix: the IsLoaded change signal often never fires, so the emoji stayed ON TOP of icons that
+	-- had loaded fine (the phone looked like a page of emoji). Check it a few times a second instead.
+	task.spawn(function()
+		local waited = 0
+		while l.Parent and img.Parent and not img.IsLoaded and waited < 30 do
+			task.wait(0.25)
+			waited += 0.25
+		end
 		if img.IsLoaded then
-			conn:Disconnect()
 			l:Destroy()
 		end
 	end)
@@ -1355,25 +1360,36 @@ function UI.iconImage(key: string?): (string?, Color3?, number?)
 	local function ok(img: string?): string?
 		return (img and not UI.badIcons[img]) and img or nil
 	end
-	local style = UI.popupStyle and UI.popupStyle() or "storybook"
-	if style == "glass" or style == "clean" or style == "neon" then
-		local mono = Config.IconsMono and Config.IconsMono[key]
-		if mono and ok("rbxassetid://" .. tostring(mono)) then
-			if style == "neon" then
-				local tints = Config.IconNeonTints
-				local i = (#key % #tints) + 1
-				return "rbxassetid://" .. tostring(mono), tints[i], (#key % 2 == 0) and -8 or 7
-			end
-			return "rbxassetid://" .. tostring(mono), Color3.new(1, 1, 1), 0
-		end
-	end
+	-- batch 2 #7: ONE icon set for every brain level (the white-pack swap for smart / neon players is gone)
 	local id = Config.Icons and Config.Icons[key]
 	return id and ok("rbxassetid://" .. tostring(id)) or nil, nil, 0
 end
 
 -- 1.9.3 (user: "everything should have full 3D icons"): the 3D icon for `key` if we have one (emoji if the
 -- picture is missing or fails to load). props = Position / Size / ZIndex etc.
-function UI.icon(parent, key: string?, emoji: string, props)
+-- batch 2 #7: every icon sits on a coloured rounded tile (the white 3D shape on top), like the phone apps
+local TILE_COLORS = {
+	Color3.fromRGB(58, 141, 255), Color3.fromRGB(255, 95, 162), Color3.fromRGB(47, 191, 113), Color3.fromRGB(255, 138, 61),
+	Color3.fromRGB(154, 107, 255), Color3.fromRGB(24, 181, 200), Color3.fromRGB(228, 181, 42), Color3.fromRGB(239, 74, 90),
+}
+function UI.tileColor(key: string?): Color3
+	local h = 0
+	for i = 1, #(key or "") do
+		h = (h * 31 + string.byte(key, i)) % 1009
+	end
+	return TILE_COLORS[(h % #TILE_COLORS) + 1]
+end
+
+function UI.icon(parent, key: string?, emoji: string, props, noTile: boolean?)
+	if not noTile and key and UI.iconImage(key) then
+		local tile = UI.new("Frame", { BackgroundColor3 = UI.tileColor(key), Parent = parent })
+		for k, v in pairs(props or {}) do
+			tile[k] = v
+		end
+		UI.new("UICorner", { CornerRadius = UDim.new(0.27, 0), Parent = tile })
+		UI.icon(tile, key, emoji, { Position = UDim2.fromScale(0.06, 0.06), Size = UDim2.fromScale(0.88, 0.88) }, true)
+		return tile
+	end
 	local art, tint, rot = UI.iconImage(key)
 	local function emojiLabel()
 		local l = UI.new("TextLabel", { BackgroundTransparency = 1, TextScaled = true, Text = emoji, Parent = parent })
