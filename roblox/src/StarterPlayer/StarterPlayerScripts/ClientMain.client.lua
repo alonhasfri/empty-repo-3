@@ -58,6 +58,7 @@ Remote.on("adoptAsk", Adopt.onAsk)
 Remote.on("expAsk", Adopt.onExpAsk) -- 1.9.1 a Scientist invites an animal into an experiment
 Remote.on("geniusFinale", Effects.geniusFinale) -- 1.9.1 genius endings
 local InventionHall = require(Client.InventionHall) -- 1.9.1 hover the inventions + the tour
+local _CameraSafe = require(Client.CameraSafe) -- batch 2 #18: no camera inside walls after spawning or teleporting
 Remote.on("inventionTour", InventionHall.tour)
 AnimalUI.hasPower = function()
 	return Hud.hasPower()

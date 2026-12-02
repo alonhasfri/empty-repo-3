@@ -367,6 +367,13 @@ local function onPlayerAdded(player: Player)
 	end
 end
 
+-- batch 2 #18: lamp posts, crates and walls between the camera and you turn see-through (Invisicam)
+-- instead of pushing the camera into your face
+game:GetService("StarterPlayer").DevCameraOcclusionMode = Enum.DevCameraOcclusionMode.Invisicam
+for _, p in ipairs(Players:GetPlayers()) do
+	p.DevCameraOcclusionMode = Enum.DevCameraOcclusionMode.Invisicam
+end
+
 Players.PlayerAdded:Connect(onPlayerAdded)
 for _, p in ipairs(Players:GetPlayers()) do
 	task.spawn(onPlayerAdded, p)
