@@ -61,7 +61,7 @@ end)
 
 -- someone asks to adopt you
 function Adopt.onAsk(d)
-	local m = UI.modal(string.format(TA.AskTitle, tostring(d.icon or "🐾")), { color = Color3.fromRGB(255, 190, 90) })
+	local m = UI.modal(string.format(TA.AskTitle, tostring(d.icon or "🐾")), { color = Color3.fromRGB(255, 190, 90), queue = true })
 	UI.label(m.content, string.format(TA.AskText, tostring(d.from)), { LayoutOrder = 1, TextColor3 = Color3.new(1, 1, 1) })
 	UI.label(m.content, TA.AskFine, { LayoutOrder = 2, TextColor3 = UI.T.muted })
 	local function answer(yes: boolean, block: boolean?)
@@ -128,7 +128,7 @@ task.spawn(function()
 end)
 
 function Adopt.onExpAsk(d)
-	local m = UI.modal(TE.AskTitle, { color = Color3.fromRGB(60, 200, 230) })
+	local m = UI.modal(TE.AskTitle, { color = Color3.fromRGB(60, 200, 230), queue = true })
 	UI.label(m.content, string.format(TE.AskText, tostring(d.from)), { LayoutOrder = 1, TextColor3 = Color3.new(1, 1, 1) })
 	UI.label(m.content, TE.AskFine, { LayoutOrder = 2, TextColor3 = UI.T.muted })
 	local function answer(yes: boolean, block: boolean?)

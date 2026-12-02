@@ -403,7 +403,7 @@ Config.Horror = {
 -- 1.7.3: the first "wow" of a new run (a big brain drop or boost, with a big counter)
 Config.FirstWow = {
 	Delay = 8, -- seconds after picking a door (1.9.1 fun fixes: was 20)
-	LosePoints = 3, -- about -4% of your cells
+	LosePoints = 3, -- about -6.6% of your cells (3 x Rates.LoseRate); batch 2 checked: the 60B -> 56B drop is this, on purpose
 	GainPoints = 10, -- about +2% of your cells
 }
 
@@ -830,7 +830,9 @@ Config.UI = {
 	-- routine news hidden by Settings → Fewer notifications (on by default); matched in lower case
 	ToastLowValue = { "interest", "bills paid", "bills skipped", "you already talked", "the next bus comes in", "give it " },
 	LandscapePhoneAspect = 1.6, -- 1.8.7 phone pass: the in-game phone is wide on a sideways phone screen, so apps and buttons fit without scrolling
-	ModalPhone = Vector2.new(0.8, 0.88), -- 1.8.9 (user: menus did not fit phones): pop-ups use this share of a phone screen (0.68 x 0.74 squeezed their content)
+	ModalPhone = Vector2.new(0.62, 0.82), -- batch 2 #4: about 65% of a phone screen at most (was 0.8 x 0.88); content scrolls
+	ModalUserWindow = 2, -- batch 2 #4: a pop-up opened this many seconds after a tap/click/key replaces the open one; later = it waits in line
+	-- (old note) 1.8.9 (user: menus did not fit phones): pop-ups use this share of a phone screen (0.68 x 0.74 squeezed their content)
 	ModalPC = Vector2.new(0.5, 0.62), -- and of a PC screen
 	ModalMax = Vector2.new(520, 440), -- pixels, before the device scale
 	-- 1.9 phone = main menu (docs/reference/phone_target.jpg): a tall phone on the right of the screen

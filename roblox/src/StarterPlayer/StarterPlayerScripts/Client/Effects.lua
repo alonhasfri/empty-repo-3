@@ -944,48 +944,30 @@ end
 -- UPDATE 1.6: "You are now: 🐶 Dog" (you physically turned into an animal)
 ---------------------------------------------------------------------
 function Effects.transform(d)
+	-- batch 2 #4 (reward / info pop-ups become toasts): the big "You are now: 🐶 Dog" text over the whole
+	-- screen (it was drawn on top of whatever was open) is now a toast; a brand-new form adds confetti
 	local AT = require(game:GetService("ReplicatedStorage").Shared.Content).Animals
 	UI.sound("CartoonBoing", 0.8)
-	local bg = overlay(Color3.new(0, 0, 0), 1, 65)
-	bg.Active = false
-	local big = bigText(bg, string.format(AT.Transform, d.emoji or "", d.name or ""), 65)
-	big.Size = UDim2.fromScale(0.8, 0.14)
-	big.Position = UDim2.fromScale(0.1, 0.3)
-	local sc = UI.new("UIScale", { Scale = 2, Parent = big })
-	TweenService:Create(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	local sub = bigText(bg, d.sub or "", 65)
-	sub.Size = UDim2.fromScale(0.7, 0.06)
-	sub.Position = UDim2.fromScale(0.15, 0.46)
-	sub.Font = Enum.Font.GothamBold
-	-- 1.9.1 fun fixes 2: a brand-new form gets a gold NEW FORM banner, the book count, coins and confetti
-	local hold = 3.5
+	local line = string.format(AT.Transform, d.emoji or "", d.name or "")
+	if d.sub and d.sub ~= "" then
+		line = line .. "  " .. d.sub
+	end
 	if d.new then
-		hold = 4.5
 		local FF = Content.FunFixes2
-		bg.BackgroundTransparency = 1
-		TweenService:Create(bg, TweenInfo.new(0.3), { BackgroundTransparency = 0.45 }):Play()
-		local banner = bigText(bg, FF.NewForm, 65)
-		banner.Size = UDim2.fromScale(0.6, 0.08)
-		banner.Position = UDim2.fromScale(0.2, 0.2)
-		banner.TextColor3 = Color3.fromRGB(255, 215, 60)
-		local bs = UI.new("UIScale", { Scale = 0.2, Parent = banner })
-		TweenService:Create(bs, TweenInfo.new(0.5, Enum.EasingStyle.Elastic), { Scale = 1 }):Play()
-		local book = bigText(bg, string.format(FF.Book, d.seen or 1, d.total or 1, d.coins or 0), 65)
-		book.Size = UDim2.fromScale(0.6, 0.05)
-		book.Position = UDim2.fromScale(0.2, 0.54)
-		book.Font = Enum.Font.GothamBold
-		book.TextColor3 = Color3.fromRGB(255, 235, 150)
+		UI.toast(FF.NewForm .. "  " .. line, Color3.fromRGB(255, 215, 60), 6)
+		UI.toast(string.format(FF.Book, d.seen or 1, d.total or 1, d.coins or 0), Color3.fromRGB(255, 235, 150), 6)
 		UI.sound("LevelUp", 0.7)
 		if not UI.reducedMotion() then
 			Effects.confetti()
 		end
+	else
+		UI.toast(line, nil, 5)
 	end
-	task.delay(hold, function()
-		fadeOut(bg, 0.5)
-		if d.tip then
+	if d.tip then
+		task.delay(1.5, function()
 			UI.toast(d.tip, nil, 7)
-		end
-	end)
+		end)
+	end
 end
 
 ---------------------------------------------------------------------

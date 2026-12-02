@@ -705,6 +705,18 @@ end
 -- Modals (one at a time). Controller: B closes, first button selected.
 ---------------------------------------------------------------------
 local current = nil
+-- batch 2 #4: pop-ups the GAME opens by itself (a server event, a timer) wait in line while another
+-- pop-up, the phone or a minigame is open, and show one at a time when it closes. A pop-up you open
+-- yourself (tapped a button in the last moment) still replaces the open one, like before.
+local waiting = {} -- built but hidden pop-ups, oldest first
+local lastInput = -math.huge
+UserInputService.InputBegan:Connect(function(input)
+	local t = input.UserInputType
+	if t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Keyboard or t == Enum.UserInputType.Gamepad1 then
+		lastInput = os.clock()
+	end
+end)
+local activate -- (set below) makes a built pop-up the current one and shows it
 
 function UI.closeModal()
 	if current then
@@ -723,7 +735,24 @@ function UI.closeModal()
 		task.delay(0.1, function()
 			c.backdrop:Destroy()
 		end)
+		-- the next pop-up in line (skip any whose screen already went away)
+		task.delay(0.15, function()
+			if current then
+				return
+			end
+			while #waiting > 0 do
+				local nextOne = table.remove(waiting, 1)
+				if nextOne.backdrop.Parent then
+					activate(nextOne)
+					return
+				end
+			end
+		end)
 	end
+end
+
+function UI.waitingCount(): number
+	return #waiting
 end
 
 function UI.isModalOpen(): boolean
@@ -767,11 +796,12 @@ local function kit(over)
 	return t
 end
 UI.PopStyles = {
-	clean = kit({ line = Color3.fromRGB(255, 200, 61), radius = 12 }), -- really smart: gold, calm
-	glass = kit({ line = Color3.fromRGB(77, 168, 255), radius = 12 }), -- smart: blue
-	storybook = kit({ line = Color3.fromRGB(154, 107, 255), radius = 16 }), -- average / new: purple
-	bubbly = kit({ line = Color3.fromRGB(255, 138, 61), radius = 20, strokeW = 2.5, strokeT = 0.7, titleFont = Enum.Font.FredokaOne }), -- Lose / animals: orange, chunky
-	neon = kit({ line = Color3.fromRGB(255, 79, 163), radius = 20, strokeW = 3, strokeT = 0.6, titleFont = Enum.Font.FredokaOne }), -- really dumb: pink, loudest
+	-- batch 2 #4: one shape for all (radius 14, thin outline); only the accent line colour shows the brain level
+	clean = kit({ line = Color3.fromRGB(255, 200, 61), radius = 14 }), -- really smart: gold
+	glass = kit({ line = Color3.fromRGB(77, 168, 255), radius = 14 }), -- smart: blue
+	storybook = kit({ line = Color3.fromRGB(154, 107, 255), radius = 14 }), -- average / new: purple
+	bubbly = kit({ line = Color3.fromRGB(255, 138, 61), radius = 14 }), -- Lose / animals: orange
+	neon = kit({ line = Color3.fromRGB(255, 79, 163), radius = 14 }), -- really dumb: pink
 }
 
 function UI.popupStyle(): string
@@ -801,6 +831,24 @@ local function same(a: Color3, b: Color3): boolean
 	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.04
 end
 
+-- batch 2 #4: inside pop-ups, one font family (Gotham) and three sizes (big / body / small). Emoji-only
+-- and auto-scaled labels (pictures, big numbers) keep their own size.
+local function oneTextStyle(d)
+	if d.TextScaled or d:GetAttribute("KeepFont") then
+		return
+	end
+	local bold = d:IsA("TextButton") or d.Font == Enum.Font.GothamBold or d.Font == Enum.Font.GothamBlack or d.Font == Enum.Font.FredokaOne or d.Font == Enum.Font.GothamMedium
+	d.Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham
+	local big, body, small = UI.textSize(20), UI.textSize(15), UI.textSize(13)
+	if d.TextSize >= UI.textSize(19) then
+		d.TextSize = big
+	elseif d.TextSize >= UI.textSize(14) then
+		d.TextSize = body
+	else
+		d.TextSize = small
+	end
+end
+
 -- restyle one thing a screen put into a skinned pop-up (runs after the caller set its own colours)
 local function skinOne(d: Instance, P)
 	if d:FindFirstAncestorWhichIsA("GuiObject") and d:FindFirstAncestorWhichIsA("GuiObject"):GetAttribute("NoSkin") then
@@ -825,6 +873,7 @@ local function skinOne(d: Instance, P)
 				s.Color, s.Transparency, s.Thickness = P.stroke, 0, 3
 			end
 		end
+		oneTextStyle(d)
 	elseif d:IsA("TextLabel") then
 		if d.BackgroundTransparency > 0.5 then
 			local c = d.TextColor3
@@ -842,6 +891,7 @@ local function skinOne(d: Instance, P)
 			local bold = d.Font == Enum.Font.GothamBold or d.Font == Enum.Font.GothamBlack
 			d.FontFace = Font.new(P.face, bold and Enum.FontWeight.Bold or Enum.FontWeight.Regular)
 		end
+		oneTextStyle(d)
 	elseif d:IsA("Frame") then
 		if same(d.BackgroundColor3, KIT.panel) or same(d.BackgroundColor3, KIT.panel2) or same(d.BackgroundColor3, KIT.bg) then
 			d.BackgroundColor3 = P.card
@@ -849,9 +899,27 @@ local function skinOne(d: Instance, P)
 	end
 end
 
+activate = function(entry)
+	current = entry
+	entry.backdrop.Visible = true
+	UI.popupOpen = not entry.phone
+	if not entry.noClose then
+		ContextActionService:BindAction("BrainCloseModal", function(_, inputState)
+			if inputState == Enum.UserInputState.Begin then
+				UI.closeModal()
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.KeyCode.ButtonB)
+	end
+end
+
 function UI.modal(title: string, opts)
-	UI.closeModal()
 	opts = opts or {}
+	local userAsked = os.clock() - lastInput < Config.UI.ModalUserWindow
+	local queued = current ~= nil and not opts.phone and (opts.queue == true or not userAsked)
+	if not queued then
+		UI.closeModal()
+	end
 	local T = UI.T
 	-- 1.9.1: which pop-up style (nil = the phone / big screens keep their own look)
 	local P = (not opts.phone and not opts.big and not opts.noSkin) and UI.PopStyles[UI.popupStyle()] or nil
@@ -908,12 +976,6 @@ function UI.modal(title: string, opts)
 			frame.BackgroundColor3 = P.bg
 			local g = frame:FindFirstChildOfClass("UIGradient")
 			g.Color = ColorSequence.new(P.bg, P.bg2)
-		end
-		if P == UI.PopStyles.neon then
-			-- a second glowing border inside the first
-			local inner = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -12), ZIndex = 20, Parent = frame })
-			UI.corner(inner, P.radius - 4)
-			UI.stroke(inner, P.line, 2, 0.3)
 		end
 	else
 		UI.corner(frame, T.radius + 4)
@@ -978,28 +1040,10 @@ function UI.modal(title: string, opts)
 		elseif P.face then
 			titleLabel.FontFace = Font.new(P.face, Enum.FontWeight.Bold)
 		end
-		if P == UI.PopStyles.storybook then
-			-- a red ribbon title in the middle instead of a full bar
-			header.BackgroundTransparency = 1
-			for _, c in ipairs(header:GetChildren()) do
-				if c:IsA("Frame") then
-					c.Visible = false
-				end
-			end
-			local ribbon = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.new(0.62, 0, 0, 46), BackgroundColor3 = P.header, ZIndex = 21, Parent = header })
-			UI.corner(ribbon, 6)
-			UI.stroke(ribbon, P.line, 3, 0)
-			titleLabel.Parent = ribbon
-			titleLabel.Position = UDim2.fromOffset(8, 0)
-			titleLabel.Size = UDim2.new(1, -16, 1, 0)
-			titleLabel.TextXAlignment = Enum.TextXAlignment.Center
-		elseif P == UI.PopStyles.bubbly then
-			UI.stroke(header, P.stroke, 4, 0)
-			titleLabel.TextXAlignment = Enum.TextXAlignment.Center
-			titleLabel.Text = string.upper(title)
-		elseif P == UI.PopStyles.neon or P == UI.PopStyles.glass then
-			header.BackgroundTransparency = P == UI.PopStyles.glass and 1 or 0
-		end
+		-- batch 2 #4: ONE design for every pop-up (no ribbon, all-caps, double border or see-through
+		-- header any more): the same header, title font and size; only the thin accent line changes
+		titleLabel.Font = Enum.Font.GothamBold
+		titleLabel.TextSize = UI.textSize(20)
 	end
 
 	local closeBtn = nil
@@ -1067,6 +1111,25 @@ function UI.modal(title: string, opts)
 		end)
 	end
 
+	-- batch 2 #4: a short pop-up shrinks to what's in it (no big empty card under one line of text)
+	if not phone and not opts.big then
+		local layout = content:FindFirstChildOfClass("UIListLayout")
+		local limit = frame:FindFirstChildOfClass("UISizeConstraint")
+		local maxSize = limit and limit.MaxSize
+		local headerH = math.max(56, UI.minTouch() + 8) + 22 + 14
+		local function fit()
+			if not (layout and limit and maxSize) then
+				return
+			end
+			local need = headerH + layout.AbsoluteContentSize.Y / math.max(0.1, D)
+			limit.MaxSize = Vector2.new(maxSize.X, math.clamp(need, 150, maxSize.Y))
+		end
+		if layout then
+			layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
+			task.defer(fit)
+		end
+	end
+
 	-- 1.9.1 pop-up style: restyle what the screen puts in (after it has set its own colours)
 	if P then
 		content.ScrollBarImageColor3 = P.line
@@ -1079,25 +1142,32 @@ function UI.modal(title: string, opts)
 		end)
 	end
 
-	current = { frame = frame, backdrop = backdrop, content = content, onClose = opts.onClose }
-	UI.popupOpen = not phone
-	if not opts.noClose then
-		-- 1.9.4 (user: "I press to the side to move and it removes the pop-up, so annoying"): no more
-		-- tap-outside-to-close (it was 1.8.5) on any pop-up. Touches outside pass through (you can walk, like the
-		-- 1.9.3 phone); pop-ups close only with X, Home, Escape or the gamepad B button.
-		backdrop.Active = false
-		ContextActionService:BindAction("BrainCloseModal", function(_, inputState)
-			if inputState == Enum.UserInputState.Begin then
-				UI.closeModal()
-			end
-			return Enum.ContextActionResult.Sink
-		end, false, Enum.KeyCode.ButtonB)
+	-- 1.9.4 (user: "I press to the side to move and it removes the pop-up, so annoying"): no more
+	-- tap-outside-to-close (it was 1.8.5) on any pop-up. Touches outside pass through (you can walk, like the
+	-- 1.9.3 phone); pop-ups close only with X, Home, Escape or the gamepad B button.
+	backdrop.Active = false
+	local entry = { frame = frame, backdrop = backdrop, content = content, onClose = opts.onClose, phone = phone, noClose = opts.noClose }
+	if queued then
+		backdrop.Visible = false
+		table.insert(waiting, entry)
+	else
+		activate(entry)
 	end
 
 	local handle = { frame = frame, content = content, closeButton = closeBtn }
 	function handle.close()
 		if current and current.frame == frame then
 			UI.closeModal()
+		else
+			-- still waiting in line: just drop it
+			local i = table.find(waiting, entry)
+			if i then
+				table.remove(waiting, i)
+				if entry.onClose then
+					pcall(entry.onClose)
+				end
+				backdrop:Destroy()
+			end
 		end
 	end
 	function handle.alive(): boolean

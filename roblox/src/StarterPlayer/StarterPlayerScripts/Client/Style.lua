@@ -541,16 +541,11 @@ end
 ---------------------------------------------------------------------
 -- Brain weather over every player's head, and dumb pets
 ---------------------------------------------------------------------
-local WEATHER = { genius = "☀️", smart = "⛅", average = "☁️", cashgrab = "🌧️", nonsense = "⛈️🦆" }
-local OVERRIDE_WEATHER = { sun = "☀️", rain = "🌧️", duckstorm = "⛈️🦆🦆🦆" }
-local weatherOverride, weatherUntil = nil, 0
 local clouds = {} -- [player] = BillboardGui
 local pets = {} -- [player] = Part
 
-function Style.weather(kind: string, seconds: number)
-	weatherOverride = OVERRIDE_WEATHER[kind] or "⛈️🦆🦆🦆"
-	weatherUntil = os.clock() + seconds
-end
+-- batch 2: the brain-weather emoji over heads is gone; old server messages are harmless
+function Style.weather(_kind: string, _seconds: number) end
 
 local function petEmoji(cells: number): string
 	if cells > 10e9 then
@@ -566,29 +561,7 @@ end
 local function updateExtras(dt: number)
 	for _, p in ipairs(Players:GetPlayers()) do
 		local char = p.Character
-		local head = char and char:FindFirstChild("Head")
 		local root = char and char:FindFirstChild("HumanoidRootPart")
-		-- weather
-		if head then
-			local cloud = clouds[p]
-			if not cloud or not cloud.Parent then
-				cloud = Instance.new("BillboardGui")
-				cloud.Size = UDim2.fromOffset(60, 36)
-				cloud.StudsOffset = Vector3.new(0, 4.2, 0)
-				cloud.MaxDistance = 70
-				local l = Instance.new("TextLabel")
-				l.Name = "T"
-				l.BackgroundTransparency = 1
-				l.Size = UDim2.fromScale(1, 1)
-				l.TextScaled = true
-				l.Parent = cloud
-				cloud.Parent = player:WaitForChild("PlayerGui")
-				clouds[p] = cloud
-			end
-			cloud.Adornee = head
-			local tier = p:GetAttribute("ArtTier") or "average"
-			cloud.T.Text = (os.clock() < weatherUntil and weatherOverride) or WEATHER[tier] or "☁️"
-		end
 		-- pets (Lose path, 20 billion and below)
 		local cells = p:GetAttribute("BrainCells") or Config.AverageCells
 		local wantPet = Config.Features.Pets ~= false and p:GetAttribute("Path") == "Lose" and cells <= Config.PetBelowCells and cells > 0 and root ~= nil
@@ -618,7 +591,8 @@ local function updateExtras(dt: number)
 				pets[p] = pet
 				pet.CFrame = root.CFrame * CFrame.new(3, -2, 3)
 			end
-			pet.G.T.Text = petEmoji(cells)
+			pet.G.T.Text = "" -- batch 2: no floating emoji over the dumb pet (petEmoji kept for reference)
+			local _ = petEmoji
 			local target = root.CFrame * CFrame.new(3, -2 + math.sin(os.clock() * 4) * 0.3, 3)
 			pet.CFrame = pet.CFrame:Lerp(target, math.clamp(dt * 6, 0, 1))
 		elseif pet then

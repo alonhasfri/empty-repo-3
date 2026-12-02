@@ -1031,21 +1031,16 @@ end
 
 function Stations.showReportCard(d)
 	local CT = Content.Careers
-	local m = UI.modal(CT.ReportTitle, { color = C.good })
-	local rows = { d.title, d.accuracy, d.speed, d.vibes }
-	for i, name in ipairs(CT.ReportRows) do
-		UI.label(m.content, name .. ":  <b>" .. tostring(rows[i]) .. "</b>", { LayoutOrder = i })
+	-- batch 2 #4: reward / info pop-ups are toasts now (this one only had an OK button)
+	do
+		local rows = { d.title, d.accuracy, d.speed, d.vibes }
+		local parts = {}
+		for i = 1, #rows do
+			table.insert(parts, "<b>" .. tostring(rows[i]) .. "</b>") -- values only: a toast is at most 2 lines
+		end
+		local prog = d.need and (tostring(d.xp) .. "/" .. tostring(d.need)) or CT.Max
+		UI.toast(CT.ReportTitle .. ": " .. table.concat(parts, " · ") .. " · " .. string.format(CT.ReportProgress, prog), C.good, 6)
 	end
-	local prog = d.need and (d.xp .. "/" .. d.need) or CT.Max
-	UI.label(m.content, string.format(CT.ReportProgress, prog), { LayoutOrder = 10 })
-	local back = UI.new("Frame", { Size = UDim2.new(1, 0, 0, 12), BackgroundColor3 = C.panel, LayoutOrder = 11, Parent = m.content })
-	UI.corner(back, 6)
-	local fill = UI.new("Frame", { Size = UDim2.fromScale(d.need and math.clamp(d.xp / d.need, 0.02, 1) or 1, 1), BackgroundColor3 = Color3.fromRGB(47, 191, 113), Parent = back })
-	UI.corner(fill, 6)
-	UI.button(m.content, "OK", function()
-		m.close()
-	end, { LayoutOrder = 20, BackgroundColor3 = C.good })
-	m.focus()
 end
 
 function Stations.work()
@@ -1439,7 +1434,7 @@ function Stations.confirmSwitch(d)
 end
 
 function Stations.warning(d)
-	local m = UI.modal("⚠️ Warning from staff", { color = C.bad })
+	local m = UI.modal("⚠️ Warning from staff", { color = C.bad, queue = true })
 	UI.label(m.content, d.reason, { LayoutOrder = 1 })
 	UI.button(m.content, "OK", function()
 		m.close()
@@ -1946,7 +1941,7 @@ function Stations.journal()
 end
 
 function Stations.sued(d)
-	local m = UI.modal("⚖️ YOU'RE BEING SUED!", { color = Color3.fromRGB(200, 50, 50) })
+	local m = UI.modal("⚖️ YOU'RE BEING SUED!", { color = Color3.fromRGB(200, 50, 50), queue = true })
 	UI.label(m.content, "Someone is suing you because you " .. tostring(d.case) .. ".", { TextSize = UI.textSize(18), LayoutOrder = 1 })
 	UI.label(m.content, "Go to court? A lawyer will defend you while you say the dumbest things possible.", { TextColor3 = UI.T.muted, LayoutOrder = 2 })
 	UI.button(m.content, "⚖️ Go to court", function()
@@ -1961,7 +1956,7 @@ function Stations.sued(d)
 end
 
 function Stations.electionSpeech(d)
-	local m = UI.modal("🗳 You're running for Mayor!", { color = C.gold })
+	local m = UI.modal("🗳 You're running for Mayor!", { color = C.gold, queue = true })
 	UI.label(m.content, "Pick your campaign promise (15 seconds):", { LayoutOrder = 1 })
 	for i, opt in ipairs(d.options) do
 		UI.button(m.content, opt, function()
@@ -1974,7 +1969,7 @@ function Stations.electionSpeech(d)
 end
 
 function Stations.electionVote(d)
-	local m = UI.modal("🗳 Vote for Mayor!", { color = C.gold })
+	local m = UI.modal("🗳 Vote for Mayor!", { color = C.gold, queue = true })
 	UI.label(m.content, "You have " .. tostring(d.seconds) .. " seconds.", { TextColor3 = UI.T.muted, LayoutOrder = 1 })
 	for i, c in ipairs(d.cands) do
 		UI.button(m.content, (c.path == "Gain" and "🤓 " or "🤪 ") .. c.name .. "\n\"" .. c.speech .. "\"", function()
@@ -2111,7 +2106,7 @@ function Stations.projectStep()
 end
 
 function Stations.quiz(d)
-	local m = UI.modal("❓ Server Quiz!", { color = UI.Colors.gold })
+	local m = UI.modal("❓ Server Quiz!", { color = UI.Colors.gold, queue = true })
 	UI.label(m.content, d.q, { Font = Enum.Font.GothamBold, TextSize = UI.textSize(19), LayoutOrder = 1 })
 	optionButtons(m.content, d.options, function(i)
 		resultToast(Remote.call("quiz_answer", { id = d.id, choice = i }))
@@ -2427,7 +2422,7 @@ function Stations.retiredQuestion(d)
 	if UI.isModalOpen() then
 		return -- don't interrupt; they'll ask again later
 	end
-	local m = UI.modal("👑 Someone has a question", { color = C.gold })
+	local m = UI.modal("👑 Someone has a question", { color = C.gold, queue = true })
 	UI.label(m.content, "<b>" .. tostring(d.who) .. "</b> walks up to you:\n\"" .. tostring(d.q) .. "\"", { TextSize = UI.textSize(18), LayoutOrder = 1 })
 	optionButtons(m.content, d.options, function(i)
 		resultToast(Remote.call("retired_answer", { choice = i }))

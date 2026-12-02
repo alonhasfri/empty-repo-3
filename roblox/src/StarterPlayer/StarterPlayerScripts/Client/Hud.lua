@@ -1179,27 +1179,6 @@ end
 -- coin change is FELT: a big "+1.2B 🧠" floats up from the counter, the counter bounces, coins fly in.
 local lastCells, lastCoins = nil, nil
 local counterScale = UI.new("UIScale", { Parent = top })
-local function floatDelta(text: string, color: Color3)
-	local l = UI.new("TextLabel", {
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0, 0),
-		Position = UDim2.new(0, top.AbsolutePosition.X + 64, 0, top.AbsolutePosition.Y + top.AbsoluteSize.Y + 4),
-		Size = UDim2.fromOffset(200, 34),
-		Text = text,
-		Font = Enum.Font.FredokaOne,
-		TextSize = UI.textSize(20), -- batch 2: smaller, stays just under the counter
-		TextColor3 = color,
-		TextStrokeTransparency = 0.2,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 60,
-		Parent = UI.gui,
-	})
-	local still = UI.reducedMotion()
-	TweenService:Create(l, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = still and l.Position or (l.Position - UDim2.fromOffset(0, 46)), TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-	task.delay(1.5, function()
-		l:Destroy()
-	end)
-end
 local function bounceCounter()
 	if UI.reducedMotion() then
 		return
@@ -1210,9 +1189,7 @@ end
 local function rewardFeedback(st)
 	local cells, coins = tonumber(st.cells), tonumber(st.coins)
 	if lastCells and cells and cells ~= lastCells and not st.dead then
-		local d = cells - lastCells
-		local good = (d > 0) == (st.path ~= "Lose") -- losing cells IS the goal on the Lose path
-		floatDelta((d > 0 and "+" or "-") .. Brain.formatNumber(math.abs(d)) .. " 🧠", good and Color3.fromRGB(110, 240, 140) or Color3.fromRGB(255, 120, 170))
+		-- batch 2: the second floating "+1.2B 🧠" under the counter is gone (Hud.delta already shows the change)
 		bounceCounter()
 	end
 	if lastCoins and coins and coins > lastCoins then
@@ -1331,11 +1308,8 @@ function Hud.delta(amount: number, up: boolean, iq: number?, pct: number?)
 		TweenService:Create(topScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = base }):Play()
 	end
 	local _ = brainIcon
-	-- 1.7.3: big changes get a big animated number in the middle of the screen
-	local cells = UI.state and UI.state.cells
-	if cells and cells > 0 and amount / (cells + (up and 0 or amount)) >= Config.UI.BigDeltaShare then
-		Hud.bigCounter(amount, up)
-	end
+	-- batch 2 (user: remove the floating numbers/emojis): no more giant number in the middle of the screen;
+	-- the small +/- next to the counter (above) is the one that stays
 end
 
 function Hud.bigCounter(amount: number, up: boolean, title: string?)
