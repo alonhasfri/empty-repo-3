@@ -717,6 +717,8 @@ outlined(doorsTitle, 3)
 local doorsSub = text(pickRow, { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 20), Text = "Are you smart enough to get smarter, or dumb enough to get dumber?", Font = Enum.Font.GothamBold, ZIndex = 17 })
 outlined(doorsSub, 1.5)
 local doorsForced = false
+local doorSceneOpen, doorSceneFailed = false, false -- batch 2 #9: the 3D door scene state
+Hud.doorScene = nil -- set by ClientMain: the DoorChoice module (show / hide)
 local doorLabels = {}
 
 local DOORS = {
@@ -799,6 +801,9 @@ end
 -- Open the door screen again (e.g. to switch paths from Settings)
 function Hud.openDoors()
 	doorsForced = true
+	if Hud.doorScene and not doorSceneFailed then
+		return -- the next update opens the 3D door scene
+	end
 	pickRow.Visible = true
 	doorDim.Visible = true
 end
@@ -1278,7 +1283,32 @@ function Hud.update(st)
 	status.Text = ""
 
 	adminBtn.Visible = (st.rank or 0) >= 1
-	pickRow.Visible = (path == nil and not st.dead) or doorsForced
+	-- batch 2 #9: the 3D door scene (DoorChoice) when it can be built; the 2D picker is the fallback
+	local wantDoors = (path == nil and not st.dead) or doorsForced
+	if wantDoors and Hud.doorScene and not doorSceneFailed then
+		pickRow.Visible = false
+		doorDim.Visible = false
+		if not doorSceneOpen then
+			doorSceneOpen = true
+			local ok, shown = pcall(Hud.doorScene.show, function(p)
+				doorSceneOpen = false
+				doorsForced = false
+				if Hud.onChoosePath then
+					Hud.onChoosePath(p)
+				end
+			end)
+			if not ok or not shown then
+				doorSceneFailed = true
+				doorSceneOpen = false
+			end
+		end
+	else
+		if not wantDoors and doorSceneOpen and Hud.doorScene then
+			doorSceneOpen = false
+			pcall(Hud.doorScene.hide)
+		end
+		pickRow.Visible = wantDoors
+	end
 	doorDim.Visible = pickRow.Visible
 	grid.Visible = path ~= nil and not calm() -- 1.9.3 calm start
 	corner.Visible = not st.dead

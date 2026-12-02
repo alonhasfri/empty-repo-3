@@ -2164,6 +2164,17 @@ Content.Tutorial2 = {
 	Help = "Stuck? Tap 🆘 (top right) and it moves you somewhere safe.",
 }
 
+-- batch 2 #9: the 3D door choice (Client/DoorChoice.lua)
+Content.DoorChoice = {
+	Title = "Pick a door!",
+	LoseSign = "LOSE", -- (the full words wrapped and got cut on the sign)
+	GainSign = "GAIN",
+	LoseButton = "🤪 GET DUMBER",
+	LoseLine = "A silly, fast chaos run. Skip, scroll, be dumb.",
+	GainButton = "🤓 GET SMARTER",
+	GainLine = "Read, work, invent. The long road to genius.",
+}
+
 Content.Guide = {
 	PickDoor = "🚪 Pick a door: get dumber or get smarter!",
 	LifeGrow = "%s Age %d: play and grow up! Your path opens at age 8 (🌟 fountain).",
