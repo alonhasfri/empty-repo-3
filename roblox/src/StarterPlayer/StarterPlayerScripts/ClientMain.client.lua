@@ -41,13 +41,15 @@ local LowGraphics = require(Client.LowGraphics)
 local CONFIG_ICONS = require(game:GetService("ReplicatedStorage").Shared.Config)
 local GeniusIntro = require(Client.GeniusIntro) -- 1.9.4: the Genius cutscene
 local Watchdog = require(Client.Watchdog) -- 1.8.8: frees you if something left you stuck
+local Cine = require(Client.Cine) -- batch 3: shared cinematic kit
+local Ride = require(Client.Ride) -- batch 3: the bus really comes
 local DoorChoice = require(Client.DoorChoice) -- batch 2 #9: the 3D Lose / Gain door scene
 Hud.doorScene = DoorChoice
 -- locks that are on purpose: the watchdog leaves these alone
 Watchdog.isLocked = function(): boolean
 	local lp = game:GetService("Players").LocalPlayer
 	local BE = Client:FindFirstChild("BrainEnding") and require(Client.BrainEnding)
-	return Conversation.isOpen() or Cutscene.isPlaying() or Tutorial.isPlaying() or DoorChoice.isPlaying() or Machines.isBusy() or GeniusIntro.isPlaying() or (BE ~= nil and BE.isPlaying()) or lp:GetAttribute("AdminFrozen") == true or (UI.state ~= nil and UI.state.dead == true)
+	return Conversation.isOpen() or Cine.isPlaying() or Ride.isPlaying() or Cutscene.isPlaying() or Tutorial.isPlaying() or DoorChoice.isPlaying() or Machines.isBusy() or GeniusIntro.isPlaying() or (BE ~= nil and BE.isPlaying()) or lp:GetAttribute("AdminFrozen") == true or (UI.state ~= nil and UI.state.dead == true)
 end
 local SpeedrunTimer = require(Client.SpeedrunTimer)
 local DayNight = require(Client.DayNight)

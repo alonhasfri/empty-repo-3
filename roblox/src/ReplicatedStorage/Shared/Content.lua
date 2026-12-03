@@ -2244,6 +2244,18 @@ Content.Bus = {
 	Cooldown = "🚌 The next bus comes in %d s.",
 }
 
+-- batch 3: the bus ride scene
+Content.Ride3 = {
+	Coming = "🚌 The Brain Bus to %s is coming…",
+	SmartComing = "🚗 Your Hoppr shuttle to %s is gliding in…",
+	DumbComing = "🚌 HONK HONK! The Bonk Bus to %s is coming!!",
+	Board = "All aboard!",
+	Stop = "🚏 Next stop: %s",
+	Arrive = "🚏 %s",
+	BusSign = "BRAIN BUS",
+	DumbSign = "BONK BUS",
+}
+
 -- 1.7: map signs and guides
 Content.Map = {
 	Tower = "🧠 THE BRAIN TOWER",

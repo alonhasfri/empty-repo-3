@@ -500,6 +500,8 @@ Net.on("taxi", function(player, d)
 		return { ok = true, msg = "🌀 Here you go!" }
 	end
 	-- 1.7 fix: the free map ride is a slow bus (Hoppr costs coins but is fast, walking is free)
+	-- batch 3: the bus really comes. The client plays the ride (bus drives up, you get in, it drives off,
+	-- it drops you off) while the server keeps the clock; "ride_skip" makes you arrive right away.
 	local now = os.clock()
 	if sess.busAt then
 		return { ok = false, msg = string.format(Content.Bus.Waiting, math.max(1, math.ceil(sess.busAt - now))) }
@@ -508,8 +510,16 @@ Net.on("taxi", function(player, d)
 		return { ok = false, msg = string.format(Content.Bus.Cooldown, math.ceil(sess.taxi - now)) }
 	end
 	local wait = Config.Bus.WaitSeconds * (workspace:GetAttribute("Inv_teleport") and 0 or (workspace:GetAttribute("Inv_fusion") and 0.5 or 1)) -- 1.9.1: teleport = instant, clean energy = faster
-	sess.busAt = now + wait
-	task.delay(wait, function()
+	local ride = wait > 0 and Config.Bus.RideSeconds or 0
+	sess.busAt = now + wait + ride
+	local token = {}
+	sess.busToken = token
+	local function arrive()
+		if sess.busToken ~= token then
+			return -- already arrived (skipped)
+		end
+		sess.busToken = nil
+		sess.busSkip = nil
 		sess.busAt = nil
 		sess.taxi = os.clock() + Config.Bus.Cooldown
 		if not player.Parent then
@@ -517,12 +527,29 @@ Net.on("taxi", function(player, d)
 		end
 		if not ConversationService.readyToTravel(player) then
 			BrainService.toast(player, Content.Bus.Missed)
+			Net.send(player, "rideEnd", { missed = true })
 			return
 		end
 		go()
+		Net.send(player, "rideEnd", { name = tostring(destName) })
 		BrainService.toast(player, string.format(Content.Bus.Arrived, tostring(destName)))
-	end)
+	end
+	sess.busSkip = arrive
+	task.delay(wait + ride, arrive)
+	if wait > 0 then
+		Net.send(player, "rideStart", { wait = wait, ride = ride, name = tostring(destName) })
+	end
 	return { ok = true, msg = string.format(Content.Bus.Coming, wait) }
+end)
+
+-- batch 3: Skip on the bus ride = arrive now (the ride is free; skipping only saves time)
+Net.on("ride_skip", function(player)
+	local sess = s(player)
+	if sess.busSkip then
+		sess.busSkip()
+		return { ok = true }
+	end
+	return { ok = false }
 end)
 
 Net.on("places", function(player)

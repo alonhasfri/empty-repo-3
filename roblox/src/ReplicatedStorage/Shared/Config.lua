@@ -410,6 +410,7 @@ Config.FirstWow = {
 Config.Bus = {
 	WaitSeconds = 6, -- 1.7.2 map review: the town is ~15 s across, so a 20 s wait was slower than walking anywhere
 	Cooldown = 10, -- after a trip
+	RideSeconds = 3, -- batch 3: the ride scene (bus drives off) before you arrive
 }
 Config.ElectionMinutes = 20 -- an election starts this often (update 1.2)
 Config.ComebackMakeoverIQ = 145 -- Comeback players who reach this get Complete Makeover
@@ -448,6 +449,17 @@ Config.Sounds = {
 	Click = 9083627113, -- every button tap (was the cartoon boing)
 	Pop = 140323850218372,
 	Wrong = 72577143736585,
+	-- batch 3: rides and cutscenes (free Creator Store audio)
+	BusEngine = 92511971514700,
+	CarHorn = 124134291878251,
+	GoofyHorn = 137100035389921,
+	AirHiss = 7993386297,
+	Poof = 101988252664265,
+	SlideWhistle = 9119198140,
+	Applause = 95683220257420,
+	SecretChime = 96690073387037,
+	Rumble = 9125392433,
+	Fanfare = 125367748123159,
 }
 -- 1.9.3: several versions of the sounds you hear most; UI.sound picks a different one each time and
 -- nudges the pitch a little, so nothing sounds exactly the same twice in a row. Free Creator Store audio,
