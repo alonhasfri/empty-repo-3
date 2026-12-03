@@ -1,3 +1,12 @@
+# Handoff (Dec 3, 2026): batch 2 is DONE (1.9.6 "Brain Looks", pushed, NOT published)
+
+- Live game = 1.9.5 (published Dec 2, 8:55 PM). Everything after it is pushed on ccr-1a024e9a-2cwl5b, last commit 1757933, Config.Version = "1.9.6" with its What's new entry. Publish only when the user says "publish" (computer use for the publish only, then stop; see memory).
+- Batch 2 (docs/Playtest batch 1.md list + coordinator items 1-10): all done and tested at iPhone size with the staff bug sweep on both paths. Screens in docs/screens/batch2/.
+- New since 1.9.5: brain looks (UI.Looks in UI.lua: fancy / glass / toy / cashgrab / washed; HUD card, pop-ups, Settings, admin follow your brain), the player card laid out like the mockups (https://claude.ai/artifact/3Zp2RF6nZ2e2BQPnvKi8Ni), colourful icons on light tiles (tools/make_icons_color.py + upload_icons.js), the 3D door choice (Client/DoorChoice.lua), camera fix (Client/CameraSafe.lua + Invisicam), admin menu like Settings, house trims textured.
+- Known small notes (not bugs): map pins are small on purpose; a toast tap area is short; a new icon can be flagged by the sweep while it downloads.
+- Rojo: if the Studio Rojo panel will not open, Window > Reset Layout, then Plugins > Rojo > Connect (Studio must NOT be playtesting when you connect). Fallback: tools/studio_patch.js / studio_sync.js copy changes in through the Studio MCP.
+- Next (batch 3, user): the gameplay feels janky: Quick Play (maybe it should go), going to places / the map / travel. Then the bigger plans in CLAUDE.md (map rebuild, etc.).
+
 # Handoff (Nov 26, 10:50 PM): phone bug fixes after the 1.9.2 publish
 
 ## Nov 28 status (read first)
