@@ -64,10 +64,22 @@ local function newClip(player)
 	x.nextId += 1
 	local smart = math.random() < CB.SmartChance
 	local list = smart and T.Smart or T.Rot
-	local c = list[math.random(1, #list)]
-	x.clip = { id = x.nextId, smart = smart, shownAt = os.clock(), title = c.title, creator = c.creator, icon = c.icon }
+	-- batch 3: never one of the last few clips again (more variety)
+	x.recent = x.recent or {}
+	local c
+	for _ = 1, 8 do
+		c = list[math.random(1, #list)]
+		if not table.find(x.recent, c.title) then
+			break
+		end
+	end
+	table.insert(x.recent, c.title)
+	if #x.recent > 6 then
+		table.remove(x.recent, 1)
+	end
+	x.clip = { id = x.nextId, smart = smart, shownAt = os.clock(), title = c.title, creator = c.creator, icon = c.icon, scene = c.scene }
 	-- the client only gets what the player sees, never whether it is smart
-	return { id = x.nextId, title = c.title, creator = c.creator, icon = c.icon }
+	return { id = x.nextId, title = c.title, creator = c.creator, icon = c.icon, scene = c.scene }
 end
 
 local function streakInfo(x)
@@ -82,7 +94,7 @@ Net.on("talks_next", function(player)
 	local x = sess(player)
 	-- 1.9.3 audit: no free re-rolls hunting for a smart clip: a new clip at most every NextGap seconds
 	if x.clip and os.clock() - (x.clip.shownAt or 0) < CB.NextGap then
-		return { ok = true, clip = { id = x.clip.id, title = x.clip.title, creator = x.clip.creator, icon = x.clip.icon }, streak = streakInfo(x), watchSeconds = CB.WatchSeconds }
+		return { ok = true, clip = { id = x.clip.id, title = x.clip.title, creator = x.clip.creator, icon = x.clip.icon, scene = x.clip.scene }, streak = streakInfo(x), watchSeconds = CB.WatchSeconds }
 	end
 	return { ok = true, clip = newClip(player), streak = streakInfo(x), watchSeconds = CB.WatchSeconds }
 end)

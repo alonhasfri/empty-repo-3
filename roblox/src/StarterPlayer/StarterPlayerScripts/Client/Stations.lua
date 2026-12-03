@@ -15,6 +15,7 @@ local Content = require(ReplicatedStorage.Shared.Content)
 local UI = require(script.Parent.UI)
 local Remote = require(script.Parent.Remote)
 local Minigames = require(script.Parent.Minigames) -- 1.9 job minigames
+local FeedScenes = require(script.Parent.FeedScenes) -- batch 3: drawn scenes in the feeds
 
 local player = Players.LocalPlayer
 local C = UI.Colors
@@ -522,7 +523,10 @@ function Stations.scroller()
 				old:Destroy()
 			end)
 		end
-		local scene = SCENES[v.key]
+		local alive = function()
+			return my == token and canvas.Parent ~= nil and m.alive()
+		end
+		local scene = (not FeedScenes.draw(canvas, v.key, alive)) and SCENES[v.key] or nil -- batch 3
 		if scene then
 			task.spawn(scene, canvas, function()
 				return my == token and canvas.Parent ~= nil and m.alive()
@@ -578,12 +582,23 @@ function Stations.braintalks()
 	UI.corner(card, 16)
 	-- 1.8.7 phone pass: everything inside the card is placed by share, and the card shrinks to the
 	-- screen, so Skip / Watch stay visible on a landscape phone without scrolling
-	local icon = UI.new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.44), Position = UDim2.fromScale(0, 0.06), TextScaled = true, Text = "", Parent = card })
-	local title = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.06, 0.54), Size = UDim2.fromScale(0.88, 0.26), TextWrapped = true, TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1), Text = "", Parent = card })
-	local creator = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.06, 0.81), Size = UDim2.fromScale(0.88, 0.1), TextScaled = true, Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(170, 185, 210), Text = "", Parent = card })
+	-- batch 3: a real post: creator row, a drawn scene (Client/FeedScenes.lua), then the title
+	card.ClipsDescendants = true
+	local avatar = UI.new("TextLabel", { BackgroundColor3 = Color3.fromRGB(60, 140, 230), Position = UDim2.new(0.03, 0, 0.03, 0), Size = UDim2.fromScale(0.1, 0.1), SizeConstraint = Enum.SizeConstraint.RelativeYY, TextScaled = true, Text = "", Parent = card })
+	UI.corner(avatar, 999)
+	local creator = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.15, 0.03), Size = UDim2.fromScale(0.6, 0.1), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(200, 215, 240), Text = "", Parent = card })
+	local likes = UI.new("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.97, 0.03), Size = UDim2.fromScale(0.22, 0.1), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(255, 120, 150), Text = "", Parent = card })
+	local sceneBox = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(30, 36, 56), BorderSizePixel = 0, Position = UDim2.fromScale(0.03, 0.15), Size = UDim2.fromScale(0.94, 0.82), Parent = card })
+	UI.corner(sceneBox, 12)
+	local icon = UI.new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), TextScaled = true, Text = "", Parent = sceneBox })
+	-- the title sits over the bottom of the picture on a dark strip, like a real video post
+	local title = UI.new("TextLabel", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2.fromScale(0.03, 0.74), Size = UDim2.fromScale(0.94, 0.23), TextWrapped = true, TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1), Text = "", ZIndex = 40, Parent = card }, {
+		UI.new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2) }),
+	})
+	local sceneToken = 0
 	task.defer(function()
 		local h = m.content.AbsoluteSize.Y / math.max(0.1, UI.D)
-		card.Size = UDim2.new(1, 0, 0, math.clamp(h - 100, 90, 230))
+		card.Size = UDim2.new(1, 0, 0, math.clamp(h - 78, 120, 260)) -- batch 3: the post fills the phone
 	end)
 	local bar = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(90, 200, 255), BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -5), Size = UDim2.new(0, 0, 0, 5), Parent = card })
 	local streak = UI.label(m.content, "", { TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Color3.fromRGB(255, 200, 90), LayoutOrder = 3 })
@@ -596,9 +611,23 @@ function Stations.braintalks()
 
 	local function show(c, s)
 		clip = c
-		icon.Text = c.icon or "🎬"
 		title.Text = c.title or ""
 		creator.Text = c.creator or ""
+		avatar.Text = c.icon or "🎬"
+		likes.Text = "❤️ " .. tostring(math.random(2, 99)) .. "." .. tostring(math.random(0, 9)) .. "K"
+		-- batch 3: the drawn scene (falls back to the big icon)
+		sceneToken += 1
+		local my = sceneToken
+		for _, ch in ipairs(sceneBox:GetChildren()) do
+			if ch ~= icon and not ch:IsA("UICorner") then
+				ch:Destroy()
+			end
+		end
+		sceneBox.BackgroundColor3 = Color3.fromRGB(30, 36, 56)
+		local drawn = c.scene and FeedScenes.draw(sceneBox, c.scene, function()
+			return my == sceneToken and m.alive()
+		end)
+		icon.Text = drawn and "" or (c.icon or "🎬")
 		bar.Size = UDim2.new(0, 0, 0, 5)
 		if s then
 			streak.Text = string.format(T.Streak, s.streak or 0, s.best or 0)
