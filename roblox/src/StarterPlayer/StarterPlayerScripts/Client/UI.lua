@@ -1043,8 +1043,10 @@ function UI.paintPanel(f: GuiObject, L, kind: string?)
 	end
 	f.BackgroundTransparency = (kind == nil or kind == "tile") and (L.cardT or 0) or 0
 	local g = f:FindFirstChild("LookGradient")
-	if f:IsA("TextLabel") or f:IsA("TextButton") or f:IsA("TextBox") then
-		-- a gradient also tints the element's OWN text (white "GO" turned green on green): one solid colour here
+	local ownText = (f:IsA("TextLabel") or f:IsA("TextButton") or f:IsA("TextBox")) and f.Text ~= "" and not f:FindFirstChild("DropText")
+	if ownText then
+		-- a gradient also tints the element's OWN text (white "GO" turned green on green): one solid colour here.
+		-- (batch 2 3D pass: once the words are drawn by the DropText copy on top, the gradient comes back below)
 		if g then
 			g:Destroy()
 		end
@@ -1168,8 +1170,10 @@ local function addLip(d: GuiObject, color: Color3, h: number?)
 		if pad then
 			pl, pr, pb = pad.PaddingLeft.Offset, pad.PaddingRight.Offset, pad.PaddingBottom.Offset
 		end
-		lip.Position = UDim2.new(0, inset - sw - pl, 1, sw - 1 + pb)
-		lip.Size = UDim2.new(1, 2 * (sw - inset) + pl + pr, 0, h + 1)
+		-- (starts 1 px INSIDE the box and runs through the border, so border and edge always overlap: no light
+		-- sliver between them at any scale - 3D pass)
+		lip.Position = UDim2.new(0, inset - sw - pl, 1, pb - 1)
+		lip.Size = UDim2.new(1, 2 * (sw - inset) + pl + pr, 0, sw + h + 1)
 		c.CornerRadius = UDim.new(0, math.max(4, rad))
 	end
 	place()
@@ -1260,8 +1264,34 @@ function UI.dropShadow(t: GuiObject, color: Color3?, dy: number?)
 		end
 	end)
 	top.Parent = t
+	-- (3D pass: the words now live on the copy, so a skinned button can take its top-to-bottom gradient)
+	local kind = skinned[t]
+	if kind then
+		pcall(UI.paintPanel, t, UI.look(), kind ~= "card" and kind or nil)
+	end
 end
 UI.addLip = addLip
+
+-- batch 2 3D pass (user: "probably the lack of 3D"): the mockup buttons are lit from above, a lighter top fading
+-- to the button colour at the bottom (linear-gradient 180deg). A UIGradient can only darken, so the button gets a
+-- lighter fill and the gradient takes it back down to its own colour at the bottom.
+function UI.litFromAbove(b: GuiObject)
+	if b:FindFirstChild("LookGradient") or b:GetAttribute("Lit") then
+		return
+	end
+	b:SetAttribute("Lit", true)
+	local base = b.BackgroundColor3
+	local h, sat, v = base:ToHSV()
+	-- (a strong top, like the mockup #7ee36a over #2fb34c: brighter but still saturated, never pastel)
+	local top = Color3.fromHSV(h, sat * 0.9, math.min(1, v * 1.1 + 0.04))
+	b.BackgroundColor3 = top
+	local k = 0.8 -- (bottom = about the old colour)
+	-- ONE gradient: reuse the kit one if the button already has it (two gradients fought and washed it out)
+	local g = b:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(k, k, k))
+	g.Parent = b
+end
 
 -- restyle one thing a screen put into a skinned pop-up (runs after the caller set its own colours)
 local function skinOne(d: Instance, P, outside: boolean?)
@@ -1290,6 +1320,10 @@ local function skinOne(d: Instance, P, outside: boolean?)
 				-- the mockup: white button words carry a hard 2 px shadow in a darker shade of the button
 				local h0, s0, v0 = d.BackgroundColor3:ToHSV()
 				UI.dropShadow(d, Color3.fromHSV(h0, math.min(1, s0 + 0.2), v0 * 0.45), 2)
+			end
+			-- lit from above (only where the words will not be tinted: drawn by the copy, dark words, or no words)
+			if d.Text == "" or d:FindFirstChild("DropText") or lum(d.TextColor3) < 0.35 then
+				UI.litFromAbove(d)
 			end
 			-- 1.9.6 the mockups: chunky buttons have a darker raised bottom edge
 			if (d.AbsoluteSize.Y >= 28 or d.Size.Y.Offset >= 28 or d.Size.Y.Scale > 0) and d.BackgroundTransparency < 0.5 then
@@ -1455,6 +1489,9 @@ function UI.modal(title: string, opts)
 		frame.BackgroundTransparency = P.bgT or 0
 		UI.corner(frame, P.radius)
 		UI.stroke(frame, P.stroke, (P.look == "toy" or P.look == "cashgrab") and 4 or P.strokeW, P.strokeT) -- 1.9.6 mockup: chunky looks get a 4 px edge
+		if P.look == "toy" or P.look == "cashgrab" then
+			addLip(frame, P.stroke, 8) -- (3D pass: the mockup pop-up sits on an 8 px dark edge)
+		end
 		if P.bg2 then
 			UI.new("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(1, 1, 1)), Rotation = 90, Parent = frame })
 			frame.BackgroundColor3 = P.bg
@@ -1586,6 +1623,12 @@ function UI.modal(title: string, opts)
 			closeBtn.TextColor3 = P.closeFg
 			if P.outlineButtons then
 				UI.stroke(closeBtn, P.stroke, 3, 0)
+			end
+			if P.look == "toy" or P.look == "cashgrab" then
+				-- 3D pass: the mockup X: white with a hard shadow, red lit from above
+				local h0, s0, v0 = closeBtn.BackgroundColor3:ToHSV()
+				UI.dropShadow(closeBtn, Color3.fromHSV(h0, math.min(1, s0 + 0.2), v0 * 0.45), 2)
+				UI.litFromAbove(closeBtn)
 			end
 		end
 	end

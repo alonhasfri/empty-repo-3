@@ -316,6 +316,12 @@ Remote.on("selftest", function()
 		end })
 	end
 	table.insert(screens, { name = "Settings", open = Stations.settings })
+	-- batch 2 (user: "every single menu"): the town menus that only SHOW things (nothing bought, spent or saved)
+	for _, key in ipairs({ "library", "theater", "jobs", "map", "gadgets", "badges", "whatsNew", "together", "journal", "lab", "space", "phoneshop", "events", "genius", "home", "town", "jokejobs" }) do
+		table.insert(screens, { name = "Menu: " .. key, open = function()
+			Stations.open(key)
+		end })
+	end
 	table.insert(screens, { name = "Admin menu", open = AdminPanel.open })
 	SelfTest.run(screens, function()
 		UI.closeModal()

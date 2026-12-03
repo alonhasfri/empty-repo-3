@@ -4,6 +4,7 @@
 --   OFFSCREEN  something visible sticks out of the screen
 --   CLIPPED    text that doesn't fit its box (and isn't auto-scaled)
 --   NOGLYPH    a symbol Roblox shows as an empty box
+--   NOSTYLE    (toy / cash grab looks) a solid button without the mockup border + raised edge
 --   SMALL      a button smaller than a finger (under 36 mockup px, before its border)
 --   OVERFLOW   a list taller than its box that can't scroll
 --   NOIMAGE    a picture that still hasn't loaded after a few seconds
@@ -42,6 +43,7 @@ end
 -- check what is on screen right now; adds issues to `found` (deduped by kind + path)
 local function check(screen: string, found, seen)
 	local vp = workspace.CurrentCamera.ViewportSize
+	local chunky = UI.popupStyle() == "toy" or UI.popupStyle() == "cashgrab"
 	local pg = player:FindFirstChildOfClass("PlayerGui")
 	if not pg then
 		return
@@ -79,6 +81,20 @@ local function check(screen: string, found, seen)
 					-- batch 2 rebuild: measured in mockup pixels (the UI is drawn for an 844 px wide phone; Studio test
 					-- screens are smaller). Under 36 px of box (42 with its border) is too small for a finger.
 					local mk = math.min(1, vp.X / 844)
+					-- batch 2 (user: "double check that every single menu has the new UI")
+					if chunky and sgName == "BrainUI" and o:IsA("GuiButton") and o.BackgroundTransparency < 0.5 and s.X > 30 * mk and s.Y > 24 * mk and o.Name ~= "Sticker" then
+						local st = nil
+						for _, k in ipairs(o:GetChildren()) do
+							if k:IsA("UIStroke") and k.ApplyStrokeMode == Enum.ApplyStrokeMode.Border and k.Transparency < 0.5 then
+								st = k
+							end
+						end
+						-- (the raised edge is a Lip child, or a backing drawn behind it as a sibling, like the Phone button)
+						local edge = o:FindFirstChild("Lip") or (o.Parent and o.Parent:FindFirstChild(o.Name .. "_Backing"))
+						if not st or st.Thickness < 2 or not edge then
+							add("NOSTYLE", o, string.format("%q", string.sub((o:IsA("TextButton") and o.Text) or o.Name, 1, 30)))
+						end
+					end
 					if o:IsA("GuiButton") and o.Active and (s.X < 36 * mk or s.Y < 36 * mk) and o.Name ~= "Outside" then
 						add("SMALL", o, string.format("%dx%d", s.X, s.Y))
 					end

@@ -655,6 +655,7 @@ local function roundButton(parent, icon: string, color: Color3, order: number, o
 	end
 	-- batch 2 menu check: rounded squares with a raised lip like the mockups (they were circles)
 	UI.corner(b, 16) -- (mockup: 50 px with a 3 px border and radius 16)
+	UI.litFromAbove(b) -- (3D pass: lit from above like the mockup buttons)
 	UI.stroke(b, Color3.new(0, 0, 0), 2, 0.3)
 	local pad = b:FindFirstChildOfClass("UIPadding")
 	if pad then
