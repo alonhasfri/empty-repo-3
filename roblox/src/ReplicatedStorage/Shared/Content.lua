@@ -620,6 +620,16 @@ Content.CastleRight = {
 	"The carpet's red, the curtains white, the brave ones always turn RIGHT.",
 	"A chicken clucks with all its might: \"BAWK!\" (that means RIGHT).",
 }
+-- batch 3: the secret code
+Content.Konami = {
+	Locked = "🔒 A wooden lid is nailed over a hole in the floor. An old, old game code might open it… ⬆️⬆️⬇️⬇️…",
+	Title = "SECRET CASTLE PATH REVEALED!",
+	Sub = "The odd house outside town… its floor is open now.",
+	Again = "🏰 The castle path is already open. Find the odd house outside town!",
+	Caption1 = "⬆️ ⬆️ ⬇️ ⬇️ ⬅️ ➡️ ⬅️ ➡️",
+	Caption2 = "Somewhere outside town, something wakes up…",
+	Caption3 = "The torches light the way.",
+}
 Content.CastleEnd = "And when you're lost and feeling small, knock on the old brick wall."
 Content.CastleNoPath = "🗝 The chest hums… but it waits for someone who has picked a door. Come back after you choose: Lose or Gain!"
 Content.CastleWrong = {

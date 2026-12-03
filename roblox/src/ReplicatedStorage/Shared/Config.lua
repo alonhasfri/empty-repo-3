@@ -437,6 +437,12 @@ Config.Bus = {
 	Cooldown = 10, -- after a trip
 	RideSeconds = 3, -- batch 3: the ride scene (bus drives off) before you arrive
 }
+-- batch 3: the secret code that opens the castle path (8 moves within this many seconds)
+Config.Konami = {
+	Window = 5,
+	Sequence = { "up", "up", "down", "down", "left", "right", "left", "right" },
+	Torches = 7,
+}
 Config.ElectionMinutes = 20 -- an election starts this often (update 1.2)
 Config.ComebackMakeoverIQ = 145 -- Comeback players who reach this get Complete Makeover
 

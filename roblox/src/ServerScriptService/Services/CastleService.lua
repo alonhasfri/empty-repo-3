@@ -171,10 +171,19 @@ local function buildHouse()
 	local trigger = part({ Name = "HoleTrigger", Size = Vector3.new(5, 2, 5), CFrame = base * CFrame.new(0, 1.5, 3), Transparency = 1, CanCollide = false })
 	local _ = hole
 	local falling = {}
+	local hinted = {}
 	trigger.Touched:Connect(function(hit)
 		local char = hit.Parent
 		local player = char and Players:GetPlayerFromCharacter(char)
 		if not player or falling[player] then
+			return
+		end
+		-- batch 3: the hole is nailed shut until you enter the secret code (old explorers keep their way in)
+		if not CastleService.unlocked(player) then
+			if not hinted[player] or os.clock() - hinted[player] > 20 then
+				hinted[player] = os.clock()
+				BrainService.toast(player, Content.Konami.Locked)
+			end
 			return
 		end
 		falling[player] = true
@@ -555,6 +564,32 @@ function CastleService.reward(player)
 	BrainService.push(player)
 end
 
+-- batch 3: the Konami code (up up down down left right left right) opens the castle path.
+-- The client spots the 8 moves; the server only stores that this player found it (once, nil-safe save field).
+function CastleService.unlocked(player): boolean
+	local data = DataService.get(player)
+	return data ~= nil and (data.konami == true or data.castleMap == true or data.castleSeason ~= nil)
+end
+
+local lastTry = {}
+Net.on("konami", function(player)
+	local data = DataService.get(player)
+	if not data then
+		return { ok = false }
+	end
+	if lastTry[player] and os.clock() - lastTry[player] < 3 then
+		return { ok = false }
+	end
+	lastTry[player] = os.clock()
+	local first = not CastleService.unlocked(player)
+	data.konami = true
+	return { ok = true, first = first }
+end)
+
+Net.on("konami_state", function(player)
+	return { ok = true, unlocked = CastleService.unlocked(player) }
+end)
+
 function CastleService.start()
 	buildHouse()
 	buildWhiteRoom()
@@ -562,6 +597,7 @@ function CastleService.start()
 	Players.PlayerRemoving:Connect(function(p)
 		castleStep[p] = nil
 		solvedRun[p] = nil
+		lastTry[p] = nil
 	end)
 	-- the void: anything that falls under the castle/white room is caught, never killed
 	task.spawn(function()

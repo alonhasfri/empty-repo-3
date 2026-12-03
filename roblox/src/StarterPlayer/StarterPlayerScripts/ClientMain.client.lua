@@ -43,6 +43,7 @@ local GeniusIntro = require(Client.GeniusIntro) -- 1.9.4: the Genius cutscene
 local Watchdog = require(Client.Watchdog) -- 1.8.8: frees you if something left you stuck
 local Cine = require(Client.Cine) -- batch 3: shared cinematic kit
 local Ride = require(Client.Ride) -- batch 3: the bus really comes
+local _Konami = require(Client.Konami) -- batch 3: the secret code opens the castle path (runs on its own)
 local DoorChoice = require(Client.DoorChoice) -- batch 2 #9: the 3D Lose / Gain door scene
 Hud.doorScene = DoorChoice
 -- locks that are on purpose: the watchdog leaves these alone
