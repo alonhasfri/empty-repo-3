@@ -692,7 +692,7 @@ function UI.toast(text: string, color: Color3?, seconds: number?)
 			l.TextColor3 = P.text
 			UI.stroke(card, P.stroke, math.min(P.strokeW, 3), P.strokeT)
 			if P.look == "toy" or P.look == "cashgrab" then
-				addLip(card, P.stroke, 3) -- (batch 2: the mockup raised edge on notifications too)
+				UI.addLip(card, P.stroke, 3) -- (batch 2: the mockup raised edge on notifications too)
 			end
 			if P.font then
 				l.Font = P.font
@@ -1136,22 +1136,100 @@ end
 
 -- 1.9.6 (user: "it simply doesn't look the same"): the mockups' 3D block look: a solid darker edge right
 -- UNDER a card or button (not a line inside it). A child hanging just below its parent, so it works inside lists.
-local function addLip(d: GuiObject, color: Color3, h: number?)
-	if d:FindFirstChild("Lip") then
+-- batch 2 FULL 3D (user approved the Studio preview Dec 3: "Yes, do it. Looks good"): every button and card is a
+-- little block: a soft shadow under it, a thick side in a darker shade of its own colour (outlined), a lit face,
+-- a gloss band over the top (buttons and tiles), a light rim just inside the edge, and its words/icons on top.
+-- Called addLip for history: every styled element already goes through here.
+local PARTS3D = { Lip = true, LipOutline = true, Shade1 = true, Shade2 = true, Gloss = true, Rim = true, Body = true }
+local function addLip(d: GuiObject, color: Color3, h: number?, opts)
+	opts = opts or {}
+	if d:FindFirstChild("Lip") or (opts.noSide and d:FindFirstChild("Gloss")) then
 		return
 	end
-	local lip = Instance.new("Frame")
-	lip.Name = "Lip"
-	lip.BorderSizePixel = 0
-	lip.BackgroundColor3 = color
-	lip.ZIndex = d.ZIndex
-	lip.Active = false
-	local c = Instance.new("UICorner")
-	c.Parent = lip
-	-- batch 2 rebuild (user: "1 to 1 with the mockup"): a Roblox border is drawn OUTSIDE the box, so the old lip
-	-- (starting at the box edge) hid behind it and only about 1 px showed. Now it starts under the border and is
-	-- the full h px tall below it, as wide as the outer edge minus the round corners: the solid 3D bottom.
-	h = h or 5
+	-- (UI check: a card that arranges its content with a list or grid would lay the 3D pieces out as list items.
+	-- Its content moves into an inner Body that keeps the list and padding; later children go there too.)
+	local lay = d:FindFirstChildWhichIsA("UIGridStyleLayout")
+	if lay and not d:FindFirstChild("Body") then
+		local body = Instance.new("Frame")
+		body.Name = "Body"
+		body.BackgroundTransparency = 1
+		body.BorderSizePixel = 0
+		body.ZIndex = d.ZIndex + 1
+		local auto = d.AutomaticSize
+		body.Size = (auto == Enum.AutomaticSize.Y or auto == Enum.AutomaticSize.XY) and UDim2.new(1, 0, 0, 0) or UDim2.fromScale(1, 1)
+		body.AutomaticSize = (auto == Enum.AutomaticSize.Y or auto == Enum.AutomaticSize.XY) and Enum.AutomaticSize.Y or Enum.AutomaticSize.None
+		for _, k in ipairs(d:GetChildren()) do
+			if k:IsA("UIGridStyleLayout") or k:IsA("UIPadding") or (k:IsA("GuiObject") and not PARTS3D[k.Name]) then
+				k.Parent = body
+			end
+		end
+		body.Parent = d
+		d.ChildAdded:Connect(function(k)
+			if (k:IsA("GuiObject") or k:IsA("UIGridStyleLayout")) and not PARTS3D[k.Name] and k ~= body then
+				task.defer(function()
+					if k.Parent == d then
+						k.Parent = body
+					end
+				end)
+			end
+		end)
+	end
+	h = math.min(10, math.floor((h or 5) * 1.5 + 0.5)) -- (deeper than the mockup edge: 4 -> 6, 3 -> 5, 8 -> 10)
+	local wantGloss = opts.gloss ~= false and (opts.gloss == true or d:IsA("GuiButton"))
+	local z = d.ZIndex
+	local function part(name: string, zi: number)
+		local p = Instance.new("Frame")
+		p.Name = name
+		p.BorderSizePixel = 0
+		p.Active = false
+		p.ZIndex = zi
+		local c = Instance.new("UICorner")
+		c.Parent = p
+		return p, c
+	end
+	-- the side: a coloured band (a darker shade of the face) inside a navy outline band
+	local shade1, c1 = part("Shade1", z - 4)
+	shade1.BackgroundColor3 = Color3.new(0, 0, 0)
+	shade1.BackgroundTransparency = 0.8
+	local shade2, c2 = part("Shade2", z - 5)
+	shade2.BackgroundColor3 = Color3.new(0, 0, 0)
+	shade2.BackgroundTransparency = 0.9
+	local outline, co = part("LipOutline", z - 3)
+	outline.BackgroundColor3 = color
+	local lip, c = part("Lip", z - 2)
+	local function sideColour()
+		local solid = d.BackgroundTransparency < 0.5 and not d:FindFirstChild("LookGradient")
+		local base = d.BackgroundColor3
+		if solid and (base.R + base.G + base.B) < 2.7 then
+			return base:Lerp(color, 0.5)
+		end
+		return color:Lerp(Color3.new(1, 1, 1), 0.18)
+	end
+	lip.BackgroundColor3 = sideColour()
+	d:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+		lip.BackgroundColor3 = sideColour()
+	end)
+	-- gloss + rim (inside the face)
+	local gloss, cg, rim, cr2
+	if wantGloss then
+		gloss, cg = part("Gloss", z)
+		gloss.BackgroundColor3 = Color3.new(1, 1, 1)
+		gloss.BackgroundTransparency = 0
+		local gg = Instance.new("UIGradient")
+		gg.Rotation = 90
+		gg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		gg.Parent = gloss
+	end
+	if opts.rim ~= false then
+		rim, cr2 = part("Rim", z)
+		rim.BackgroundTransparency = 1
+		local rs = Instance.new("UIStroke")
+		rs.Color = Color3.new(1, 1, 1)
+		rs.Thickness = 1.5
+		rs.Transparency = 0.55
+		rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rs.Parent = rim
+	end
 	local function place()
 		local st = nil
 		for _, k in ipairs(d:GetChildren()) do
@@ -1161,20 +1239,41 @@ local function addLip(d: GuiObject, color: Color3, h: number?)
 			end
 		end
 		local sw = (st and st.Enabled and st.Transparency < 0.9) and st.Thickness or 0
-		local cr = d:FindFirstChildOfClass("UICorner")
-		local rad = (cr and cr.CornerRadius.Offset or 8) + sw
+		local cornerObj = d:FindFirstChildOfClass("UICorner")
+		local inner = cornerObj and cornerObj.CornerRadius.Offset or 8
+		local rad = inner + sw
 		local inset = math.floor(rad * 0.3)
-		-- (bug sweep: a UIPadding moves children too, so measure from the real edges, not the padded box)
+		-- (a UIPadding moves children too, so measure from the real edges, not the padded box)
 		local pad = d:FindFirstChildOfClass("UIPadding")
-		local pl, pr, pb = 0, 0, 0
+		local pl, pr, pt, pb = 0, 0, 0, 0
 		if pad then
-			pl, pr, pb = pad.PaddingLeft.Offset, pad.PaddingRight.Offset, pad.PaddingBottom.Offset
+			pl, pr, pt, pb = pad.PaddingLeft.Offset, pad.PaddingRight.Offset, pad.PaddingTop.Offset, pad.PaddingBottom.Offset
 		end
-		-- (starts 1 px INSIDE the box and runs through the border, so border and edge always overlap: no light
-		-- sliver between them at any scale - 3D pass)
-		lip.Position = UDim2.new(0, inset - sw - pl, 1, pb - 1)
-		lip.Size = UDim2.new(1, 2 * (sw - inset) + pl + pr, 0, sw + h + 1)
-		c.CornerRadius = UDim.new(0, math.max(4, rad))
+		-- outline band: from 1 px inside the face, through the border, h px below it, plus its own border
+		outline.Position = UDim2.new(0, inset - sw - pl, 1, pb - 1)
+		outline.Size = UDim2.new(1, 2 * (sw - inset) + pl + pr, 0, sw + h + sw + 1)
+		co.CornerRadius = UDim.new(0, math.max(4, rad))
+		-- coloured side inside it
+		lip.Position = UDim2.new(0, inset - pl, 1, pb + sw - 1)
+		lip.Size = UDim2.new(1, -2 * inset + pl + pr, 0, math.max(1, h - 1))
+		c.CornerRadius = UDim.new(0, math.max(3, rad - sw))
+		-- soft shadow under the block (two see-through layers = a fake blur)
+		shade1.Position = UDim2.new(0, inset - sw - pl - 2, 1, pb + sw + h - 2)
+		shade1.Size = UDim2.new(1, 2 * (sw - inset) + pl + pr + 4, 0, 6)
+		c1.CornerRadius = UDim.new(0, 6)
+		shade2.Position = UDim2.new(0, inset - sw - pl - 5, 1, pb + sw + h - 1)
+		shade2.Size = UDim2.new(1, 2 * (sw - inset) + pl + pr + 10, 0, 9)
+		c2.CornerRadius = UDim.new(0, 9)
+		if gloss then
+			gloss.Position = UDim2.new(0, 4 - pl, 0, 3 - pt)
+			gloss.Size = UDim2.new(1, -8 + pl + pr, 0.42, 0)
+			cg.CornerRadius = UDim.new(0, math.max(4, inner - 3))
+		end
+		if rim then
+			rim.Position = UDim2.new(0, 2 - pl, 0, 2 - pt)
+			rim.Size = UDim2.new(1, -4 + pl + pr, 1, -4 + pt + pb)
+			cr2.CornerRadius = UDim.new(0, math.max(3, inner - 2))
+		end
 	end
 	place()
 	local function watch(k)
@@ -1182,14 +1281,33 @@ local function addLip(d: GuiObject, color: Color3, h: number?)
 			k.Changed:Connect(place)
 		end
 	end
+	-- words and icons always sit ON TOP of the gloss and rim
+	local function lift(k)
+		if k:IsA("GuiObject") and not PARTS3D[k.Name] and k.ZIndex <= z then
+			k.ZIndex = z + 1
+		end
+	end
 	d.ChildAdded:Connect(function(k)
 		watch(k)
 		task.defer(place)
+		task.defer(lift, k)
 	end)
 	for _, k in ipairs(d:GetChildren()) do
 		watch(k)
+		lift(k)
 	end
-	lip.Parent = d
+	if not opts.noSide then
+		shade2.Parent = d
+		shade1.Parent = d
+		outline.Parent = d
+		lip.Parent = d
+	end
+	if rim then
+		rim.Parent = d
+	end
+	if gloss then
+		gloss.Parent = d
+	end
 end
 
 -- batch 2 rebuild: the mockup text shadow (text-shadow: 0 2px 0 dark). Roblox has none, so the label shows its
@@ -1225,7 +1343,7 @@ function UI.dropShadow(t: GuiObject, color: Color3?, dy: number?)
 	top.BackgroundTransparency = 1
 	top.Size = UDim2.fromScale(1, 1)
 	top.Position = UDim2.fromOffset(0, -dy)
-	top.ZIndex = t.ZIndex
+	top.ZIndex = t.ZIndex + 1 -- (above the gloss band of the 3D block)
 	top.Active = false
 	for _, p in ipairs(SYNC) do
 		pcall(function()
@@ -1255,6 +1373,14 @@ function UI.dropShadow(t: GuiObject, color: Color3?, dy: number?)
 	top.TextColor3 = t.TextColor3
 	t:SetAttribute("ShadowColor", color)
 	t.TextColor3 = color
+	-- (full 3D: light words get a thin dark outline too, like the approved preview)
+	if 0.299 * top.TextColor3.R + 0.587 * top.TextColor3.G + 0.114 * top.TextColor3.B > 0.7 then
+		local os = Instance.new("UIStroke")
+		os.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		os.Color = color:Lerp(Color3.new(0, 0, 0), 0.25)
+		os.Thickness = 1.5
+		os.Parent = top
+	end
 	-- a screen that recolours the text later recolours the top copy; the label itself stays the shadow
 	t:GetPropertyChangedSignal("TextColor3"):Connect(function()
 		local sc = t:GetAttribute("ShadowColor")
@@ -1271,6 +1397,10 @@ function UI.dropShadow(t: GuiObject, color: Color3?, dy: number?)
 	end
 end
 UI.addLip = addLip
+-- the gloss band and rim only, for things whose side and shadow are drawn behind them (UI.backing)
+function UI.shine(d: GuiObject)
+	addLip(d, Color3.new(0, 0, 0), 0, { noSide = true, gloss = true })
+end
 
 -- batch 2 3D pass (user: "probably the lack of 3D"): the mockup buttons are lit from above, a lighter top fading
 -- to the button colour at the bottom (linear-gradient 180deg). A UIGradient can only darken, so the button gets a
@@ -1311,6 +1441,18 @@ local function skinOne(d: Instance, P, outside: boolean?)
 		elseif lum(d.BackgroundColor3) > 0.7 and lum(d.TextColor3) > 0.7 then
 			d.TextColor3 = Color3.fromRGB(30, 30, 40) -- light custom button: dark text
 		end
+		-- (UI check: buttons that start see-through while locked, like the Library answers during the reading timer,
+		-- get the 3D style as soon as they turn solid)
+		if (P.look == "toy" or P.look == "cashgrab") and d.BackgroundTransparency >= 0.5 and d.BackgroundTransparency < 0.95 and not d:GetAttribute("Wait3D") then
+			d:SetAttribute("Wait3D", true)
+			local cn
+			cn = d:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+				if d.BackgroundTransparency < 0.5 then
+					cn:Disconnect()
+					pcall(skinOne, d, P, outside)
+				end
+			end)
+		end
 		if (P.look == "toy" or P.look == "cashgrab") and d.BackgroundTransparency < 0.5 then -- (not on invisible tap areas, e.g. around app icons)
 			local s2 = d:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
 			s2.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -1320,6 +1462,10 @@ local function skinOne(d: Instance, P, outside: boolean?)
 				-- the mockup: white button words carry a hard 2 px shadow in a darker shade of the button
 				local h0, s0, v0 = d.BackgroundColor3:ToHSV()
 				UI.dropShadow(d, Color3.fromHSV(h0, math.min(1, s0 + 0.2), v0 * 0.45), 2)
+			end
+			if lum(d.TextColor3) < 0.35 and d.Text ~= "" then
+				-- (full 3D: dark words also move to a copy above the gloss, with a light emboss under them)
+				UI.dropShadow(d, d.BackgroundColor3:Lerp(Color3.new(1, 1, 1), 0.5), 1)
 			end
 			-- lit from above (only where the words will not be tinted: drawn by the copy, dark words, or no words)
 			if d.Text == "" or d:FindFirstChild("DropText") or lum(d.TextColor3) < 0.35 then
@@ -1360,8 +1506,9 @@ local function skinOne(d: Instance, P, outside: boolean?)
 		if same(d.BackgroundColor3, KIT.panel) or same(d.BackgroundColor3, KIT.panel2) or same(d.BackgroundColor3, KIT.bg) then
 			d.BackgroundColor3 = P.card
 			-- 1.9.6 the mockups: content cards carry the look's outline (toy: dark, fancy: gold, glass: faint light)
-			if d.BackgroundTransparency < 0.5 and not d:FindFirstChildOfClass("UIStroke") then
-				local cs = Instance.new("UIStroke")
+			if d.BackgroundTransparency < 0.5 and not d:FindFirstChild("Lip") then
+				-- (UI check: a thin border the screen already gave the card is upgraded, not a reason to skip it)
+				local cs = d:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
 				cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 				cs.Color = P.stroke
 				cs.Thickness = (P.look == "toy" or P.look == "cashgrab") and 3 or 1
@@ -1371,6 +1518,34 @@ local function skinOne(d: Instance, P, outside: boolean?)
 					addLip(d, P.stroke, 3) -- (the mockup rows: 0 3px 0)
 				end
 			end
+		elseif (P.look == "toy" or P.look == "cashgrab") and d.BackgroundTransparency < 0.3 and d:FindFirstChildOfClass("UICorner")
+			and not d:FindFirstChild("Lip") then
+			-- (UI check: cards a screen paints in its OWN colour, like the gadget rows, are 3D blocks too; thin bars
+			-- such as progress meters are left alone)
+			-- (cards built hidden or empty get their size later: style them once they are card-sized)
+			local styled = false
+			local function try()
+				if styled or not d.Parent or d.AbsoluteSize.Y < 30 or d.AbsoluteSize.X < 30 or d:FindFirstChild("Lip") then
+					return
+				end
+				styled = true
+				do
+					-- (a faint thin border the screen gave it becomes the full one)
+					local cs = d:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+					cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+					cs.Color, cs.Thickness, cs.Transparency = P.stroke, 3, 0
+					cs.Parent = d
+					addLip(d, P.stroke, 3)
+				end
+			end
+			task.delay(0.05, try)
+			local cn
+			cn = d:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+				try()
+				if styled then
+					cn:Disconnect()
+				end
+			end)
 		end
 	end
 end

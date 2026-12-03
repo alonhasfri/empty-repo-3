@@ -82,7 +82,8 @@ local function check(screen: string, found, seen)
 					-- screens are smaller). Under 36 px of box (42 with its border) is too small for a finger.
 					local mk = math.min(1, vp.X / 844)
 					-- batch 2 (user: "double check that every single menu has the new UI")
-					if chunky and sgName == "BrainUI" and o:IsA("GuiButton") and o.BackgroundTransparency < 0.5 and s.X > 30 * mk and s.Y > 24 * mk and o.Name ~= "Sticker" then
+					if chunky and sgName == "BrainUI" and o:IsA("GuiButton") and o.BackgroundTransparency < 0.5 and s.X > 30 * mk and s.Y > 24 * mk and o.Name ~= "Sticker"
+						and not (o.Parent and o.Parent:GetAttribute("NoSkin")) then
 						local st = nil
 						for _, k in ipairs(o:GetChildren()) do
 							if k:IsA("UIStroke") and k.ApplyStrokeMode == Enum.ApplyStrokeMode.Border and k.Transparency < 0.5 then
@@ -94,6 +95,14 @@ local function check(screen: string, found, seen)
 						if not st or st.Thickness < 2 or not edge then
 							add("NOSTYLE", o, string.format("%q", string.sub((o:IsA("TextButton") and o.Text) or o.Name, 1, 30)))
 						end
+					end
+					-- full 3D (user: "everything has to be the new UI"): cards and boxes in pop-ups and the phone too
+					local SKIP = { Lip = true, LipOutline = true, Shade1 = true, Shade2 = true, Gloss = true, Rim = true, Header = true, ModalBackdrop = true }
+					if chunky and sgName == "BrainUI" and o:IsA("Frame") and not SKIP[o.Name] and o.BackgroundTransparency < 0.3
+						and o:FindFirstChildOfClass("UICorner") and s.X >= 30 and s.Y >= 30 and o:FindFirstAncestor("ModalBackdrop")
+						and not (o.Parent and SKIP[o.Parent.Name]) and not o:FindFirstChild("Lip") and not o:GetAttribute("NoSkin")
+						and not (o.Parent and o.Parent:GetAttribute("NoSkin")) then
+						add("NOSTYLE", o, "card " .. o.Name .. " " .. math.floor(s.X) .. "x" .. math.floor(s.Y))
 					end
 					if o:IsA("GuiButton") and o.Active and (s.X < 36 * mk or s.Y < 36 * mk) and o.Name ~= "Outside" then
 						add("SMALL", o, string.format("%dx%d", s.X, s.Y))

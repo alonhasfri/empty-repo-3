@@ -102,6 +102,16 @@ end
 -- 1.9.6 brain looks: the card is painted in your brain's look (fancy / glass / toy / cash grab / washed)
 UI.skin(top)
 UI.onLook(function(L, key)
+	-- full 3D: gloss and rim on the card in the chunky looks (its side and shadow are the backing behind it)
+	if key == "toy" or key == "cashgrab" then
+		UI.shine(top)
+	end
+	for _, n in ipairs({ "Gloss", "Rim" }) do
+		local p = top:FindFirstChild(n)
+		if p then
+			p.Visible = key == "toy" or key == "cashgrab"
+		end
+	end
 	cellsLabel.Font = L.title
 	cellsLabel.TextColor3 = L.text
 	local st = cellsLabel:FindFirstChildOfClass("UIStroke")
@@ -421,6 +431,7 @@ local function iconButton(parent, item, order: number, onClick)
 	local name = text(b, { Position = UDim2.new(0, 2, 1, -20), Size = UDim2.new(1, -4, 0, 16), Text = item.name, Font = UI.look().font, TextColor3 = UI.look().text, TextScaled = true })
 	UI.new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 9, Parent = name }) -- shrinks long names like "Quick Play" to fit instead of cutting them
 	if item.key == "phone" then
+		UI.shine(b) -- (full 3D: gloss and rim on the Phone button)
 		-- batch 2 rebuild: the mockup Phone label: 12 px white with a hard purple shadow
 		name.TextScaled = false
 		name.TextSize = 12

@@ -1119,14 +1119,15 @@ function Stations.map(free: boolean?)
 		return
 	end
 	-- 1.9.3 harsh review #9: a normal wide pop-up (inside the narrow phone the map was tiny)
-	local m = UI.modal("🗺 Brainville Map", { color = Color3.fromRGB(40, 170, 100) })
+	local m = UI.modal("🗺 Brainville Map", { color = Color3.fromRGB(40, 170, 100), big = true }) -- (UI check: the wide pop-up, the pins were crowded at 408 px)
 	-- the drawn town
 	-- 1.9.3: a centred square that fits the screen, and every pin fits inside it
 	local holder = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, UI.isPhone() and 230 or 300), LayoutOrder = 1, Parent = m.content })
-	local map = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), BackgroundColor3 = Color3.fromRGB(110, 185, 95), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = holder }, {
+	local map = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), BackgroundColor3 = Color3.fromRGB(110, 185, 95), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = holder }, { -- (map pins stay clean circles: no 3D side under each pin)
 		UI.new("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }),
 	})
 	UI.corner(map, 14)
+	map:SetAttribute("NoSkin", true)
 	local ext = r.extent or 160
 	for _, p in ipairs(r.places) do
 		ext = math.max(ext, math.abs(p.x) + 20, math.abs(p.z) + 20)
@@ -1822,14 +1823,14 @@ function Stations.together()
 	end
 	for i, act in ipairs(r.activities) do
 		local card = UI.new("Frame", { BackgroundColor3 = UI.T.panel, Size = UDim2.new(1, 0, 0, 10), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 10 + i, Parent = m.content }, {
-			UI.new("UIListLayout", { Padding = UDim.new(0, 6) }),
+			UI.new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }), -- (UI check: title, text, then buttons)
 			UI.new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }),
 		})
 		UI.corner(card)
 		UI.stroke(card)
-		UI.label(card, "<b>" .. act.name .. "</b>", { Font = UI.T.title, TextSize = UI.textSize(19) })
-		UI.label(card, act.desc, { TextColor3 = UI.T.muted, TextSize = UI.textSize(14) })
-		local row = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), Parent = card }, {
+		UI.label(card, "<b>" .. act.name .. "</b>", { Font = UI.T.title, TextSize = UI.textSize(19), LayoutOrder = 1 })
+		UI.label(card, act.desc, { TextColor3 = UI.T.muted, TextSize = UI.textSize(14), LayoutOrder = 2 })
+		local row = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 3, Parent = card }, {
 			UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) }),
 		})
 		for _, role in ipairs(act.roles) do
