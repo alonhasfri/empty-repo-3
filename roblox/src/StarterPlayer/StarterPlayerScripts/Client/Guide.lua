@@ -42,9 +42,9 @@ line = UI.new("TextLabel", {
 UI.corner(line, 10)
 UI.autoScale(line)
 -- 1.9.6 brain looks: the goal line is painted in your brain's look too
-UI.skin(line)
+UI.skin(line, "pill") -- a pill like the mockups (toy: white with dark text)
 UI.onLook(function(L)
-	line.TextColor3 = L.text
+	line.TextColor3 = L.pop.text
 	line.Font = L.font
 end)
 UI.new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), Parent = line })

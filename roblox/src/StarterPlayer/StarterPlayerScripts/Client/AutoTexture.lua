@@ -95,7 +95,12 @@ local function classify(p: BasePart): Enum.Material?
 		elseif big > 8 then
 			return M.Plaster
 		end
-		return nil -- small white things (fridges, signs): stay smooth
+		-- batch 2 texture check: ~1000 small white trims and frames on houses and shops stayed shiny plastic
+		-- (the biggest plain group in town); on buildings they become painted plaster like the walls
+		if has(parent, { "house", "shop", "school", "diner", "store", "cafe", "library", "bank", "hall", "office", "station" }) then
+			return M.Plaster
+		end
+		return nil -- small white things elsewhere (fridges, signs): stay smooth
 	end
 	-- browns: wood
 	if h >= 0.03 and h <= 0.13 and s > 0.25 and v < 0.78 then

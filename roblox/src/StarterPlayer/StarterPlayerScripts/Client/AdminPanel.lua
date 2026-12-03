@@ -182,58 +182,72 @@ function AdminPanel.open()
 	root = new("Frame", { Name = "AdminPanel", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 40, Parent = layer })
 	new("TextButton", { Name = "Outside", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, ZIndex = 40, Parent = root })
 	-- 1.9.4 (user): no tap-outside-to-close (it closed by accident); the dim only blocks taps to the world
+	-- batch 2 #10 (user: "restyle the admin menu to look like the Settings panel"): the same pop-up shape as
+	-- Settings: a header band (title, search, round X), a row of tab chips under it, then the content. Colours,
+	-- corners, outline and depth come from your brain's look (UI.Looks), like every other pop-up.
+	local L = UI.look()
+	local P = L.pop
+	K.bg, K.side, K.card = P.bg1, P.bg2, P.row
+	K.cardHi = P.btn
+	K.text, K.muted, K.line = P.text, P.muted, L.stroke
+	K.action = P.light and P.row or P.btn
+	K.blue = L.accent
 	local panel = new("Frame", {
+		Name = "AdminCard",
 		Active = true, -- taps on the panel never reach the world or the close layer
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = phone and UDim2.fromScale(0.98, 0.96) or UDim2.fromScale(0.8, 0.8),
-		BackgroundColor3 = K.bg,
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		ZIndex = 41,
 		Parent = root,
 	}, {
 		new("UISizeConstraint", { MaxSize = Vector2.new(1000, 640) }),
+		new("UIGradient", { Color = ColorSequence.new(P.bg1, P.bg2), Rotation = 90 }),
 	})
-	corner(panel, 14)
-	UI.stroke(panel, K.line, 1, 0)
+	corner(panel, L.radius or 14)
+	UI.stroke(panel, L.stroke, L.strokeW or 1, L.strokeT or 0)
+	task.defer(function()
+		if panel.Parent then
+			UI.backing(panel, L)
+		end
+	end)
 
-	-- sidebar
-	local sideW = phone and 0.12 or 0.2 -- 1.8.9: an icon rail on phones, so the content gets the room
-	local side = new("Frame", { Size = UDim2.new(sideW, 0, 1, 0), BackgroundColor3 = K.side, ZIndex = 42, Parent = panel })
-	corner(side, 14)
-	new("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = side })
-	local brand = 	label(side, A.Brand .. A.BrandAccent, phone and 16 or 20, { Font = Enum.Font.GothamBlack, RichText = true, Text = A.Brand .. '<font color="#FF5C96">' .. A.BrandAccent .. "</font>", ZIndex = 43 })
-	if phone then
-		brand.Text = "🧠" -- 1.8.9: the icon rail is too narrow for the name
-	end
-	local tabList = scroller(side, { Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 1, -110), ZIndex = 43 })
-	list(tabList, 4)
-	local youCard = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 66), BackgroundColor3 = K.card, ZIndex = 43, Parent = side })
-	corner(youCard, 10)
-	new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingTop = UDim.new(0, 6), Parent = youCard })
-	label(youCard, A.You, K.small, { ZIndex = 44 })
-	local badge = label(youCard, " " .. string.upper(Config.RankNames[myRank()] or "?") .. " ", 12, {
-		Position = UDim2.fromOffset(0, 20), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 0,
-		BackgroundColor3 = RANK_BADGE[myRank()] or K.blue, Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1), ZIndex = 44,
+	-- header band: title (with your rank), search, round close button, like a pop-up header
+	local headH = phone and 52 or 58
+	local headBand = new("Frame", { Size = UDim2.new(1, 0, 0, headH), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 42, Parent = panel }, {
+		new("UIGradient", { Color = ColorSequence.new(P.head1, P.head2), Rotation = 90 }),
 	})
-	corner(badge, 9)
-	label(youCard, string.format(A.PlayersHere, #Players:GetPlayers()), 12, { Position = UDim2.fromOffset(0, 42), TextColor3 = K.muted, ZIndex = 44 })
-	if phone then
-		youCard.Visible = false -- 1.8.9: no room on the phone icon rail (the rank shows on the title bar instead)
+	corner(headBand, L.radius or 14)
+	new("Frame", { Position = UDim2.new(0, 0, 1, -14), Size = UDim2.new(1, 0, 0, 14), BackgroundColor3 = P.head2, BorderSizePixel = 0, ZIndex = 42, Parent = headBand })
+	new("Frame", { Position = UDim2.new(0, 0, 1, -2), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = L.accent, BorderSizePixel = 0, ZIndex = 43, Parent = headBand })
+	local titleL = label(headBand, "", K.title, { Font = L.title, TextColor3 = P.title, Position = UDim2.fromOffset(16, 0), Size = UDim2.new(0.42, -16, 1, 0), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 43 })
+	if L.titleFace then
+		pcall(function()
+			titleL.FontFace = Font.new(L.titleFace, Enum.FontWeight.Bold)
+		end)
 	end
-
-	-- main area: title, search, close
-	local main = new("Frame", { Position = UDim2.new(sideW, 12, 0, 0), Size = UDim2.new(1 - sideW, -24, 1, 0), BackgroundTransparency = 1, ZIndex = 42, Parent = panel })
-	local titleL = label(main, "", K.title, { Font = Enum.Font.GothamBlack, Position = UDim2.fromOffset(0, 12), Size = UDim2.new(0.4, 0, 0, 30), ZIndex = 43 })
 	local search = new("TextBox", {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -52, 0, 10), Size = UDim2.new(0.5, -10, 0, 36),
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(UI.minTouch() + 20), 0.5, 0), Size = UDim2.new(0.5, -10, 0, 36),
 		PlaceholderText = A.Search, Text = "", ClearTextOnFocus = false, Font = Enum.Font.Gotham, TextSize = K.small,
-		TextColor3 = K.text, PlaceholderColor3 = K.muted, BackgroundColor3 = K.card, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 43, Parent = main,
+		TextColor3 = K.text, PlaceholderColor3 = K.muted, BackgroundColor3 = K.card, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 43, Parent = headBand,
 	}, { new("UIPadding", { PaddingLeft = UDim.new(0, 10) }) })
-	corner(search, 8)
-	local closeB = new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 8), Size = UDim2.fromOffset(phone and 48 or 40, phone and 48 or 40), Text = "X", Font = Enum.Font.GothamBlack, TextSize = 18, TextColor3 = K.dangerHi, BackgroundColor3 = K.danger, ZIndex = 43, Parent = main })
-	corner(closeB, 8)
+	corner(search, 10)
+	local closeB = new("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(math.min(UI.minTouch(), headH - 8), math.min(UI.minTouch(), headH - 8)), Text = "X", Font = Enum.Font.GothamBlack, TextSize = 18, TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = L.close1:Lerp(L.close2, 0.55), ZIndex = 43, Parent = headBand })
+	corner(closeB, math.min(UI.minTouch(), headH - 8) / 2) -- fits inside the header band
 	closeB.Activated:Connect(AdminPanel.close)
-	local body = new("Frame", { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -70), BackgroundTransparency = 1, ZIndex = 42, Parent = main })
+
+	-- tab chips under the header (like the Settings tabs)
+	local tabList = new("ScrollingFrame", {
+		Position = UDim2.fromOffset(12, headH + 8), Size = UDim2.new(1, -24, 0, 44), BackgroundTransparency = 1, BorderSizePixel = 0,
+		ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X,
+		ZIndex = 43, Parent = panel,
+	}, {
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
+	})
+
+	local main = new("Frame", { Position = UDim2.fromOffset(12, headH + 60), Size = UDim2.new(1, -24, 1, -(headH + 72)), BackgroundTransparency = 1, ZIndex = 42, Parent = panel })
+	local body = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 42, Parent = main })
 
 	-- a value box for commands that need a number or text (staff only, never shown to players)
 	local valueBox
@@ -321,10 +335,12 @@ function AdminPanel.open()
 
 	showTab = function(tab: string)
 		currentTab = tab
-		titleL.Text = (string.gsub(A.Tabs[tab] or tab, "^%S+%s", "")) .. (phone and ("  ·  " .. (Config.RankNames[myRank()] or "")) or "")
+		titleL.Text = "🛠 " .. (string.gsub(A.Tabs[tab] or tab, "^%S+%s", "")) .. "  ·  " .. (Config.RankNames[myRank()] or "")
 		for t, b in pairs(tabButtons) do
-			b.BackgroundColor3 = t == tab and K.cardHi or K.side
-			b.TextColor3 = t == tab and K.text or K.muted
+			b.BackgroundColor3 = t == tab and UI.look().accent or K.card
+			local ac = UI.look().accent
+			local lightChip = 0.299 * ac.R + 0.587 * ac.G + 0.114 * ac.B > 0.55 -- yellow / gold chips need dark text
+			b.TextColor3 = t == tab and (lightChip and Color3.fromRGB(20, 20, 30) or Color3.new(1, 1, 1)) or K.text
 		end
 		clearBody()
 		if tab == "Players" then
@@ -388,22 +404,11 @@ function AdminPanel.open()
 	end
 
 	for i, tab in ipairs(TABS) do
-		local tabText = A.Tabs[tab] or tab
-		if phone then
-			tabText = string.match(tabText, "^(%S+)") or tabText -- icon only on phones
-		end
-		tabButtons[tab] = button(tabList, tabText, K.side, function()
+		-- batch 2 #10: a chip per tab (icon + name), like the Settings tabs; the row scrolls sideways on phones
+		tabButtons[tab] = button(tabList, A.Tabs[tab] or tab, K.card, function()
 			showTab(tab)
-		end, { LayoutOrder = i, TextSize = phone and K.small or K.body, Size = UDim2.new(1, 0, 0, phone and math.max(36, UI.minTouch()) or 36), ZIndex = 44 })
-		if phone then -- 1.9.4: the icon fills its button, centred (it was padded into a sliver and got cut off)
-			local b = tabButtons[tab]
-			b.TextXAlignment = Enum.TextXAlignment.Center
-			b.TextScaled = true
-			local pad = b:FindFirstChildOfClass("UIPadding")
-			if pad then
-				pad.PaddingLeft, pad.PaddingRight, pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4), UDim.new(0, 6), UDim.new(0, 6)
-			end
-		end
+		end, { LayoutOrder = i, TextSize = K.small, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, math.max(40, UI.minTouch())), ZIndex = 44 })
+		corner(tabButtons[tab], 20)
 	end
 	search:GetPropertyChangedSignal("Text"):Connect(function()
 		showTab(currentTab)

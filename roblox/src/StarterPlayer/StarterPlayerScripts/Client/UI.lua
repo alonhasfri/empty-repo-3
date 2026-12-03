@@ -796,7 +796,7 @@ UI.Looks = {
 		inner = rgb(251, 247, 238), innerT = 0, accent = rgb(217, 178, 90),
 		prim1 = rgb(246, 227, 168), prim2 = rgb(184, 145, 60), primText = rgb(60, 42, 8), primStroke = rgb(184, 145, 60),
 		close1 = rgb(246, 227, 168), close2 = rgb(184, 145, 60),
-		tile1 = rgb(255, 255, 255), tile2 = rgb(239, 231, 214),
+		tile1 = rgb(255, 255, 255), tile2 = rgb(239, 231, 214), badge1 = rgb(246, 227, 168), badge2 = rgb(184, 145, 60),
 		pop = { bg1 = rgb(255, 255, 255), bg2 = rgb(244, 237, 222), head1 = rgb(255, 255, 255), head2 = rgb(247, 240, 225), title = rgb(43, 36, 22), text = rgb(43, 36, 22), muted = rgb(110, 96, 64), row = rgb(255, 255, 255), btn = rgb(236, 226, 200), btnText = rgb(43, 36, 22), light = true },
 	},
 	glass = {
@@ -808,7 +808,7 @@ UI.Looks = {
 		inner = rgb(255, 255, 255), innerT = 0.93, accent = rgb(77, 168, 255),
 		prim1 = rgb(95, 180, 255), prim2 = rgb(47, 126, 240), primText = rgb(255, 255, 255),
 		close1 = rgb(255, 107, 125), close2 = rgb(226, 58, 82),
-		tile1 = rgb(40, 50, 80), tile2 = rgb(16, 20, 34),
+		tile1 = rgb(40, 50, 80), tile2 = rgb(16, 20, 34), badge1 = rgb(255, 159, 196), badge2 = rgb(229, 80, 138),
 		pop = { bg1 = rgb(35, 43, 69), bg2 = rgb(22, 27, 44), head1 = rgb(48, 74, 120), head2 = rgb(35, 43, 69), title = rgb(255, 255, 255), text = rgb(255, 255, 255), muted = rgb(170, 180, 212), row = rgb(46, 55, 84), btn = rgb(62, 74, 107), btnText = rgb(255, 255, 255), light = false },
 	},
 	toy = {
@@ -820,7 +820,7 @@ UI.Looks = {
 		inner = rgb(28, 60, 158), innerT = 0, accent = rgb(255, 210, 63),
 		prim1 = rgb(126, 227, 106), prim2 = rgb(47, 179, 76), primText = rgb(255, 255, 255), primStroke = rgb(18, 36, 94),
 		close1 = rgb(255, 122, 138), close2 = rgb(238, 51, 80),
-		tile1 = rgb(180, 139, 255), tile2 = rgb(122, 77, 255),
+		tile1 = rgb(180, 139, 255), tile2 = rgb(122, 77, 255), badge1 = rgb(255, 179, 208), badge2 = rgb(255, 95, 158),
 		pop = { bg1 = rgb(255, 255, 255), bg2 = rgb(238, 244, 255), head1 = rgb(79, 141, 255), head2 = rgb(47, 95, 224), title = rgb(255, 255, 255), text = rgb(18, 36, 94), muted = rgb(60, 79, 134), row = rgb(232, 240, 255), btn = rgb(79, 141, 255), btnText = rgb(255, 255, 255), light = true },
 	},
 	cashgrab = {
@@ -832,7 +832,7 @@ UI.Looks = {
 		inner = rgb(0, 0, 0), innerT = 0.72, accent = rgb(255, 230, 0),
 		prim1 = rgb(255, 47, 176), prim2 = rgb(255, 122, 0), primText = rgb(255, 255, 255), primStroke = rgb(255, 255, 255),
 		close1 = rgb(255, 60, 80), close2 = rgb(220, 20, 50),
-		tile1 = rgb(166, 77, 255), tile2 = rgb(91, 16, 214),
+		tile1 = rgb(166, 77, 255), tile2 = rgb(91, 16, 214), badge1 = rgb(255, 47, 176), badge2 = rgb(255, 122, 0),
 		pop = { bg1 = rgb(166, 77, 255), bg2 = rgb(91, 16, 214), head1 = rgb(255, 47, 176), head2 = rgb(255, 122, 0), title = rgb(255, 255, 255), text = rgb(255, 255, 255), muted = rgb(255, 240, 150), row = rgb(120, 40, 220), btn = rgb(255, 47, 176), btnText = rgb(255, 255, 255), light = false },
 	},
 	washed = {
@@ -843,7 +843,7 @@ UI.Looks = {
 		inner = rgb(163, 166, 171), innerT = 0, accent = rgb(75, 77, 82),
 		prim1 = rgb(90, 92, 97), prim2 = rgb(90, 92, 97), primText = rgb(255, 255, 255),
 		close1 = rgb(90, 92, 97), close2 = rgb(90, 92, 97),
-		tile1 = rgb(142, 145, 150), tile2 = rgb(142, 145, 150), iconTint = rgb(205, 205, 205),
+		tile1 = rgb(142, 145, 150), tile2 = rgb(142, 145, 150), iconTint = rgb(205, 205, 205), badge1 = rgb(169, 172, 177), badge2 = rgb(169, 172, 177),
 		pop = { bg1 = rgb(154, 157, 162), bg2 = rgb(154, 157, 162), head1 = rgb(127, 130, 135), head2 = rgb(127, 130, 135), title = rgb(255, 255, 255), text = rgb(31, 32, 35), muted = rgb(44, 46, 50), row = rgb(176, 179, 184), btn = rgb(90, 92, 97), btnText = rgb(255, 255, 255), light = true },
 	},
 }
@@ -989,6 +989,8 @@ function UI.paintPanel(f: GuiObject, L, kind: string?)
 		c1, c2 = L.prim1, L.prim2
 	elseif kind == "close" then
 		c1, c2 = L.close1, L.close2
+	elseif kind == "pill" then
+		c1, c2 = L.pop.bg1, L.pop.bg2 -- goal lines: the pop-up body colours (toy: white)
 	end
 	f.BackgroundTransparency = (kind == nil or kind == "tile") and (L.cardT or 0) or 0
 	local g = f:FindFirstChild("LookGradient")
@@ -1155,7 +1157,8 @@ function UI.modal(title: string, opts)
 	end
 	local T = UI.T
 	-- 1.9.1: which pop-up style (nil = the phone / big screens keep their own look)
-	local P = (not opts.phone and not opts.big and not opts.noSkin) and UI.PopStyles[UI.popupStyle()] or nil
+	-- 1.9.6: big pop-ups (Settings, the genius chooser) follow the brain looks too; only the phone keeps its own look
+	local P = (not opts.phone and not opts.noSkin) and UI.PopStyles[UI.popupStyle()] or nil
 	local accent = opts.color or T.accent
 
 	-- 1.9: a FULL-screen dim (it also covers the top bar inset, so it is never a partial rectangle)
