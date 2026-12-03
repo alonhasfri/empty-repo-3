@@ -30,6 +30,7 @@ gui.DisplayOrder = 20
 gui.Enabled = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
+UI.skinTree(gui) -- batch 2: the mockup 3D style on this screen too
 
 -- The black bars live in their own layer that ignores phone safe areas, so they reach the edges
 local bars = Instance.new("ScreenGui")

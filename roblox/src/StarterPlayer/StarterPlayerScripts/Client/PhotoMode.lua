@@ -118,9 +118,23 @@ local function snap()
 	end
 	controls.Visible = false
 	task.wait(0.15)
+	-- the white camera flash. batch 2 (user: "the flash is IN the picture, everything has a white tone"): the
+	-- picture is taken a moment AFTER CaptureScreenshot is called, so the flash used to be on screen at that
+	-- moment. Now the flash only starts once the picture has been taken (or straight away if there is no camera).
+	local function flash()
+		if gui then
+			local f = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.1, ZIndex = 50, Parent = gui })
+			TweenService:Create(f, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+			task.delay(0.45, function()
+				f:Destroy()
+			end)
+		end
+		UI.sound("NotificationPing", 0.5)
+	end
 	local ok = pcall(function()
 		local CaptureService = game:GetService("CaptureService")
 		CaptureService:CaptureScreenshot(function(contentId)
+			flash() -- (the picture is already saved: the flash cannot end up in it)
 			if controls then
 				controls.Visible = true
 			end
@@ -129,15 +143,9 @@ local function snap()
 			end)
 		end)
 	end)
-	-- a white flash either way
-	if gui then
-		local flash = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.1, ZIndex = 50, Parent = gui })
-		TweenService:Create(flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
-		task.delay(0.45, function()
-			flash:Destroy()
-		end)
+	if not ok then
+		flash()
 	end
-	UI.sound("NotificationPing", 0.5)
 	if not ok then
 		task.wait(0.5)
 		if controls then
@@ -179,7 +187,7 @@ function PhotoMode.open()
 		end)
 	end
 	-- bottom bar: frame, clear, snap, close
-	local bar = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(440, 56), BackgroundTransparency = 1, Parent = controls }, {
+	local bar = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -20), Size = UDim2.fromOffset(440, 56), BackgroundTransparency = 1, Parent = controls }, {
 		UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	local frameBtn
@@ -199,7 +207,16 @@ function PhotoMode.open()
 	UI.button(bar, TP.Close, function()
 		close()
 	end, { Size = UDim2.fromOffset(80, 50), LayoutOrder = 4 })
-	UI.label(controls, TP.Hint, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(420, 30), TextColor3 = Color3.new(1, 1, 1) })
+	local hint = UI.label(controls, TP.Hint, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(380, 26), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center })
+	-- batch 2: the camera screen in the brain look (like the mockup): the hint is a pill like the goal line,
+	-- the sticker tray a look card, the buttons chunky with raised edges
+	local L = UI.look()
+	UI.paintPanel(hint, L, "pill")
+	hint.TextColor3 = L.pop.text
+	hint.Font = L.font
+	UI.corner(hint, 13)
+	UI.paintPanel(tray, L)
+	UI.skinTree(controls)
 	drawFrame()
 end
 

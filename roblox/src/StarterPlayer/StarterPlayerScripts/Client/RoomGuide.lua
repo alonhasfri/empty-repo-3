@@ -219,6 +219,7 @@ local function showCard(key: string, title: string, spots)
 		Parent = UI.gui,
 	})
 	card:SetAttribute("Title", title)
+	UI.skinTree(card) -- batch 2: the mockup 3D style on this screen too
 	-- 1.9.3: hide while a pop-up or the phone is open (it floated on top of the work minigame)
 	local myCard = card
 	task.spawn(function()

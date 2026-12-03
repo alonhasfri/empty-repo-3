@@ -43,6 +43,7 @@ function Cutscene.play(shots, opts)
 	gui.DisplayOrder = 50
 	gui.ResetOnSpawn = false
 	gui.Parent = player:WaitForChild("PlayerGui")
+	UI.skinTree(gui) -- batch 2: the mockup 3D style on this screen too
 	local bar = Config.Cutscenes.Letterbox
 	local top = UI.new("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Size = UDim2.fromScale(1, bar), Parent = gui })
 	local bottom = UI.new("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, bar), Parent = gui })

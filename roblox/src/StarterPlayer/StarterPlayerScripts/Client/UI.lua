@@ -678,6 +678,9 @@ function UI.toast(text: string, color: Color3?, seconds: number?)
 			UI.corner(card, math.min(P.radius, 16))
 			l.TextColor3 = P.text
 			UI.stroke(card, P.stroke, math.min(P.strokeW, 3), P.strokeT)
+			if P.look == "toy" or P.look == "cashgrab" then
+				addLip(card, P.stroke, 3) -- (batch 2: the mockup raised edge on notifications too)
+			end
 			if P.font then
 				l.Font = P.font
 			elseif P.face then
@@ -1096,9 +1099,10 @@ end
 -- batch 2 #4: inside pop-ups, one font family (Gotham) and three sizes (big / body / small). Emoji-only
 -- and auto-scaled labels (pictures, big numbers) keep their own size.
 local function oneTextStyle(d, P)
-	if d.TextScaled or d:GetAttribute("KeepFont") then
+	if d:GetAttribute("KeepFont") then
 		return
 	end
+	-- (batch 2: auto-fitting text gets the look font too; its size stays auto)
 	local bold = d:IsA("TextButton") or d.Font == Enum.Font.GothamBold or d.Font == Enum.Font.GothamBlack or d.Font == Enum.Font.FredokaOne or d.Font == Enum.Font.GothamMedium
 	-- 1.9.6: the look's own fonts (toy / cash grab: Fredoka, fancy: Gotham with serif titles, …)
 	d.Font = bold and ((P and P.font) or Enum.Font.GothamBold) or ((P and P.body) or Enum.Font.Gotham)
@@ -1226,7 +1230,9 @@ end
 UI.addLip = addLip
 
 -- restyle one thing a screen put into a skinned pop-up (runs after the caller set its own colours)
-local function skinOne(d: Instance, P)
+local function skinOne(d: Instance, P, outside: boolean?)
+	-- outside = a screen that is not a light pop-up (camera, cutscenes, dark overlays): only the 3D shape and the
+	-- font are added there; text and card colours stay the screen own (white text on a dark overlay stays white)
 	if d.Name == "DropText" or d.Name == "Lip" then
 		return -- (parts of the 3D style itself: the white text copy and the raised edge keep their colours)
 	end
@@ -1264,6 +1270,10 @@ local function skinOne(d: Instance, P)
 		end
 		oneTextStyle(d, P)
 	elseif d:IsA("TextLabel") then
+		if outside then
+			oneTextStyle(d, P)
+			return
+		end
 		if d.BackgroundTransparency > 0.5 then
 			local c = d.TextColor3
 			if P.light and lum(c) > 0.72 then
@@ -1276,6 +1286,9 @@ local function skinOne(d: Instance, P)
 		end
 		oneTextStyle(d, P)
 	elseif d:IsA("Frame") then
+		if outside then
+			return -- (cards keep their colours on these screens)
+		end
 		if same(d.BackgroundColor3, KIT.panel) or same(d.BackgroundColor3, KIT.panel2) or same(d.BackgroundColor3, KIT.bg) then
 			d.BackgroundColor3 = P.card
 			-- 1.9.6 the mockups: content cards carry the look's outline (toy: dark, fancy: gold, glass: faint light)
@@ -1292,6 +1305,27 @@ local function skinOne(d: Instance, P)
 			end
 		end
 	end
+end
+
+-- batch 2 rebuild (user: "now do it for every other thing"): screens that are NOT pop-ups (camera, phone apps,
+-- full-screen games) get the same brain-look styling: chunky borders, raised edges and text shadows on buttons,
+-- look-coloured cards. Applies to what is inside root now and to anything added later.
+function UI.skinTree(root: Instance)
+	local P = UI.PopStyles[UI.popupStyle()]
+	if not P then
+		return
+	end
+	pcall(skinOne, root, P, true)
+	for _, d in ipairs(root:GetDescendants()) do
+		pcall(skinOne, d, P, true)
+	end
+	root.DescendantAdded:Connect(function(d)
+		task.defer(function()
+			if d.Parent then
+				pcall(skinOne, d, P, true)
+			end
+		end)
+	end)
 end
 
 activate = function(entry)
@@ -1364,6 +1398,13 @@ function UI.modal(title: string, opts)
 		UI.new("UIAspectRatioConstraint", { AspectRatio = Config.UI.PhoneAspect, DominantAxis = Enum.DominantAxis.Height, Parent = frame })
 		UI.corner(frame, 34)
 		UI.stroke(frame, Color3.fromRGB(10, 10, 12), 8, 0)
+		-- batch 2 (user: the phone in the mockup style): chunky looks get a bezel in the look edge colour with a
+		-- raised bottom edge, like every other block in the mockup
+		if P and (P.look == "toy" or P.look == "cashgrab") then
+			local L = UI.look()
+			UI.stroke(frame, L.stroke, 7, 0)
+			addLip(frame, L.lip or L.stroke, 6)
+		end
 		-- notch
 		local notch = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(90, 18), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 30, Parent = frame })
 		UI.corner(notch, 9)

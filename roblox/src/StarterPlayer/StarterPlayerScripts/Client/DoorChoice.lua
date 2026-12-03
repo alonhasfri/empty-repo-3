@@ -253,6 +253,7 @@ function DoorChoice.show(onPick)
 	gui.DisplayOrder = 25
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
+	UI.skinTree(gui) -- batch 2: the mockup 3D style on this screen too
 	pcall(function()
 		gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	end)

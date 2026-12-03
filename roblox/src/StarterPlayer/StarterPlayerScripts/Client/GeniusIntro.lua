@@ -179,6 +179,7 @@ function GeniusIntro.play(onDone)
 	sg.DisplayOrder = 50
 	sg.ResetOnSpawn = false
 	sg.Parent = player:WaitForChild("PlayerGui")
+	UI.skinTree(sg) -- batch 2: the mockup 3D style on this screen too
 	for _, top in ipairs({ true, false }) do
 		local bar = Instance.new("Frame")
 		bar.BackgroundColor3 = Color3.new(0, 0, 0)

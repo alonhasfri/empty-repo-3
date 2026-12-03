@@ -346,6 +346,7 @@ end
 local function buildStage(color: Color3)
 	setTouch(false)
 	local stage = UI.new("Frame", { Name = "TutorialStage", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Active = true, ZIndex = 100, Parent = stageLayer() })
+	UI.skinTree(stage) -- batch 2: the mockup 3D style on this screen too
 	stage.Destroying:Connect(function()
 		setTouch(true)
 	end)
@@ -398,6 +399,13 @@ local function showNote(key: string, onDone)
 	})
 	UI.corner(card, 22)
 	UI.stroke(card, color, 4, 0)
+	-- batch 2: in the chunky looks the note card is a mockup pop-up: dark 4 px border and a 6 px raised edge
+	local key = UI.popupStyle()
+	if key == "toy" or key == "cashgrab" then
+		local L = UI.look()
+		UI.stroke(card, L.stroke, 4, 0)
+		UI.addLip(card, L.lip or L.stroke, 6)
+	end
 	tween(card, 0.6, { Position = UDim2.fromScale(0.5, 0.25) }, Enum.EasingStyle.Back)
 
 	-- Dr. Wrinkles, big, on the left (bobs while "talking")

@@ -72,7 +72,8 @@ task.defer(function()
 		TextScaled = true,
 		Parent = UI.gui,
 	})
-	UI.corner(b, 28)
+	UI.corner(b, 16) -- (batch 2: a rounded square like the mockup corner buttons)
+	UI.skinTree(b) -- batch 2: the mockup 3D style on this screen too
 	-- 1.9.3 (user: every clickable thing gets a 3D icon)
 	if UI.iconImage("run") then
 		b.Text = ""

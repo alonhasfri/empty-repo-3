@@ -51,6 +51,7 @@ local function zoomAlong(root: BasePart, points, onDone)
 	local C = CM.teleporter
 	local cam = workspace.CurrentCamera
 	local gui = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 40, Parent = UI.gui })
+	UI.skinTree(gui) -- batch 2: the mockup 3D style on this screen too
 	local studsL = bigLabel(gui, "", 70)
 	-- speed streaks: a white trail behind you and a wider field of view
 	local a0 = Instance.new("Attachment")
@@ -168,6 +169,7 @@ local function traceTeleport()
 
 	-- the UI: TAP GO, studs, BLOCKED!, and the UNDO / CANCEL / GO buttons
 	local gui = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 40, Parent = UI.gui })
+	UI.skinTree(gui) -- batch 2: the mockup 3D style on this screen too
 	local hint = bigLabel(gui, TM.TapGo, 70)
 	local studsL = bigLabel(gui, string.format(TM.Studs, 0), 104, Color3.fromRGB(255, 230, 120))
 	local blockedL = bigLabel(gui, TM.Blocked, 140, Color3.fromRGB(255, 90, 90))

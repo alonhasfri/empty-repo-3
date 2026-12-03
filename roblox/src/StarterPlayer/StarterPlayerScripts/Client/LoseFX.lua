@@ -107,6 +107,7 @@ local function showAd()
 		Parent = UI.gui,
 	})
 	adOpen = frame
+	UI.skinTree(frame) -- batch 2: the mockup 3D style on this screen too
 	UI.autoScale(frame)
 	UI.corner(frame, 18)
 	UI.stroke(frame, Color3.new(0, 0, 0), 4, 0)

@@ -14,7 +14,13 @@ local C = UI.Colors
 
 local Effects = {}
 
+local overlayRaw
 local function overlay(color: Color3, transparency: number, z: number?)
+	local o = overlayRaw(color, transparency, z)
+	UI.skinTree(o) -- batch 2: the mockup 3D style on every full-screen moment (PROMOTED!, new form, pick a card)
+	return o
+end
+function overlayRaw(color: Color3, transparency: number, z: number?)
 	-- morning test fix: UI.gui keeps to the phone's safe area, so a 1x1 overlay left bright bands
 	-- at the screen edges. It now bleeds past every edge, and a UIPadding of the same size keeps
 	-- its contents laid out in the visible area exactly as before.

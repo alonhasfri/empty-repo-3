@@ -237,6 +237,18 @@ local function appIcon(parent, app, order: number, size: number, labelH: number)
 	else
 		UI.gradient(icon, app.c1, app.c2, 45)
 	end
+	-- batch 2 (user: the phone in the mockup style too): chunky looks give every app tile the mockup button
+	-- treatment: a 3 px dark border and a 4 px raised edge (a bit more room under the tile for that edge)
+	local key = UI.popupStyle()
+	if key == "toy" or key == "cashgrab" then
+		local L = UI.look()
+		UI.stroke(icon, L.stroke, 3, 0)
+		UI.addLip(icon, L.lip or L.stroke, 4)
+		local lay = cell:FindFirstChildOfClass("UIListLayout")
+		if lay then
+			lay.Padding = UDim.new(0, 8)
+		end
+	end
 	local pad = math.floor(size * 0.17)
 	local art, tint, rot = UI.iconImage(app.iconKey or app.key) -- 1.9.1 real icon art (by brain level) where we have it, the emoji otherwise
 	if art then
@@ -257,7 +269,9 @@ local function appIcon(parent, app, order: number, size: number, labelH: number)
 		})
 	end
 	if labelH > 0 then
-		UI.new("TextLabel", { BackgroundTransparency = 1, LayoutOrder = 2, Size = UDim2.new(1, 0, 0, labelH), Text = appLabel(app.name), Font = Enum.Font.GothamMedium, TextScaled = true, TextColor3 = WHITE, Parent = cell })
+		UI.new("TextLabel", { BackgroundTransparency = 1, LayoutOrder = 2, Size = UDim2.new(1, 0, 0, labelH), Text = appLabel(app.name), Font = UI.look().font, TextScaled = true, TextColor3 = WHITE, Parent = cell }, {
+			UI.new("UITextSizeConstraint", { MaxTextSize = 13 }), -- (one size for every app name, like the mockup labels)
+		})
 	end
 	-- 1.9.4 (user: "the notification doesn't show which app has it"): a red dot on the app that has news
 	if PhoneOS.badges[app.key] then
