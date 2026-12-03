@@ -158,14 +158,12 @@ local SEQ = {
 		{ note = "loseWelcome" },
 		{ practice = true, title = T2.Steps.skip.title, desc = T2.Steps.skip.desc },
 		{ event = "go", target = "go", title = T2.Steps.go.title, desc = T2.Steps.go.desc },
-		{ event = "phone", target = "phone", title = T2.Steps.phone.title, desc = T2.Steps.phone.desc },
-		{ event = "quickplay", target = "quickplay", title = T2.Steps.quickplayLose.title, desc = T2.Steps.quickplayLose.desc, last = true },
+		{ event = "phone", target = "phone", title = T2.Steps.phone.title, desc = T2.Steps.phone.desc, last = true },
 	},
 	Gain = {
 		{ note = "gainWelcome" },
 		{ event = "go", target = "go", title = T2.Steps.go.title, desc = T2.Steps.go.desc },
-		{ event = "phone", target = "phone", title = T2.Steps.phone.title, desc = T2.Steps.phone.desc },
-		{ event = "quickplay", target = "quickplay", title = T2.Steps.quickplay.title, desc = T2.Steps.quickplay.desc, last = true },
+		{ event = "phone", target = "phone", title = T2.Steps.phone.title, desc = T2.Steps.phone.desc, last = true },
 	},
 }
 

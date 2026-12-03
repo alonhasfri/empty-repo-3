@@ -333,7 +333,7 @@ end
 local function appGrid(parent, list, order: number)
 	local cols = Config.UI.PhoneColumns
 	local grid = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 10), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, Parent = parent }, {
-		UI.new("UIGridLayout", { CellSize = UDim2.new(1 / cols - 0.03, 0, 0, 74), CellPadding = UDim2.new(0.03, 0, 0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
+		UI.new("UIGridLayout", { CellSize = UDim2.new(1 / cols - 0.06, 0, 0, 78), CellPadding = UDim2.new(0.06, 0, 0, 14), SortOrder = Enum.SortOrder.LayoutOrder }), -- 1.9.6 (user): more space between apps
 	})
 	for i, app in ipairs(list) do
 		appIcon(grid, app, i, 54, 16)
@@ -746,7 +746,13 @@ function PhoneOS.shifts(payslip)
 		UI.label(card, string.format(TL.Shift.Payslip, tostring(p.job), tostring(p.minutes), p.tasks, p.wages, p.bonus, p.total), { TextColor3 = Color3.fromRGB(20, 20, 24), Font = Enum.Font.Code })
 	end
 	if not r.job then
-		whiteLabel(m.content, TL.Shift.NoJob, 2)
+		-- 1.9.6 (the mockups): a card with a button, not a dead-end line of text
+		UI.rowCard(m.content, { icon = "💼", iconKey = "jobs", title = TL.Shift.NoJobTitle or "No job yet", sub = TL.Shift.NoJob, order = 2,
+			button = TL.Shift.FindJob or "Find a job", color = Color3.fromRGB(47, 179, 76), onClick = function()
+				if PhoneOS.stations and PhoneOS.stations.route then
+					PhoneOS.stations.route("jobs")
+				end
+			end })
 		m.focus()
 		return
 	end

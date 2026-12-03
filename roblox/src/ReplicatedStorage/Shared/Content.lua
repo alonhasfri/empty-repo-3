@@ -1209,7 +1209,9 @@ Content.Life = {
 		DoTask = "💼 Do a work task", -- 1.9.4: Work and Shifts are one app
 		ClockOut = "🔴 Clock out (get payslip)",
 		GainOnly = "Shifts are for the Gain path.",
-		NoJob = "Get a job first: walk to the 📋 Job Board in town.",
+		NoJob = "Pick one at the Job Board (it opens right here).",
+		NoJobTitle = "No job yet",
+		FindJob = "Find a job",
 		NotThere = "Go to %s to clock in. The 🚌 bus can take you.",
 		Already = "You're already clocked in.",
 		NotOn = "You're not clocked in.",
@@ -1644,7 +1646,6 @@ Content.Phone19 = {
 	HelpTitle = "❓ Help",
 	HelpLines = {
 		"📱 The phone is your main menu: every app lives here.",
-		"⚡ Quick Play gives fast points any time.",
 		"🆘 Stuck? Tap the SOS button on the screen.",
 		"🧠 The top-left card shows your brain cells, IQ and job.",
 	},
@@ -2079,7 +2080,7 @@ Content.Quests = {
 	Text = {
 		library = "📚 Answer %d library books",
 		job = "💼 Finish %d work shifts",
-		quickplay = "⚡ Score in %d Quick Play rounds",
+		-- (quickplay removed in 1.9.6: an old quest without a text is dropped by QuestService)
 		braintalks = "🎓 Watch %d BrainTalks",
 		theater = "🎬 Watch %d Jack B movies",
 		golden = "🌟 Grab %d Golden Brain",
@@ -2149,11 +2150,11 @@ Content.MoodFacts = {
 Content.Tutorial2 = {
 	GainWelcome = {
 		title = "👋 WELCOME!",
-		text = "In this game you get **smarter**. Your brain is the number at the **top left**: the bigger, the smarter. Walk with the stick (or WASD keys). Now 3 easy taps.",
+		text = "In this game you get **smarter**. Your brain is the number at the **top left**: the bigger, the smarter. Walk with the stick (or WASD keys). Now 2 easy taps.",
 	},
 	LoseWelcome = {
 		title = "👋 WELCOME!",
-		text = "On this side you get **dumber** (it's a joke game!). Your brain is the number at the **top left**. Make it go down to **0**. Walk with the stick (or WASD keys). Now 4 easy taps.",
+		text = "On this side you get **dumber** (it's a joke game!). Your brain is the number at the **top left**. Make it go down to **0**. Walk with the stick (or WASD keys). Now 3 easy taps.",
 	},
 	Steps = {
 		go = { title = "TAP GO!", desc = "The GO button always takes you to the next thing to do. Tap it now." },
@@ -2177,6 +2178,15 @@ Content.DoorChoice = {
 }
 
 Content.HudCard = { BrainCells = "brain cells" } -- 1.9.6: the line under the number on the player card
+
+-- 1.9.6: Job Board rows (like the mockup: name, "place · pay", one button)
+Content.JobRows = {
+	Sub = "%s · %d coins a minute",
+	Top = " · up to %s",
+	Take = "Take job",
+	Yours = "✅ Your job",
+	Needs = "🔒 IQ %d",
+}
 
 Content.Guide = {
 	PickDoor = "🚪 Pick a door: get dumber or get smarter!",

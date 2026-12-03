@@ -184,7 +184,8 @@ UI.onLook(function(L)
 	stripText.TextColor3 = L.text
 	stripText.Font = L.font
 	stripGo.TextColor3 = L.primText
-	stripGo.Font = L.title
+	stripGo.Font = L.title == Enum.Font.Merriweather and Enum.Font.GothamBlack or L.title -- (the thin serif read faint on a small button)
+	stripGo.TextSize = 20
 	stripFill.BackgroundColor3 = L.accent
 	stripBar.BackgroundColor3 = L.inner
 	stripBar.BackgroundTransparency = L.innerT or 0
@@ -299,14 +300,12 @@ local ACTIVITIES = {
 	none = {},
 	-- 1.9 phone = main menu: only the Phone and Quick Play stay on the screen (plus 🆘 Unstuck top right);
 	-- every other activity is an app in the phone now
-	-- batch 2 #6: Store, Items and Vs Mode are phone apps now; on screen: Phone, Quick Play (and 🆘)
+	-- batch 2 #6: Store, Items and Vs Mode are phone apps now; 1.9.6 (user): Quick Play removed. On screen: Phone (and 🆘)
 	Lose = {
 		{ key = "phone", icon = "📱", name = "Phone", color = Color3.fromRGB(150, 80, 250) },
-		{ key = "quickplay", icon = "⚡", name = "Quick Play", color = Color3.fromRGB(240, 170, 20) }, -- 1.8.5 tester feedback
 	},
 	Gain = {
 		{ key = "phone", icon = "📱", name = "Phone", color = Color3.fromRGB(150, 80, 250) },
-		{ key = "quickplay", icon = "⚡", name = "Quick Play", color = Color3.fromRGB(240, 170, 20) }, -- 1.8.5 tester feedback
 	},
 }
 
@@ -408,6 +407,8 @@ local function iconButton(parent, item, order: number, onClick)
 end
 
 local gridPath = "?"
+-- batch 2 menu check: with Quick Play gone the rail is empty, and an empty list still drew a thin white line
+local gridHasItems = false
 local function buildGrid(path: string?)
 	local key = path or "none"
 	if key == gridPath then
@@ -443,6 +444,8 @@ local function buildGrid(path: string?)
 	end
 	local maxB = Config.UI.HudMaxButtons
 	local shown = #all > maxB and maxB - 1 or #all
+	gridHasItems = #all > 0
+	grid.Visible = grid.Visible and gridHasItems
 	for i = 1, shown do
 		local item = all[i]
 		Hud.targets[item.key] = iconButton(grid, item, i, function()
@@ -594,8 +597,23 @@ local function roundButton(parent, icon: string, color: Color3, order: number, o
 		b.Text = ""
 		UI.icon(b, iconKey, icon, { Size = UDim2.fromScale(1, 1) }, true) -- (a round coloured button already)
 	end
-	UI.corner(b, MT / 2)
+	-- batch 2 menu check: rounded squares with a raised lip like the mockups (they were circles)
+	UI.corner(b, 14)
 	UI.stroke(b, Color3.new(0, 0, 0), 2, 0.3)
+	local st = b:FindFirstChildOfClass("UIStroke")
+	UI.onLook(function(L, key)
+		local chunky = key == "toy" or key == "cashgrab"
+		if st then
+			st.Color, st.Thickness, st.Transparency = L.stroke, chunky and 3 or 1.5, 0
+		end
+		local lip = b:FindFirstChild("Lip")
+		if chunky and not lip then
+			UI.addLip(b, L.stroke, 4)
+		elseif lip then
+			lip.BackgroundColor3 = L.stroke
+			lip.Visible = chunky
+		end
+	end)
 	b.Activated:Connect(onClick)
 	return b
 end
@@ -865,7 +883,7 @@ local sayToken = 0
 local objectiveLabel = UI.new("TextLabel", {
 	Name = "Objective",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 10), -- 1.8.3: a slim line at the very top, not a banner in the middle
+	Position = UDim2.new(0.5, 70, 0, 10), -- 1.8.3: a slim line at the very top; 1.9.6: right of centre, clear of the card
 	Size = UDim2.fromOffset(300, 22),
 	BackgroundColor3 = Color3.fromRGB(20, 20, 30),
 	BackgroundTransparency = 0.5,
@@ -1325,7 +1343,7 @@ function Hud.update(st)
 		pickRow.Visible = wantDoors
 	end
 	doorDim.Visible = pickRow.Visible
-	grid.Visible = path ~= nil and not calm() -- 1.9.3 calm start
+	grid.Visible = path ~= nil and not calm() and gridHasItems -- 1.9.3 calm start
 	corner.Visible = not st.dead
 	-- 1.9: Shop, Map and Settings are phone apps now; ⚙️ only stays in the lobby (no phone apps yet)
 	shopBtn.Visible = false
@@ -1405,7 +1423,7 @@ end
 task.spawn(function()
 	task.wait((Config.UI.CalmStartSeconds or 0) + 0.1)
 	local st = UI.state or {}
-	grid.Visible = st.path ~= nil
+	grid.Visible = st.path ~= nil and gridHasItems
 	pcall(updateStrip, st)
 end)
 

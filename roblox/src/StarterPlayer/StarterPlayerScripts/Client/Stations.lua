@@ -266,7 +266,7 @@ function Stations.comments()
 	end
 	UI.label(m.content, "Tap words to build your comment (max 5):", { TextColor3 = Color3.fromRGB(170, 170, 185), TextSize = UI.textSize(13), LayoutOrder = 3 })
 	local grid = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 10), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4, Parent = m.content }, {
-		UI.new("UIGridLayout", { CellSize = UDim2.new(0.48, 0, 0, 38), CellPadding = UDim2.fromOffset(6, 6) }),
+		UI.new("UIGridLayout", { CellSize = UDim2.new(0.48, 0, 0, 46), CellPadding = UDim2.fromOffset(6, 6) }), -- (finger-sized: the sweep found 36 px)
 	})
 	for _, w in ipairs(r.words) do
 		local chip = UI.new("TextButton", { Text = w.text, Font = Enum.Font.GothamBold, TextScaled = true, TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = Color3.fromRGB(55, 55, 70), Parent = grid }, { UI.new("UIPadding", { PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 9), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }) })
@@ -682,12 +682,13 @@ function Stations.shop()
 		UI.label(m.content, "Purchases are paused right now.", { TextColor3 = C.bad, LayoutOrder = 2 })
 	end
 	for i, pass in ipairs(r.passes) do
-		local text = pass.name .. "  •  R$ " .. pass.price .. "\n" .. pass.desc
+		-- 1.9.6: one row card per pass, like the mockups (price and effect always shown before buying)
+		local sub = "R$ " .. pass.price .. "  •  " .. pass.desc
 		if pass.cellsLost > 0 then
-			text ..= "\n🧠📉 Costs " .. Brain.formatNumber(pass.cellsLost) .. " brain cells"
+			sub ..= "  •  🧠📉 costs " .. Brain.formatNumber(pass.cellsLost) .. " brain cells"
 		end
-		UI.label(m.content, text, { LayoutOrder = 10 + i * 2 })
-		UI.button(m.content, pass.owned and "✅ Owned" or ("Buy for R$ " .. pass.price), function()
+		UI.rowCard(m.content, { icon = "🎟", iconKey = "shop", title = pass.name, sub = sub, order = 10 + i, dim = pass.owned,
+			button = pass.owned and "✅ Owned" or ("R$ " .. pass.price), color = pass.owned and C.panel2 or C.good, onClick = function()
 			if pass.owned or not r.enabled then
 				return
 			end
@@ -702,7 +703,7 @@ function Stations.shop()
 			confirm("Are you sure?", warning, "Continue to purchase", function()
 				MarketplaceService:PromptGamePassPurchase(player, pass.id)
 			end)
-		end, { LayoutOrder = 11 + i * 2, BackgroundColor3 = pass.owned and C.panel2 or C.good })
+		end })
 	end
 	m.focus()
 end
@@ -1003,20 +1004,30 @@ function Stations.jobs()
 		line ..= c.nextXP and string.format(CT.Next, c.nextXP, c.nextIQ) or CT.Top
 		UI.label(m.content, line, { LayoutOrder = 3 })
 	end
-	UI.label(m.content, CT.Pick, { LayoutOrder = 4 })
+	-- (1.9.6: no intro paragraph above the list, like the mockup)
+	local JR = Content.JobRows
 	for i, j in ipairs(r.jobs) do
-		local status = j.current and CT.Yours or (j.available and "" or string.format(CT.Locked, math.max(0, j.minIQ)))
-		UI.button(m.content, string.format(CT.JobButton, j.first or j.name, j.top or j.name, j.coins, j.placeName, status), function()
-			if not j.available or j.current then
-				return
-			end
-			local res = Remote.call("job_take", { id = j.id })
-			resultToast(res)
-			if res.ok then
-				event("job")
-			end
-			m.close()
-		end, { LayoutOrder = 10 + i, TextSize = UI.textSize(14), BackgroundColor3 = j.current and C.good or (j.available and C.panel2 or C.panel) })
+		-- 1.9.6 (user: "match every menu to the UI we decided"): one row card per job, exactly like the mockup
+		local label = j.current and JR.Yours or (j.available and JR.Take or string.format(JR.Needs, math.max(0, j.minIQ)))
+		UI.rowCard(m.content, {
+			icon = "💼", iconKey = "jobs", order = 10 + i, dim = not j.available and not j.current,
+			title = j.first or j.name,
+			sub = string.format(JR.Sub, tostring(j.placeName), tonumber(j.coins) or 0) .. ((j.top and j.top ~= (j.first or j.name)) and string.format(JR.Top, j.top) or ""),
+			button = label,
+			color = j.current and C.panel2 or (j.available and C.good or Color3.fromRGB(255, 210, 63)),
+			chip = not j.available and not j.current,
+			onClick = function()
+				if not j.available or j.current then
+					return
+				end
+				local res = Remote.call("job_take", { id = j.id })
+				resultToast(res)
+				if res.ok then
+					event("job")
+				end
+				m.close()
+			end,
+		})
 	end
 	m.focus()
 end
@@ -1145,14 +1156,14 @@ function Stations.map(free: boolean?)
 		local pin = UI.new("TextButton", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = at(p.x, p.z),
-			Size = UDim2.fromOffset(34, 34),
+			Size = UDim2.fromOffset(44, 44), -- (finger-sized: the sweep found 32 px pins)
 			Text = string.match(p.name, "^(%S+)") or "📍",
 			TextScaled = true,
 			BackgroundColor3 = (p.path == "Lose" and Color3.fromRGB(255, 80, 180)) or (p.path == "Gain" and Color3.fromRGB(70, 140, 255)) or Color3.fromRGB(255, 200, 60),
 			ZIndex = 25,
 			Parent = map,
 		}, { UI.new("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) }) })
-		UI.corner(pin, 17)
+		UI.corner(pin, 22)
 		UI.stroke(pin, Color3.new(1, 1, 1), 2, 0)
 		pin.Activated:Connect(function()
 			local t = Remote.call("taxi", { key = p.key, free = free })
@@ -1342,15 +1353,19 @@ function Stations.reading(d)
 		UI.new("UISizeConstraint", { MaxSize = Vector2.new(520, d.tos and 480 or 300) }),
 	})
 	readingFrame = f
-	UI.corner(f, 12)
-	UI.stroke(f, Color3.fromRGB(80, 80, 80), 2)
+	-- batch 2 menu check: the notice is painted in your brain look too (it was plain white everywhere)
+	local L = UI.look()
+	UI.paintPanel(f, L, "pill")
+	if UI.addLip and (UI.popupStyle() == "toy" or UI.popupStyle() == "cashgrab") then
+		UI.addLip(f, L.stroke, 6)
+	end
 	UI.new("TextLabel", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(14, 10),
 		Size = UDim2.new(1, -28, 1, -80),
 		Text = d.text,
 		Font = Enum.Font.Gotham,
-		TextColor3 = Color3.fromRGB(30, 30, 30),
+		TextColor3 = L.pop.text,
 		TextScaled = true,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,

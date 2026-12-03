@@ -208,7 +208,11 @@ end
 local function computeScale()
 	local cam = workspace.CurrentCamera
 	local v = cam and cam.ViewportSize or Vector2.new(1000, 462)
-	local d = math.min(v.X / 1000, v.Y / 462)
+	-- 1.9.6 (user: "the UI we decided looked way better"): the mockups were drawn at full size for a phone held
+	-- sideways (844x390). The UI used to be sized for 1000x462, so phones drew it at ~75%: small, thin text. Now
+	-- phones get the mockup size (Config.UI.DesignSize); big screens still stop at MaxDeviceScale.
+	local ds = Config.UI.DesignSize or Vector2.new(1000, 462)
+	local d = math.min(v.X / ds.X, v.Y / ds.Y)
 	-- 1.7: never shrink below 0.7, so buttons stay thumb-sized on small phones
 	d = math.clamp(d, Config.UI.MinDeviceScale, Config.UI.MaxDeviceScale or 1)
 	if math.abs(d - UI.D) > 0.01 then
@@ -1089,6 +1093,27 @@ local function oneTextStyle(d, P)
 	end
 end
 
+-- 1.9.6 (user: "it simply doesn't look the same"): the mockups' 3D block look: a solid darker edge right
+-- UNDER a card or button (not a line inside it). A child hanging just below its parent, so it works inside lists.
+local function addLip(d: GuiObject, color: Color3, h: number?)
+	if d:FindFirstChild("Lip") then
+		return
+	end
+	local lip = Instance.new("Frame")
+	lip.Name = "Lip"
+	lip.Position = UDim2.new(0, 2, 1, 0)
+	lip.Size = UDim2.new(1, -4, 0, h or 5)
+	lip.BorderSizePixel = 0
+	lip.BackgroundColor3 = color
+	lip.ZIndex = d.ZIndex
+	lip.Active = false
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 8)
+	c.Parent = lip
+	lip.Parent = d
+end
+UI.addLip = addLip
+
 -- restyle one thing a screen put into a skinned pop-up (runs after the caller set its own colours)
 local function skinOne(d: Instance, P)
 	if d:FindFirstAncestorWhichIsA("GuiObject") and d:FindFirstAncestorWhichIsA("GuiObject"):GetAttribute("NoSkin") then
@@ -1102,11 +1127,22 @@ local function skinOne(d: Instance, P)
 		elseif lum(d.BackgroundColor3) > 0.7 and lum(d.TextColor3) > 0.7 then
 			d.TextColor3 = Color3.fromRGB(30, 30, 40) -- light custom button: dark text
 		end
-		if P.look == "toy" or P.look == "cashgrab" then
+		if (P.look == "toy" or P.look == "cashgrab") and d.BackgroundTransparency < 0.5 then -- (not on invisible tap areas, e.g. around app icons)
 			local s2 = d:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
 			s2.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			s2.Color, s2.Thickness, s2.Transparency = P.stroke, 2, 0
+			s2.Color, s2.Thickness, s2.Transparency = P.stroke, 3, 0
 			s2.Parent = d
+			if lum(d.TextColor3) > 0.8 and d.TextSize >= 18 and not d:FindFirstChild("TextShadow") then -- (on small text it made the words look dark)
+				local tsh = Instance.new("UIStroke")
+				tsh.Name = "TextShadow"
+				tsh.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+				tsh.Color, tsh.Thickness, tsh.Transparency = P.stroke, 1, 0.45
+				tsh.Parent = d
+			end
+			-- 1.9.6 the mockups: chunky buttons have a darker raised bottom edge
+			if (d.AbsoluteSize.Y >= 28 or d.Size.Y.Offset >= 28 or d.Size.Y.Scale > 0) and d.BackgroundTransparency < 0.5 then
+				addLip(d, P.stroke, 4)
+			end
 		end
 		if P.outlineButtons then
 			local s = d:FindFirstChildOfClass("UIStroke")
@@ -1130,6 +1166,18 @@ local function skinOne(d: Instance, P)
 	elseif d:IsA("Frame") then
 		if same(d.BackgroundColor3, KIT.panel) or same(d.BackgroundColor3, KIT.panel2) or same(d.BackgroundColor3, KIT.bg) then
 			d.BackgroundColor3 = P.card
+			-- 1.9.6 the mockups: content cards carry the look's outline (toy: dark, fancy: gold, glass: faint light)
+			if d.BackgroundTransparency < 0.5 and not d:FindFirstChildOfClass("UIStroke") then
+				local cs = Instance.new("UIStroke")
+				cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				cs.Color = P.stroke
+				cs.Thickness = (P.look == "toy" or P.look == "cashgrab") and 3 or 1
+				cs.Transparency = (P.look == "glass") and 0.85 or ((P.look == "fancy") and 0.45 or 0)
+				cs.Parent = d
+				if P.look == "toy" or P.look == "cashgrab" then
+					addLip(d, P.stroke, 4)
+				end
+			end
 		end
 	end
 end
@@ -1158,7 +1206,9 @@ function UI.modal(title: string, opts)
 	local T = UI.T
 	-- 1.9.1: which pop-up style (nil = the phone / big screens keep their own look)
 	-- 1.9.6: big pop-ups (Settings, the genius chooser) follow the brain looks too; only the phone keeps its own look
-	local P = (not opts.phone and not opts.noSkin) and UI.PopStyles[UI.popupStyle()] or nil
+	-- 1.9.6 (user: "it does not look at all like what we decided"): the phone screens follow the brain looks too
+	-- (most menus open inside the phone); only screens that ask for noSkin keep their own look
+	local P = (not opts.noSkin) and UI.PopStyles[UI.popupStyle()] or nil
 	local accent = opts.color or T.accent
 
 	-- 1.9: a FULL-screen dim (it also covers the top bar inset, so it is never a partial rectangle)
@@ -1172,6 +1222,11 @@ function UI.modal(title: string, opts)
 		ZIndex = 19,
 		Parent = UI.gui,
 	})
+	if P and not opts.phone then
+		-- 1.9.6 the mockups: only a light navy tint behind a pop-up (was 45% black)
+		backdrop.BackgroundColor3 = Color3.fromRGB(10, 20, 50)
+		backdrop.BackgroundTransparency = 0.68
+	end
 	local D = UI.D
 	local phone = opts.phone == true
 	local frame = UI.new("Frame", {
@@ -1201,12 +1256,18 @@ function UI.modal(title: string, opts)
 		local notch = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(90, 18), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 30, Parent = frame })
 		UI.corner(notch, 9)
 		-- status bar
-		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(18, 6), Size = UDim2.new(1, -36, 0, 18), Text = os.date("%H:%M") .. string.rep(" ", 40) .. "📶 🔋", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = Color3.new(1, 1, 1), ZIndex = 29, Parent = frame })
+		local statusBar = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(18, 6), Size = UDim2.new(1, -36, 0, 18), Text = os.date("%H:%M") .. string.rep(" ", 40) .. "📶 🔋", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = Color3.new(1, 1, 1), ZIndex = 29, Parent = frame })
+		if P then
+			-- the screen in the look's pop-up colours (the black bezel stays: it is a phone)
+			frame.BackgroundColor3 = Color3.new(1, 1, 1)
+			UI.new("UIGradient", { Color = ColorSequence.new(P.bg, P.bg2 or P.bg), Rotation = 90, Parent = frame })
+			statusBar.TextColor3 = P.text
+		end
 	elseif P then
 		frame.BackgroundColor3 = P.bg
 		frame.BackgroundTransparency = P.bgT or 0
 		UI.corner(frame, P.radius)
-		UI.stroke(frame, P.stroke, P.strokeW, P.strokeT)
+		UI.stroke(frame, P.stroke, (P.look == "toy" or P.look == "cashgrab") and 4 or P.strokeW, P.strokeT) -- 1.9.6 mockup: chunky looks get a 4 px edge
 		if P.bg2 then
 			UI.new("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(1, 1, 1)), Rotation = 90, Parent = frame })
 			frame.BackgroundColor3 = P.bg
@@ -1257,6 +1318,12 @@ function UI.modal(title: string, opts)
 	})
 	titleLabel:SetAttribute("Title", true)
 	UI.styleText(titleLabel)
+	-- batch 2 check: long titles in the narrow phone ("Comments") shrink to fit instead of being cut to "commen..."
+	task.defer(function()
+		local full = titleLabel.TextSize
+		titleLabel.TextScaled = true
+		UI.new("UITextSizeConstraint", { MaxTextSize = full, MinTextSize = 12, Parent = titleLabel })
+	end)
 	titleLabel.TextStrokeTransparency = T.textStroke and 0 or 0.6
 	if P then
 		-- 1.9.1 pop-up style: header colour, title colour and font
@@ -1289,6 +1356,21 @@ function UI.modal(title: string, opts)
 		header.BackgroundColor3 = Color3.new(1, 1, 1)
 		header.BackgroundTransparency = 0
 		UI.new("UIGradient", { Color = ColorSequence.new(P.header, P.header2 or P.header), Rotation = 90, Parent = header })
+		if P.look == "toy" or P.look == "cashgrab" then
+			-- 1.9.6 the mockup: a thick dark line under the header band, and titles with a dark outline
+			for _, c in ipairs(header:GetChildren()) do
+				if c:IsA("Frame") and c.Size.Y.Offset == 2 then
+					c.Size = UDim2.new(1, 0, 0, 4)
+					c.Position = UDim2.new(0, 0, 1, -4)
+					c.BackgroundColor3 = P.stroke
+				end
+			end
+			titleLabel.TextSize = UI.textSize(22)
+			local ts = titleLabel:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+			ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+			ts.Color, ts.Thickness, ts.Transparency = P.stroke, 2, 0
+			ts.Parent = titleLabel
+		end
 		for _, c in ipairs(header:GetChildren()) do
 			if c:IsA("Frame") and c.Size.Y.Offset ~= 2 then
 				c.BackgroundColor3 = P.header2 or P.header -- the square-off strip matches the band's bottom
@@ -1312,6 +1394,11 @@ function UI.modal(title: string, opts)
 		UI.corner(closeBtn, UI.minTouch() / 2)
 		if P then
 			closeBtn.BackgroundColor3 = (P.closeBg1 or P.closeBg):Lerp(P.closeBg, 0.55) -- (a gradient would tint the X too)
+			if P.look == "toy" or P.look == "cashgrab" then
+				UI.stroke(closeBtn, P.stroke, 3, 0)
+				UI.corner(closeBtn, 14)
+				addLip(closeBtn, P.stroke, 4)
+			end
 			closeBtn.TextColor3 = P.closeFg
 			if P.outlineButtons then
 				UI.stroke(closeBtn, P.stroke, 3, 0)
@@ -1352,6 +1439,16 @@ function UI.modal(title: string, opts)
 			Parent = frame,
 		})
 		UI.corner(home, 17)
+		if P and opts.onHome then
+			-- 1.9.6: the Home button in the look (toy: the blue header colour, dark edge, raised edge under it)
+			home.BackgroundColor3 = P.header:Lerp(P.header2 or P.header, 0.5)
+			home.TextColor3 = P.title
+			home.Font = P.font or home.Font
+			if P.look == "toy" or P.look == "cashgrab" then
+				UI.stroke(home, P.stroke, 3, 0)
+				addLip(home, P.stroke, 4)
+			end
+		end
 		if not opts.onHome then
 			-- batch 2 #5: no empty grey block on the home screen: a thin home line, same tap area
 			home.BackgroundTransparency = 1
@@ -1462,6 +1559,83 @@ function UI.modal(title: string, opts)
 	return handle
 end
 
+-- 1.9.6 (user: "match every menu to the UI we decided"): the mockups' list ROW: a card with an icon on the left,
+-- a bold title and one short line, and the action button on the right. The pop-up skin paints it in the
+-- brain look (card colour + outline, chunky button with a raised edge on the toy / cash grab looks).
+-- o = { icon = emoji, iconKey = icon key?, title, sub?, button = text?, color = button colour?, onClick?, order?, dim? }
+function UI.rowCard(parent, o)
+	local T = UI.T
+	local card = UI.new("Frame", { BackgroundColor3 = KIT.panel, Size = UDim2.new(1, 0, 0, 64), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 0, Parent = parent }, {
+		UI.new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 13), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }), -- (room for the raised edge)
+	})
+	UI.corner(card, 14)
+	if o.dim then
+		card.BackgroundTransparency = 0.35
+	end
+	local iconBox = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(44, 44), Parent = card })
+	if o.iconKey and UI.iconImage(o.iconKey) then
+		UI.icon(iconBox, o.iconKey, o.icon or "", { Size = UDim2.fromScale(1, 1) }, true)
+	else
+		UI.new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = o.icon or "", TextScaled = true, Parent = iconBox })
+	end
+	local btnW = o.button and 108 or 0
+	local col = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(54, 0), Size = UDim2.new(1, -(54 + btnW + (o.button and 8 or 0)), 0, 44), AutomaticSize = Enum.AutomaticSize.Y, Parent = card }, {
+		UI.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	UI.label(col, o.title or "", { Font = Enum.Font.GothamBold, TextSize = UI.textSize(15), LayoutOrder = 1 })
+	if o.sub and o.sub ~= "" then
+		local sub = UI.label(col, o.sub, { TextColor3 = KIT.muted, TextSize = UI.textSize(13), LayoutOrder = 2, TextTruncate = Enum.TextTruncate.AtEnd })
+		UI.new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, UI.textSize(13) * 2 + 6), Parent = sub }) -- the mockups: a short line (2 at most)
+	end
+	local btn
+	if o.button then
+		btn = UI.button(card, o.button, o.onClick or function() end, {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(btnW, math.max(44, UI.minTouch())),
+			TextSize = UI.textSize(14), BackgroundColor3 = o.color or KIT.panel2,
+		})
+		if o.color and 0.299 * o.color.R + 0.587 * o.color.G + 0.114 * o.color.B > 0.7 then
+			btn.TextColor3 = Color3.fromRGB(30, 30, 40)
+		end
+		if o.chip then
+			-- the mockups: a status (locked, "15 IQ to go") is a small pill, not a big button
+			btn.Size = UDim2.fromOffset(btnW, 30)
+			btn.TextSize = UI.textSize(13)
+			btn.AutoButtonColor = false
+			btn.Selectable = false
+			UI.corner(btn, 15)
+		end
+		-- narrow places (inside the phone): the button goes UNDER the text instead of squeezing it to one letter a line
+		local wide = true
+		local function fit()
+			local w = card.AbsoluteSize.X / math.max(0.1, UI.D)
+			if w <= 1 then
+				return
+			end
+			local nowWide = w >= 300
+			if nowWide == wide then
+				return
+			end
+			wide = nowWide
+			if wide then
+				col.Size = UDim2.new(1, -(54 + btnW + 8), 0, 44)
+				btn.Parent = card
+				btn.AnchorPoint, btn.Position = Vector2.new(1, 0.5), UDim2.new(1, 0, 0.5, 0)
+				btn.Size = UDim2.fromOffset(btnW, o.chip and 30 or math.max(44, UI.minTouch()))
+			else
+				-- (inside the text column, so the card grows to fit it whatever the text wraps to)
+				col.Size = UDim2.new(1, -54, 0, 44)
+				btn.Parent = col
+				btn.LayoutOrder = 3
+				btn.AnchorPoint, btn.Position = Vector2.new(0, 0), UDim2.new()
+				btn.Size = UDim2.new(1, 0, 0, o.chip and 30 or math.max(44, UI.minTouch()))
+			end
+		end
+		card:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+		task.defer(fit)
+	end
+	return card, btn
+end
+
 -- 1.9: a kit slider (Settings volume). value 0..1; onChange(value) fires when you let go.
 function UI.slider(parent, label: string, value: number, onChange, props)
 	local T = UI.T
@@ -1533,8 +1707,32 @@ function UI.tabs(parent, tabs, active: string, onPick, props)
 	end
 	local buttons = {}
 	local function setActive(key)
+		-- 1.9.6 (the mockups): the open tab is the look's accent chip (toy: yellow, dark text), the rest are light cards
+		local L = UI.look()
+		local acc = L.accent
+		local lightAcc = 0.299 * acc.R + 0.587 * acc.G + 0.114 * acc.B > 0.55
 		for k, b in pairs(buttons) do
-			b.BackgroundColor3 = k == key and T.accent or T.panel2
+			if k == key then
+				b.BackgroundColor3 = acc
+				b.TextColor3 = lightAcc and Color3.fromRGB(25, 25, 35) or Color3.new(1, 1, 1)
+			else
+				b.BackgroundColor3 = L.pop.row
+				b.TextColor3 = L.pop.text
+			end
+		end
+		-- batch 2 menu check: the open tab can be off to the right (Settings opens on Help): scroll it into view
+		local b = buttons[key]
+		if b then
+			task.defer(function()
+				local left = b.AbsolutePosition.X - bar.AbsolutePosition.X + bar.CanvasPosition.X
+				local right = left + b.AbsoluteSize.X
+				local cx = bar.CanvasPosition.X
+				if right > cx + bar.AbsoluteSize.X then
+					bar.CanvasPosition = Vector2.new(right - bar.AbsoluteSize.X + 8, 0)
+				elseif left < cx then
+					bar.CanvasPosition = Vector2.new(math.max(0, left - 8), 0)
+				end
+			end)
 		end
 	end
 	for i, t in ipairs(tabs) do

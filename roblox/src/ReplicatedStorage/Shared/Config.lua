@@ -833,12 +833,13 @@ Config.UI = {
 	ModalPhone = Vector2.new(0.62, 0.82), -- batch 2 #4: about 65% of a phone screen at most (was 0.8 x 0.88); content scrolls
 	IconTile = Color3.fromRGB(244, 246, 251), -- batch 2: the light tile behind every icon (user picked option A)
 	IconTile2 = Color3.fromRGB(214, 221, 235), -- its bottom colour (a soft gradient gives a little depth)
+	DesignSize = Vector2.new(790, 370), -- 1.9.6: the screen size the UI is drawn for at scale 1 (the mockups: a phone held sideways)
 	ModalUserWindow = 2, -- batch 2 #4: a pop-up opened this many seconds after a tap/click/key replaces the open one; later = it waits in line
 	-- (old note) 1.8.9 (user: menus did not fit phones): pop-ups use this share of a phone screen (0.68 x 0.74 squeezed their content)
 	ModalPC = Vector2.new(0.5, 0.62), -- and of a PC screen
 	ModalMax = Vector2.new(520, 440), -- pixels, before the device scale
 	-- 1.9 phone = main menu (docs/reference/phone_target.jpg): a tall phone on the right of the screen
-	PhoneAspect = 0.5, -- width / height of the in-game phone (always tall now, also on sideways phones)
+	PhoneAspect = 0.58, -- width / height of the in-game phone (always tall). 1.9.6 (user: "make the phone a bit bigger"): was 0.5
 	PhoneHeight = 0.92, -- share of the screen height
 	PhoneColumns = 3, -- app icons per row (a label under every icon)
 	PhoneDock = { "items", "map", "settings" }, -- apps in the dock at the bottom (in this order)
@@ -852,11 +853,11 @@ Config.UI = {
 	-- Phone, Quick Play and 🆘). Vs Mode shows only once one of its roles is open to you (#10).
 	PhoneApps = {
 		Gain = { "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera", "badges", "settings" }, -- 1.9.4 (user): Hoppr merged into Bus, Shifts into Work
-		Lose = { "map", "quests", "scroller", "shop", "items", "jokejobs", "events", "together", "home", "camera", "badges", "settings" },
+		Lose = { "map", "quests", "scroller", "clickbait", "comments", "shop", "items", "jokejobs", "events", "together", "home", "camera", "badges", "settings" }, -- 1.9.6 (user): + ClickNews and Comments
 	},
 	PhoneFirst = {
 		Gain = { "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera" },
-		Lose = { "map", "quests", "scroller", "shop", "items", "jokejobs", "events", "together", "home", "camera" },
+		Lose = { "scroller", "clickbait", "comments", "map", "quests", "shop", "items", "jokejobs", "events", "together", "home", "camera" }, -- 1.9.6: the three dumb apps first
 	},
 	PhoneDim = 0.75, -- the phone dims the world only lightly (pop-ups use ModalDim)
 	ModalDim = 0.45, -- full-screen dim behind every pop-up (covers the top bar too)
@@ -1428,8 +1429,8 @@ Config.Quests = {
 	Coins = 30, -- per finished quest
 	AllBonus = 100, -- for finishing all 3
 	Pools = {
-		Gain = { { key = "library", goal = 3 }, { key = "job", goal = 2 }, { key = "quickplay", goal = 2 }, { key = "braintalks", goal = 3 }, { key = "theater", goal = 2 }, { key = "golden", goal = 1 }, { key = "conversation", goal = 6 } },
-		Lose = { { key = "clickbait", goal = 5 }, { key = "scroll", goal = 10 }, { key = "comment", goal = 3 }, { key = "steal", goal = 2 }, { key = "losejob", goal = 1 }, { key = "quickplay", goal = 2 }, { key = "golden", goal = 1 } },
+		Gain = { { key = "library", goal = 3 }, { key = "job", goal = 2 }, { key = "braintalks", goal = 3 }, { key = "theater", goal = 2 }, { key = "golden", goal = 1 }, { key = "conversation", goal = 6 } },
+		Lose = { { key = "clickbait", goal = 5 }, { key = "scroll", goal = 10 }, { key = "comment", goal = 3 }, { key = "steal", goal = 2 }, { key = "losejob", goal = 1 }, { key = "golden", goal = 1 } },
 		Animal = { { key = "golden", goal = 1 }, { key = "animal", goal = 3 } },
 	},
 }
