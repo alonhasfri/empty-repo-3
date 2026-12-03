@@ -1,3 +1,11 @@
+# Handoff (Dec 3, 2026 late): 1.9.6 PUBLISHED with the full 3D UI
+
+- 1.9.6 "Brain Looks" is LIVE (published Dec 3 ~11:15 PM over the public Lose/Gain a Brain Cell, commit 24f3a97).
+- UI: measured 1:1 from the toy mockup, then the user-approved full 3D style on every button and card (UI.lua addLip = the 3D block builder: shade, side, gloss, rim; UI.shine for HUD pieces; UI.skinTree for screens outside pop-ups; UI.litFromAbove).
+- Bug sweep (admin `sweep`) opens 39 screens and checks NOSTYLE (3D style), NOGLYPH (emoji Roblox cannot draw), SMALL (mockup px), etc. 0 style issues on both paths.
+- Testing tip: never require() client modules from execute_luau (makes a second fake UI). Open real menus from the Server datamodel: ReplicatedStorage.Remotes.ToClient:FireClient(player, "openStation", {station = key}).
+- Next (batch 3): gameplay and travel (a real bus ride that picks you up), see below.
+
 # Handoff (Dec 3, 2026): batch 2 is DONE (1.9.6 "Brain Looks", pushed, NOT published)
 
 - Live game = 1.9.5 (published Dec 2, 8:55 PM). Everything after it is pushed on ccr-1a024e9a-2cwl5b, last commit 5fc1281, Config.Version = "1.9.6" with its What's new entry. Publish only when the user says "publish" (computer use for the publish only, then stop; see memory).
