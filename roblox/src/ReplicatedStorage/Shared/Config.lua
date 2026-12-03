@@ -196,6 +196,31 @@ Config.Minigames = {
 		dash = { seconds = 30, pass = 3, maxPerSecond = 0.5 }, -- courier: Hoppr dash
 		dishes = { seconds = 20, pass = 6, maxPerSecond = 1 }, -- 1.9.1 restaurant level 1: scrub the plates
 		serve = { seconds = 30, pass = 4, maxPerSecond = 0.6 }, -- 1.9.1 restaurant level 2+: take orders and serve tables
+		-- batch 3
+		mop = { seconds = 25, pass = 10, maxPerSecond = 2.2 },
+		trash = { seconds = 25, pass = 8, maxPerSecond = 1.6 },
+		sweep = { seconds = 25, pass = 10, maxPerSecond = 2.5 },
+		catch = { seconds = 25, pass = 8, maxPerSecond = 1.4 },
+		clues = { seconds = 30, pass = 6, maxPerSecond = 1 },
+		objection = { seconds = 30, pass = 6, maxPerSecond = 1.2 },
+		circuit = { seconds = 30, pass = 4, maxPerSecond = 0.6 },
+		sleepy = { seconds = 25, pass = 8, maxPerSecond = 1.6 },
+		rhythm = { seconds = 25, pass = 8, maxPerSecond = 1.6 },
+	},
+	-- batch 3: 2+ games per job that take turns (never the same twice in a row). Skins: Content.Minigames.Skins
+	Rotate = {
+		janitor = { "mop", "trash" },
+		sweeper = { "sweep", "catch" },
+		lawyer = { "clues", "objection" },
+		professor = { "circuit", "sleepy" }, -- its own games now (it used the teacher's grading)
+		teacher = { "grade", "catch" },
+		cashier = { "scan", "catch" },
+		office = { "files", "trash" },
+		doctor = { "xray", "rhythm" },
+		scientist = { "colors", "catch" },
+		engineer = { "pipes", "circuit" },
+		chef = { "order", "catch" },
+		courier = { "dash", "trash" },
 	},
 	-- which minigame each job plays (jobs not listed keep their old non-maths task)
 	ByJob = {
@@ -1252,6 +1277,8 @@ Config.VsCutscene = true
 -- 1.9.1 big ideas #9 (AnimalLifeService): animal jobs, park friends, climbing back up
 Config.AnimalLife = {
 	JobClimb = 0.12, -- an animal job moves you 12% of the way to the next form
+	-- batch 3: the wordless minigame before each animal job (skins: Content.Minigames.Skins.animal_<stage>)
+	Games = { dog = "catch", mouse = "catch", octopus = "catch", fly = "sweep", bee = "sweep", worm = "mop" },
 	FriendClimb = 0.25, -- a friend quest moves you 25%
 	FriendCoins = 15,
 	Jobs = { -- by animal stage; twoStep = pick something up, then drop it off
@@ -1327,9 +1354,9 @@ Config.DumbWorld = {
 Config.LoseJobs = {
 	Order = { "bubbles", "memes", "sign" },
 	Jobs = {
-		bubbles = { game = "bubblewrap", coins = 4, lose = 1 },
-		memes = { game = "memes", coins = 5, lose = 1.2 },
-		sign = { game = "signhold", coins = 6, lose = 1.5 },
+		bubbles = { game = "bubblewrap", games = { "bubblewrap", "catch" }, coins = 4, lose = 1 }, -- batch 3: 2 games each
+		memes = { game = "memes", games = { "memes", "objection" }, coins = 5, lose = 1.2 },
+		sign = { game = "signhold", games = { "signhold", "sweep" }, coins = 6, lose = 1.5 },
 	},
 }
 Config.Minigames.Games.bubblewrap = { seconds = 30, pass = 25, maxPerSecond = 6 }

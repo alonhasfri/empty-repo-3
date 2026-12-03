@@ -43,7 +43,9 @@ Net.on("losejob_start", function(player, d)
 	if blocked then
 		return { ok = false, msg = "⛔ " .. blocked }
 	end
-	return MinigameService.begin(player, job.game, "losejob", 1, { id = id })
+	-- batch 3: each joke job has 2 games that take turns (the second is a silly version of a job game)
+	local game = job.games and MinigameService.nextGame(player, "lose_" .. id, job.games) or job.game
+	return MinigameService.begin(player, game, "losejob", 1, { id = id, client = { skin = "lose_" .. id } })
 end)
 
 MinigameService.handlers.losejob = function(player, round, score, passed)

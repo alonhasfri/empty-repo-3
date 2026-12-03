@@ -47,6 +47,10 @@ function MinigameService.begin(player, game: string, context: string, level: num
 		extra = extra,
 	}
 	rounds[player] = round
+	-- batch 3: a skin (job, Lose joke job, animal) can rename the game and change its how-to
+	local skinKey = extra and extra.client and extra.client.skin
+	local skins = skinKey and Content.Minigames.Skins and Content.Minigames.Skins[skinKey]
+	local skinText = skins and skins[game]
 	return {
 		ok = true,
 		minigame = game,
@@ -54,10 +58,33 @@ function MinigameService.begin(player, game: string, context: string, level: num
 		pass = round.pass,
 		level = level,
 		seed = round.seed,
-		title = Content.Minigames.Games[game].title,
-		how = Content.Minigames.Games[game].how,
+		title = skinText and skinText.title or Content.Minigames.Games[game].title,
+		how = skinText and skinText.how or Content.Minigames.Games[game].how,
 		data = extra and extra.client or nil, -- 1.9.1: game-specific data for the client (e.g. a restaurant menu)
 	}
+end
+
+-- batch 3: 2+ games per job that take turns. Picks the next game from a list, never the same one twice
+-- in a row for this player (a shuffle bag per key).
+local bags = {} -- [player] = { [key] = { list..., last = game } }
+function MinigameService.nextGame(player, key: string, list): string
+	bags[player] = bags[player] or {}
+	local b = bags[player][key]
+	if not b or #b == 0 then
+		b = table.clone(list)
+		for i = #b, 2, -1 do
+			local j = math.random(1, i)
+			b[i], b[j] = b[j], b[i]
+		end
+		local last = bags[player][key] and bags[player][key].last
+		if #b > 1 and b[#b] == last then
+			b[1], b[#b] = b[#b], b[1]
+		end
+		bags[player][key] = b
+	end
+	local game = table.remove(b)
+	b.last = game
+	return game
 end
 
 function MinigameService.cancel(player)
@@ -111,6 +138,7 @@ end)
 
 Players.PlayerRemoving:Connect(function(player)
 	rounds[player] = nil
+	bags[player] = nil
 end)
 
 return MinigameService

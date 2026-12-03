@@ -13,6 +13,7 @@ local Content = require(ReplicatedStorage.Shared.Content)
 
 local UI = require(script.Parent.UI)
 local Remote = require(script.Parent.Remote)
+local Minigames = require(script.Parent.Minigames) -- batch 3: animal jobs start with a wordless minigame
 
 local AnimalUI = {}
 AnimalUI.onPower = nil -- function() (set by ClientMain)
@@ -162,6 +163,8 @@ function AnimalUI.open()
 		local r = Remote.call("animal_job")
 		if r and not r.ok and r.msg then
 			UI.toast(r.msg)
+		elseif r and r.ok and r.minigame then
+			Minigames.play(r)
 		end
 	end)
 	bigIcon(m.content, TA.Sniff, 1, Color3.fromRGB(150, 220, 110), function()

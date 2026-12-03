@@ -1114,6 +1114,510 @@ function GAMES.mate(area, ctx)
 end
 
 ---------------------------------------------------------------------
+-- batch 3: new games. Each reads its look and words from Content.Minigames.Skins[ctx.data.skin][game]
+-- (a job, a Lose joke job or an animal), so one game can feel different in different jobs.
+---------------------------------------------------------------------
+local function skinOf(ctx, game: string)
+	local key = ctx.data and ctx.data.skin
+	local all = key and MG.Skins and MG.Skins[key]
+	return (all and all[game]) or (MG.Skins and MG.Skins.janitor and MG.Skins.janitor[game]) or {}
+end
+
+local function pickFrom(ctx, list)
+	return list[ctx.rng:NextInteger(1, #list)]
+end
+
+local function bigEmoji(parent, text: string, props)
+	local l = label(parent, text, { Font = Enum.Font.GothamBold, TextColor3 = WHITE })
+	for k, v in pairs(props or {}) do
+		l[k] = v
+	end
+	return l
+end
+
+local function pop(inst: GuiObject)
+	if UI.reducedMotion() then
+		return
+	end
+	local sc = inst:FindFirstChildOfClass("UIScale") or UI.new("UIScale", { Parent = inst })
+	sc.Scale = 0.6
+	TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+
+-- Janitor (and worms): dirty tiles pop up, tap to mop them
+function GAMES.mop(area, ctx)
+	local sk = skinOf(ctx, "mop")
+	local grid = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = area }, {
+		UI.new("UIGridLayout", { CellSize = UDim2.new(0.24, 0, 0.31, 0), CellPadding = UDim2.new(0.013, 0, 0.03, 0), HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+	})
+	local tiles = {}
+	for i = 1, 12 do
+		local dirty = false
+		local b = tapButton(grid, "", { LayoutOrder = i, BackgroundColor3 = sk.tile or Color3.fromRGB(210, 220, 230), TextColor3 = Color3.fromRGB(80, 60, 40) }, function() end)
+		local t = { b = b, dirty = false }
+		b.Activated:Connect(function()
+			if not ctx.alive() then
+				return
+			end
+			if t.dirty then
+				t.dirty = false
+				b.Text = sk.clean or "✨"
+				b.BackgroundColor3 = (sk.tile or Color3.fromRGB(210, 220, 230)):Lerp(WHITE, 0.4)
+				pop(b)
+				ctx.add(1)
+				ctx.feedback(true)
+				task.delay(0.35, function()
+					if not t.dirty then
+						b.Text = ""
+						b.BackgroundColor3 = sk.tile or Color3.fromRGB(210, 220, 230)
+					end
+				end)
+			end
+		end)
+		local _ = dirty
+		tiles[i] = t
+	end
+	task.spawn(function()
+		while ctx.alive() do
+			local clean = {}
+			for _, t in ipairs(tiles) do
+				if not t.dirty then
+					table.insert(clean, t)
+				end
+			end
+			if #clean > 0 then
+				local t = pickFrom(ctx, clean)
+				t.dirty = true
+				t.b.Text = sk.dirt or "🟤"
+				t.b.BackgroundColor3 = (sk.tile or Color3.fromRGB(210, 220, 230)):Lerp(Color3.fromRGB(110, 80, 50), 0.45)
+				pop(t.b)
+			end
+			task.wait(math.max(0.35, 0.8 - ctx.level * 0.08))
+		end
+	end)
+end
+
+-- Sort: a thing drops from the top; tap the bin it belongs in before it lands
+function GAMES.trash(area, ctx)
+	local sk = skinOf(ctx, "trash")
+	local item = bigEmoji(area, "", { AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.new(0.6, 0, 0.26, 0), Position = UDim2.fromScale(0.5, 0) })
+	local bins = row(area, 0.66, 0.32, 2)
+	local isLeft = true
+	local token = 0
+	local function nextItem()
+		token += 1
+		local my = token
+		isLeft = ctx.rng:NextNumber() < 0.5
+		item.Text = pickFrom(ctx, isLeft and sk.left or sk.right)
+		item.Position = UDim2.fromScale(0.5, 0)
+		pop(item)
+		local fall = math.max(1.6, 3 - ctx.level * 0.3)
+		TweenService:Create(item, TweenInfo.new(fall, Enum.EasingStyle.Linear), { Position = UDim2.fromScale(0.5, 0.38) }):Play()
+		task.delay(fall, function()
+			if my == token and ctx.alive() then
+				ctx.feedback(false) -- too slow: it hit the floor
+				nextItem()
+			end
+		end)
+	end
+	local function choose(left: boolean)
+		if not ctx.alive() then
+			return
+		end
+		local ok = left == isLeft
+		ctx.feedback(ok)
+		if ok then
+			ctx.add(1)
+		end
+		nextItem()
+	end
+	tapButton(bins, sk.leftName or MG.Bins.left, { LayoutOrder = 1, BackgroundColor3 = Color3.fromRGB(60, 150, 90) }, function()
+		choose(true)
+	end)
+	tapButton(bins, sk.rightName or MG.Bins.right, { LayoutOrder = 2, BackgroundColor3 = Color3.fromRGB(110, 110, 120) }, function()
+		choose(false)
+	end)
+	nextItem()
+end
+
+-- Sweep (sweeper, tornado broom, fly and bee): things pop up in 6 spots; tap the good ones in time
+function GAMES.sweep(area, ctx)
+	local sk = skinOf(ctx, "sweep")
+	local street = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(70, 74, 84), Size = UDim2.fromScale(1, 1), Parent = area })
+	UI.corner(street, 14)
+	UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(240, 210, 60), BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.05, 0.5), Size = UDim2.new(0.9, 0, 0, 4), Parent = street })
+	local spots = {}
+	for i = 1, 6 do
+		local col, rowN = (i - 1) % 3, math.floor((i - 1) / 3)
+		local b = tapButton(street, "", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.18 + col * 0.32, 0.27 + rowN * 0.48), Size = UDim2.fromScale(0.26, 0.42), Font = Enum.Font.GothamBold }, function() end)
+		local s = { b = b, kind = nil, token = 0 }
+		b.Activated:Connect(function()
+			if not ctx.alive() or not s.kind then
+				return
+			end
+			local good = s.kind == "good"
+			s.kind = nil
+			b.Text = good and "💨" or "😾"
+			ctx.feedback(good)
+			if good then
+				ctx.add(1)
+			end
+			task.delay(0.25, function()
+				if not s.kind then
+					b.Text = ""
+				end
+			end)
+		end)
+		spots[i] = s
+	end
+	task.spawn(function()
+		while ctx.alive() do
+			local free = {}
+			for _, s in ipairs(spots) do
+				if not s.kind then
+					table.insert(free, s)
+				end
+			end
+			if #free > 0 then
+				local s = pickFrom(ctx, free)
+				local bad = sk.bad and ctx.rng:NextNumber() < 0.22
+				s.kind = bad and "bad" or "good"
+				s.b.Text = pickFrom(ctx, bad and sk.bad or sk.good or { "🍂" })
+				pop(s.b)
+				s.token += 1
+				local my = s.token
+				task.delay(math.max(0.9, 1.6 - ctx.level * 0.15), function()
+					if s.token == my and s.kind then
+						s.kind = nil
+						s.b.Text = ""
+					end
+				end)
+			end
+			task.wait(math.max(0.3, 0.6 - ctx.level * 0.05))
+		end
+	end)
+end
+
+-- Catch: 3 lanes, move the basket, catch the good things
+function GAMES.catch(area, ctx)
+	local sk = skinOf(ctx, "catch")
+	local field = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(40, 46, 66), Size = UDim2.new(1, 0, 0.78, 0), ClipsDescendants = true, Parent = area })
+	UI.corner(field, 14)
+	local lane = 2
+	local function laneX(l: number): number
+		return (l - 0.5) / 3
+	end
+	local basket = bigEmoji(field, sk.basket or "🧺", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(laneX(lane), 1), Size = UDim2.fromScale(0.3, 0.42) })
+	local function move(l: number)
+		lane = math.clamp(l, 1, 3)
+		TweenService:Create(basket, TweenInfo.new(0.08), { Position = UDim2.fromScale(laneX(lane), 1) }):Play()
+	end
+	for l = 1, 3 do -- tap a lane to jump there
+		local hit = UI.new("TextButton", { BackgroundTransparency = 1, Text = "", Position = UDim2.fromScale((l - 1) / 3, 0), Size = UDim2.fromScale(1 / 3, 1), ZIndex = 5, Parent = field })
+		hit.Activated:Connect(function()
+			move(l)
+		end)
+	end
+	local ctl = row(area, 0.8, 0.2, 2)
+	tapButton(ctl, "⬅️", { LayoutOrder = 1, BackgroundColor3 = Color3.fromRGB(70, 110, 200) }, function()
+		move(lane - 1)
+	end)
+	tapButton(ctl, "➡️", { LayoutOrder = 2, BackgroundColor3 = Color3.fromRGB(70, 110, 200) }, function()
+		move(lane + 1)
+	end)
+	task.spawn(function()
+		while ctx.alive() do
+			local l = ctx.rng:NextInteger(1, 3)
+			local bad = sk.bad and ctx.rng:NextNumber() < 0.28
+			local drop = bigEmoji(field, pickFrom(ctx, bad and sk.bad or sk.good or { "🍎" }), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(laneX(l), -0.1), Size = UDim2.fromScale(0.26, 0.34) })
+			local fall = math.max(1.1, 2 - ctx.level * 0.2)
+			TweenService:Create(drop, TweenInfo.new(fall, Enum.EasingStyle.Linear), { Position = UDim2.fromScale(laneX(l), 0.86) }):Play()
+			task.delay(fall, function()
+				if drop.Parent and ctx.alive() and lane == l then
+					ctx.feedback(not bad)
+					if not bad then
+						ctx.add(1)
+						pop(basket)
+					end
+				end
+				drop:Destroy()
+			end)
+			task.wait(math.max(0.55, 0.95 - ctx.level * 0.08))
+		end
+	end)
+end
+
+-- Lawyer: link each clue to the evidence that fits
+function GAMES.clues(area, ctx)
+	local sk = skinOf(ctx, "clues")
+	local pairsList = sk.pairs or MG.Skins.lawyer.clues.pairs
+	local clue = label(area, "", { Size = UDim2.new(1, 0, 0.26, 0), BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(250, 236, 200), TextColor3 = Color3.fromRGB(60, 40, 20), Font = Enum.Font.GothamBold })
+	UI.corner(clue, 12)
+	label(area, "🔗", { Size = UDim2.new(1, 0, 0.1, 0), Position = UDim2.fromScale(0, 0.28) })
+	local opts = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.6), Parent = area }, {
+		UI.new("UIListLayout", { Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	local function round()
+		opts:ClearAllChildren()
+		UI.new("UIListLayout", { Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder, Parent = opts })
+		local i = ctx.rng:NextInteger(1, #pairsList)
+		clue.Text = pairsList[i][1]
+		pop(clue)
+		local choices = { i }
+		while #choices < 3 do
+			local j = ctx.rng:NextInteger(1, #pairsList)
+			if not table.find(choices, j) then
+				table.insert(choices, j)
+			end
+		end
+		for n, j in ipairs(choices) do
+			tapButton(opts, pairsList[j][2], { LayoutOrder = ctx.rng:NextInteger(1, 99), Size = UDim2.fromScale(1, 0.3), BackgroundColor3 = Color3.fromRGB(70, 80, 110), Font = Enum.Font.GothamBold }, function()
+				if not ctx.alive() then
+					return
+				end
+				ctx.feedback(j == i)
+				if j == i then
+					ctx.add(1)
+				end
+				round()
+			end)
+			local _ = n
+		end
+	end
+	round()
+end
+
+-- Lawyer (and the Lose "NUH-UH!" job): shout OBJECTION! at the story that doesn't add up
+function GAMES.objection(area, ctx)
+	local sk = skinOf(ctx, "objection")
+	local lines = sk.lines or MG.Skins.lawyer.objection.lines
+	local face = bigEmoji(area, "🧑", { Size = UDim2.fromScale(0.2, 0.34) })
+	local bubble = label(area, "", { Position = UDim2.fromScale(0.22, 0), Size = UDim2.fromScale(0.78, 0.5), BackgroundTransparency = 0, BackgroundColor3 = WHITE, TextColor3 = Color3.fromRGB(20, 20, 30), Font = Enum.Font.GothamBold, TextWrapped = true })
+	UI.corner(bubble, 14)
+	UI.new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), Parent = bubble })
+	local btns = row(area, 0.58, 0.4, 2)
+	local current = nil
+	local last = 0
+	local function nextLine()
+		local i
+		repeat
+			i = ctx.rng:NextInteger(1, #lines)
+		until i ~= last or #lines < 2
+		last = i
+		current = lines[i]
+		bubble.Text = "“" .. current[1] .. "”"
+		face.Text = "🧑"
+		pop(bubble)
+	end
+	local function answer(objected: boolean)
+		if not ctx.alive() or not current then
+			return
+		end
+		local ok = objected == current[2]
+		ctx.feedback(ok)
+		if ok then
+			ctx.add(1)
+		end
+		if objected then
+			face.Text = ok and "😳" or "🤨"
+			if ok then
+				UI.sound("ImportantSlam", 0.4)
+			end
+		end
+		current = nil
+		task.delay(0.45, function()
+			if ctx.alive() then
+				nextLine()
+			end
+		end)
+	end
+	tapButton(btns, sk.object or MG.Objection, { LayoutOrder = 1, BackgroundColor3 = Color3.fromRGB(220, 60, 60), Font = Enum.Font.FredokaOne }, function()
+		answer(true)
+	end)
+	tapButton(btns, sk.fine or MG.Fine, { LayoutOrder = 2, BackgroundColor3 = Color3.fromRGB(70, 90, 130) }, function()
+		answer(false)
+	end)
+	nextLine()
+end
+
+-- Professor / engineer: tap 5 lights in order; lines connect them
+function GAMES.circuit(area, ctx)
+	local sk = skinOf(ctx, "circuit")
+	local board = UI.new("Frame", { BackgroundColor3 = sk.board or Color3.fromRGB(34, 70, 52), Size = UDim2.fromScale(1, 1), Parent = area })
+	UI.corner(board, 14)
+	UI.stroke(board, Color3.fromRGB(150, 110, 70), 6, 0)
+	local nextN, nodes, wires = 1, {}, {}
+	local function wire(a: GuiObject, b: GuiObject)
+		local pa = a.AbsolutePosition + a.AbsoluteSize / 2 - board.AbsolutePosition
+		local pb = b.AbsolutePosition + b.AbsoluteSize / 2 - board.AbsolutePosition
+		local d = pb - pa
+		local w = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(255, 240, 150), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset((pa.X + pb.X) / 2, (pa.Y + pb.Y) / 2), Size = UDim2.fromOffset(d.Magnitude, 4), Rotation = math.deg(math.atan2(d.Y, d.X)), ZIndex = 1, Parent = board })
+		table.insert(wires, w)
+	end
+	local function newBoard()
+		for _, n in ipairs(nodes) do
+			n:Destroy()
+		end
+		for _, w in ipairs(wires) do
+			w:Destroy()
+		end
+		nodes, wires, nextN = {}, {}, 1
+		local used = {}
+		for n = 1, 5 do
+			local cell
+			repeat
+				cell = ctx.rng:NextInteger(0, 11)
+			until not used[cell]
+			used[cell] = true
+			local cx, cy = cell % 4, math.floor(cell / 4)
+			local b = tapButton(board, tostring(n), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.14 + cx * 0.24 + ctx.rng:NextNumber(-0.04, 0.04), 0.2 + cy * 0.3), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = Color3.fromRGB(80, 90, 100), Font = Enum.Font.FredokaOne, ZIndex = 3 }, function() end)
+			UI.corner(b, 28)
+			b.Activated:Connect(function()
+				if not ctx.alive() then
+					return
+				end
+				if n == nextN then
+					b.BackgroundColor3 = Color3.fromRGB(255, 220, 80)
+					b.TextColor3 = Color3.fromRGB(40, 30, 0)
+					if n > 1 then
+						wire(nodes[n - 1], b)
+					end
+					nextN += 1
+					UI.sound("Pop", 0.3)
+					if nextN > 5 then
+						ctx.add(1)
+						ctx.feedback(true)
+						task.delay(0.35, function()
+							if ctx.alive() then
+								newBoard()
+							end
+						end)
+					end
+				elseif n >= nextN then
+					ctx.feedback(false)
+					for i = 1, 5 do
+						nodes[i].BackgroundColor3 = Color3.fromRGB(80, 90, 100)
+						nodes[i].TextColor3 = WHITE
+					end
+					for _, w in ipairs(wires) do
+						w:Destroy()
+					end
+					wires, nextN = {}, 1
+				end
+			end)
+			nodes[n] = b
+		end
+	end
+	newBoard()
+end
+
+-- Professor: students doze off; tap the sleepy ones before they snore
+function GAMES.sleepy(area, ctx)
+	local grid = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = area }, {
+		UI.new("UIGridLayout", { CellSize = UDim2.new(0.31, 0, 0.47, 0), CellPadding = UDim2.new(0.02, 0, 0.04, 0), HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+	})
+	local kids = {}
+	for i = 1, 6 do
+		local k = { asleep = false, token = 0 }
+		k.b = tapButton(grid, MG.Awake, { LayoutOrder = i, BackgroundColor3 = Color3.fromRGB(150, 110, 70), Font = Enum.Font.GothamBold }, function()
+			if not ctx.alive() then
+				return
+			end
+			if k.asleep then
+				k.asleep = false
+				k.token += 1
+				k.b.Text = MG.Woke
+				pop(k.b)
+				ctx.add(1)
+				ctx.feedback(true)
+				task.delay(0.5, function()
+					if not k.asleep then
+						k.b.Text = MG.Awake
+					end
+				end)
+			else
+				ctx.feedback(false)
+			end
+		end)
+		kids[i] = k
+	end
+	task.spawn(function()
+		while ctx.alive() do
+			local awake = {}
+			for _, k in ipairs(kids) do
+				if not k.asleep then
+					table.insert(awake, k)
+				end
+			end
+			if #awake > 0 then
+				local k = pickFrom(ctx, awake)
+				k.asleep = true
+				k.token += 1
+				local my = k.token
+				k.b.Text = MG.Asleep
+				pop(k.b)
+				task.delay(math.max(1.4, 2.4 - ctx.level * 0.2), function()
+					if k.token == my and k.asleep then -- too late: snoring, then they wake by themselves
+						k.b.Text = "💤"
+						task.delay(0.5, function()
+							if k.token == my then
+								k.asleep = false
+								k.b.Text = MG.Awake
+							end
+						end)
+					end
+				end)
+			end
+			task.wait(math.max(0.45, 0.85 - ctx.level * 0.08))
+		end
+	end)
+end
+
+-- Doctor: tap when the beat is in the zone
+function GAMES.rhythm(area, ctx)
+	local track = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(20, 30, 30), Size = UDim2.new(1, 0, 0.36, 0), Parent = area })
+	UI.corner(track, 12)
+	local zoneW = math.max(0.12, 0.2 - ctx.level * 0.02)
+	local zoneX = 0.5
+	local zone = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(60, 200, 110), BackgroundTransparency = 0.3, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(zoneX, 0), Size = UDim2.fromScale(zoneW, 1), Parent = track })
+	UI.corner(zone, 8)
+	local dot = bigEmoji(track, "❤️", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(0.12, 0.9), ZIndex = 3 })
+	local x, dir = 0, 1
+	local speed = 0.55 + ctx.level * 0.12
+	local tapped = false
+	local btn = tapButton(area, MG.Tap, { Position = UDim2.fromScale(0.15, 0.48), Size = UDim2.fromScale(0.7, 0.48), BackgroundColor3 = Color3.fromRGB(220, 60, 90), Font = Enum.Font.FredokaOne }, function() end)
+	btn.Activated:Connect(function()
+		if not ctx.alive() or tapped then
+			return
+		end
+		tapped = true
+		local ok = math.abs(x - zoneX) <= zoneW / 2 + 0.03
+		ctx.feedback(ok)
+		if ok then
+			ctx.add(1)
+			pop(dot)
+			zoneX = ctx.rng:NextNumber(0.2, 0.8)
+			zone.Position = UDim2.fromScale(zoneX, 0)
+		end
+	end)
+	task.spawn(function()
+		local last = os.clock()
+		while ctx.alive() do
+			local now = os.clock()
+			x += dir * speed * (now - last)
+			last = now
+			if x >= 1 then
+				x, dir, tapped = 1, -1, false
+			elseif x <= 0 then
+				x, dir, tapped = 0, 1, false
+			end
+			dot.Position = UDim2.fromScale(x, 0.5)
+			task.wait()
+		end
+	end)
+end
+
+---------------------------------------------------------------------
 -- The framework: start screen, timer, score, server check, result
 ---------------------------------------------------------------------
 -- info: what MinigameService.begin returned. opts.onAgain() = play another; opts.onResult(result)
@@ -1210,7 +1714,7 @@ function Minigames.play(info, opts)
 		end, { LayoutOrder = 11 })
 		m.focus()
 	end
-	UI.button(m.content, MG.Start, function()
+	local function startRound()
 		if running or finished then
 			return
 		end
@@ -1227,7 +1731,11 @@ function Minigames.play(info, opts)
 		UI.corner(barBack, 4)
 		local barFill = UI.new("Frame", { BackgroundColor3 = UI.T.accent, Size = UDim2.fromScale(1, 1), Parent = barBack })
 		UI.corner(barFill, 4)
-		local area = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 260), LayoutOrder = 3, Parent = m.content })
+		-- batch 3: on phones the play area fits the screen, so the bottom buttons are never cut off
+		local vpY = workspace.CurrentCamera.ViewportSize.Y
+		local fits = ({ mop = true, trash = true, sweep = true, catch = true, clues = true, objection = true, circuit = true, sleepy = true, rhythm = true })[info.minigame]
+		local areaH = fits and math.clamp(math.floor(vpY * (UI.isPhone() and 0.46 or 0.34)), 170, 240) or 260
+		local area = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, areaH), LayoutOrder = 3, Parent = m.content })
 		local flash = UI.new("Frame", { BackgroundColor3 = UI.Colors.good, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 30, Parent = area })
 		-- 1.9.3 (user: minigames were exhausting): the round ends by itself the moment you reach the goal
 		local pass = info.pass or math.huge
@@ -1283,8 +1791,29 @@ function Minigames.play(info, opts)
 				finish()
 			end
 		end)
-	end, { LayoutOrder = 5, BackgroundColor3 = UI.Colors.good, Size = UDim2.new(1, 0, 0, 56) })
+	end
+	UI.button(m.content, MG.Start, startRound, { LayoutOrder = 5, BackgroundColor3 = UI.Colors.good, Size = UDim2.new(1, 0, 0, 56) })
+	-- batch 3 test hook: Studio tests fire this to press START (simulated taps don't reach buttons there)
+	local hook = Instance.new("BindableEvent")
+	hook.Name = "MinigameStartHook"
+	hook.Event:Connect(startRound)
+	hook.Parent = m.content
+	local closeHook = Instance.new("BindableEvent")
+	closeHook.Name = "MinigameCloseHook"
+	closeHook.Event:Connect(function()
+		m.close()
+	end)
+	closeHook.Parent = m.frame or m.content.Parent
 	m.focus()
 end
+
+-- batch 3 test hook: the SERVER (Studio tests) can ask this client to start a real round through a normal
+-- request, e.g. { action = "losejob_start", args = { id = "memes" } }. Players can't send ToClient events.
+Remote.on("testMinigame", function(d)
+	local info = Remote.call(tostring(d.action), d.args or {})
+	if info and info.ok and info.minigame then
+		Minigames.play(info)
+	end
+end)
 
 return Minigames

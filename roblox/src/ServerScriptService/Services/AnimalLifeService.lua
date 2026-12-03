@@ -18,6 +18,7 @@ local DataService = require(script.Parent.DataService)
 local BrainService = require(script.Parent.BrainService)
 local WorldService = require(script.Parent.WorldService)
 local Rooms = require(script.Parent.Rooms)
+local MinigameService = require(script.Parent.MinigameService) -- batch 3: animal jobs start with a wordless minigame
 
 local AnimalLifeService = {}
 local CL = Config.AnimalLife
@@ -203,8 +204,22 @@ Net.on("animal_job", function(player)
 	if not isAnimalPlayer(player) then
 		return { ok = false, msg = TL.HumansNo }
 	end
+	-- batch 3: first a short wordless minigame for this animal (catch bones, buzz the flowers, dig), then the job walk
+	local st = stageOf(player)
+	local game = st and CL.Games and CL.Games[st.key]
+	if game then
+		return MinigameService.begin(player, game, "animaljob", 1, { client = { skin = "animal_" .. st.key } })
+	end
 	return startJob(player)
 end)
+
+MinigameService.handlers.animaljob = function(player, _round, _score, passed)
+	if not passed or not isAnimalPlayer(player) then
+		return {}
+	end
+	startJob(player) -- the walk that pays (as before)
+	return {}
+end
 
 -- climb bar for the animal menu
 Net.on("animal_climb", function(player)

@@ -632,6 +632,10 @@ Net.on("job_task", function(player)
 	end
 	-- 1.9 Gain path redesign: most jobs are a real minigame now (no maths questions)
 	local game = Config.Minigames.ByJob[job.id]
+	local rotate = Config.Minigames.Rotate[job.id] -- batch 3: 2+ games per job that take turns
+	if rotate then
+		game = MinigameService.nextGame(player, "job_" .. job.id, rotate)
+	end
 	if game then
 		s(player).job = nil
 		local c = careerOf(data)
@@ -639,11 +643,11 @@ Net.on("job_task", function(player)
 		if typeof(game) == "table" then -- 1.9.1: a different minigame per career level (restaurant: dishes, then serving)
 			game = game[lvl] or game[#game]
 		end
-		local extra = { jobId = job.id }
+		local extra = { jobId = job.id, client = { skin = job.id } }
 		if job.place == "restaurant" then -- the menu of the restaurant you are standing in
 			local rk = WorldService.restaurantAt(player)
 			local P = rk and Content.Restaurants.Places[rk]
-			extra.client = P and { menu = P.menu, name = P.name } or nil
+			extra.client = P and { menu = P.menu, name = P.name, skin = job.id } or extra.client
 		end
 		-- 1.9.1 group shifts (big ideas #3): coworkers at the same workplace form a crew
 		local crew, role = crewOf(player, job)

@@ -2244,6 +2244,96 @@ Content.Bus = {
 	Cooldown = "🚌 The next bus comes in %d s.",
 }
 
+-- batch 3: new minigames and per-job skins (2+ games per job, taking turns)
+Content.Minigames.Games.mop = { title = "🧽 Mop the floor", how = "Dirty tiles pop up. Tap them to mop them clean!" }
+Content.Minigames.Games.trash = { title = "♻️ Sort it", how = "Tap the right bin for each thing before it drops." }
+Content.Minigames.Games.sweep = { title = "🍂 Sweep the leaves", how = "Leaves land on the street. Tap them before the wind takes them. Don't tap the cat!" }
+Content.Minigames.Games.catch = { title = "🧺 Catch!", how = "Tap ◀ ▶ (or a lane) to move. Catch the good stuff, dodge the rest." }
+Content.Minigames.Games.clues = { title = "🔍 Link the clues", how = "Each clue has a matching piece of evidence. Tap the one that fits!" }
+Content.Minigames.Games.objection = { title = "⚖️ OBJECTION!", how = "Listen to the witness. Shout OBJECTION! when the story doesn't add up." }
+Content.Minigames.Games.circuit = { title = "💡 Light the board", how = "Tap the lights in order: 1, 2, 3, 4, 5. A wrong tap starts the board again." }
+Content.Minigames.Games.sleepy = { title = "😴 Keep them awake", how = "Tap a sleepy student to wake them up before they start snoring. Leave the awake ones alone!" }
+Content.Minigames.Games.rhythm = { title = "❤️ On the beat", how = "Tap the big button when the dot is inside the green zone." }
+Content.Minigames.Bins = { left = "◀", right = "▶" }
+Content.Minigames.Objection = "📢 OBJECTION!"
+Content.Minigames.Fine = "👍 Sounds fine"
+Content.Minigames.Tap = "TAP!"
+Content.Minigames.Asleep = "😴"
+Content.Minigames.Awake = "🙂"
+Content.Minigames.Woke = "🤓"
+-- skins[skin][game]: same game, different look and words. skin = job id, "lose_<job>" or "animal_<stage>".
+Content.Minigames.Skins = {
+	janitor = {
+		mop = { dirt = "🟤", clean = "✨", tile = Color3.fromRGB(210, 220, 230) },
+		trash = { title = "🗑 Sort the trash", leftName = "♻️ Recycle", rightName = "🗑 Trash", left = { "🥫", "📰", "🍾", "📦" }, right = { "🍌", "🍎", "🧻", "🥡" } },
+	},
+	sweeper = {
+		sweep = { good = { "🍂", "🍁", "🍃" }, bad = { "🐈", "🐿" } },
+		catch = { title = "🧺 Catch the litter", how = "The wind blows litter around. Catch it in your bin, but not the birds!", basket = "🗑", good = { "🥤", "📰", "🍂", "🥫" }, bad = { "🐦", "🦋" } },
+	},
+	lawyer = {
+		clues = { pairs = { { "👣 Muddy footprints", "🥾 Muddy boots" }, { "🍪 Cookie crumbs", "🏺 Empty cookie jar" }, { "🐾 Paw prints", "🐕 A dog with a guilty look" }, { "🎨 Paint on the wall", "🖌 A wet brush" }, { "🧦 One sock missing", "🌀 The washing machine" }, { "🍯 Sticky door handle", "🐻 A honey-loving bear" }, { "🔑 Lost keys", "🛋 Under the sofa cushion" }, { "⚽ Broken window", "🧤 A goalkeeper glove" } } },
+		objection = { lines = {
+			{ "I was at home all day.", false }, { "It rained, but my shoes stayed totally dry on the walk.", true },
+			{ "I heard the dog bark at 9.", false }, { "I saw it clearly. Well, my eyes were closed.", true },
+			{ "The cake was on the table.", false }, { "I was in two places at once, both at 8 o'clock.", true },
+			{ "I bought milk at the shop.", false }, { "The shop is closed on Sundays, so I went shopping there on Sunday.", true },
+			{ "My cat sleeps a lot.", false }, { "I have never been to the park. The park is where I walk every day.", true },
+			{ "The lights were on.", false }, { "It was pitch dark, so I read the tiny sign easily.", true },
+		} },
+	},
+	professor = {
+		circuit = { title = "🎓 Blackboard diagram", how = "Connect the diagram on the blackboard: tap 1, 2, 3, 4, 5 in order.", board = Color3.fromRGB(34, 70, 52) },
+		sleepy = {},
+	},
+	teacher = {
+		catch = { title = "🍎 Apples for the teacher", how = "Catch the apples and gold stars. Dodge the paper planes!", basket = "🧺", good = { "🍎", "⭐", "📚" }, bad = { "✈️", "🎯" } },
+	},
+	cashier = {
+		catch = { title = "🛒 Catch the groceries", how = "Groceries fall off the shelf! Catch them in the basket, not the bugs.", basket = "🧺", good = { "🍞", "🧀", "🥛", "🍎", "🥕" }, bad = { "🐜", "🧦" } },
+	},
+	office = {
+		trash = { title = "📧 Sort the mail", how = "Real mail goes in the inbox, junk goes in the bin.", leftName = "📥 Inbox", rightName = "🗑 Junk", left = { "📄 Report", "📅 Meeting", "🧾 Bill", "✉️ Letter" }, right = { "🎰 YOU WON!!!", "💸 FREE MONEY", "🤑 CLICK NOW", "👑 Prince needs help" } },
+	},
+	doctor = {
+		rhythm = { title = "❤️ Check the heartbeat", how = "Tap when the beat is in the green zone to read the heart." },
+	},
+	scientist = {
+		catch = { title = "🧪 Catch the drops", how = "Catch the blue drops for the experiment. Avoid the red ones!", basket = "⚗️", good = { "💧", "🔵" }, bad = { "🔴", "🟥" } },
+	},
+	engineer = {
+		circuit = { title = "🔌 Wire the circuit", how = "Wire the parts in order: tap 1, 2, 3, 4, 5.", board = Color3.fromRGB(30, 50, 80) },
+	},
+	chef = {
+		catch = { title = "🥞 Pancake flip", how = "Catch the pancakes and fruit on the plate. Dodge the shoes!", basket = "🍽", good = { "🥞", "🍓", "🍇", "🍌" }, bad = { "👟", "🧦" } },
+	},
+	courier = {
+		trash = { title = "📦 Sort the parcels", how = "Blue labels go north, orange labels go south.", leftName = "⬆️ North", rightName = "⬇️ South", left = { "📦🔵", "✉️🔵", "🎁🔵" }, right = { "📦🟠", "✉️🟠", "🎁🟠" } },
+	},
+	-- Lose joke jobs: silly versions
+	lose_bubbles = {
+		catch = { title = "🦆 Catch the rubber ducks", how = "Rubber ducks rain from the sky (don't ask). Catch them! Dodge the sad homework.", basket = "🛁", good = { "🦆", "🎉", "🎈" }, bad = { "📚", "🥦" } },
+	},
+	lose_memes = {
+		objection = { title = "📢 NUH-UH!", how = "Someone says something TOO smart. Shout NUH-UH! Let the silly stuff go.", object = "📢 NUH-UH!", fine = "😎 Based", lines = {
+			{ "Skipping is a sport now.", false }, { "Reading a whole book is fun.", true },
+			{ "Cereal is a soup.", false }, { "Water is wet because of science.", true },
+			{ "My goldfish is my lawyer.", false }, { "Let's study for the test.", true },
+			{ "Pizza for breakfast. Again.", false }, { "Vegetables are good for you.", true },
+		} },
+	},
+	lose_sign = {
+		sweep = { title = "🌪 Tornado broom", how = "Spin your broom and suck up the silly stuff. Don't suck up the cat!", good = { "🦆", "🍕", "🧦", "🎈" }, bad = { "🐈" } },
+	},
+	-- animals: no words
+	animal_dog = { catch = { title = "🐶 🦴", how = "🦴 = 😋   👟 = 🙅", basket = "🐶", good = { "🦴", "🍖", "🎾" }, bad = { "👟", "🧽" } } },
+	animal_mouse = { catch = { title = "🐭 🧀", how = "🧀 = 😋   🐈 = 🙅", basket = "🐭", good = { "🧀", "🍪" }, bad = { "🐈" } } },
+	animal_octopus = { catch = { title = "🐙 🐟", how = "🐟 = 😋   🦈 = 🙅", basket = "🐙", good = { "🐟", "🦐" }, bad = { "🦈" } } },
+	animal_fly = { sweep = { title = "🦟 🌸", how = "🌸 👆 = 😋   🕷 = 🙅", good = { "🍩", "🍉", "🌸" }, bad = { "🕷" } } },
+	animal_bee = { sweep = { title = "🐝 🌸", how = "🌸 👆 = 😋   🕷 = 🙅", good = { "🌸", "🌻", "🌼" }, bad = { "🕷" } } },
+	animal_worm = { mop = { title = "🐛 🟫", how = "🟫 👆 = 😋", dirt = "🟫", clean = "🌱", tile = Color3.fromRGB(120, 86, 60) } },
+}
+
 -- batch 3: the bus ride scene
 Content.Ride3 = {
 	Coming = "🚌 The Brain Bus to %s is coming…",
