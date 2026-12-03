@@ -3,6 +3,7 @@
 -- admin menu), and on each one checks the on-screen UI for:
 --   OFFSCREEN  something visible sticks out of the screen
 --   CLIPPED    text that doesn't fit its box (and isn't auto-scaled)
+--   NOGLYPH    a symbol Roblox shows as an empty box
 --   SMALL      a button smaller than a finger (under 36 mockup px, before its border)
 --   OVERFLOW   a list taller than its box that can't scroll
 --   NOIMAGE    a picture that still hasn't loaded after a few seconds
@@ -14,6 +15,8 @@ local LogService = game:GetService("LogService")
 local UI = require(script.Parent.UI)
 
 local SelfTest = {}
+-- symbols that show as an empty box in Roblox (Unicode 13+ emoji and a few text symbols), checked in Studio Dec 3
+local NO_GLYPH = { "☰", "✕", "➜", "🪄", "🪜", "🪟", "🪣", "🪧", "😮‍💨", "🫠", "🫡", "🫶", "🪩", "🪿", "🫎" }
 local player = Players.LocalPlayer
 local running = false
 
@@ -60,6 +63,15 @@ local function check(screen: string, found, seen)
 					-- (the top-bar inset shifts GUI coordinates by up to ~60 px, so allow that much above)
 					if not insideScroller(o) and (p.X < -4 or p.Y < -70 or p.X + s.X > vp.X + 4 or p.Y + s.Y > vp.Y + 4) then
 						add("OFFSCREEN", o, string.format("%dx%d at %d,%d (screen %dx%d)", s.X, s.Y, p.X, p.Y, vp.X, vp.Y))
+					end
+					-- batch 2 (user: "some emojis show as a box"): symbols Roblox has no picture for (checked in Studio)
+					if (o:IsA("TextLabel") or o:IsA("TextButton")) and o.Text ~= "" then
+						for _, bad in ipairs(NO_GLYPH) do
+							if string.find(o.Text, bad, 1, true) then
+								add("NOGLYPH", o, string.format("%q", string.sub(o.Text, 1, 40)))
+								break
+							end
+						end
 					end
 					if (o:IsA("TextLabel") or o:IsA("TextButton")) and o.Text ~= "" and not o.TextScaled and not o.TextFits and o.TextTruncate == Enum.TextTruncate.None then
 						add("CLIPPED", o, string.format("%q", string.sub(o.Text, 1, 40)))

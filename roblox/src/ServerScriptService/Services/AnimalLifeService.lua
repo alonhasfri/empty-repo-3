@@ -182,7 +182,7 @@ local function startJob(player: Player)
 				return
 			end
 			q.part:Destroy()
-			BrainService.toast(player, icons.pick .. " ➜ " .. icons.drop)
+			BrainService.toast(player, icons.pick .. " → " .. icons.drop)
 			q.part = target(player, randomSpot(), icons.drop, function()
 				if quests[player] == q then
 					finish()
@@ -281,7 +281,7 @@ local function buildFriend(key: string, def)
 			nq.has = true
 			nq.part:Destroy()
 			nq.part = nil
-			BrainService.toast(player, want .. " ➜ " .. TL.Friends[key].icon)
+			BrainService.toast(player, want .. " → " .. TL.Friends[key].icon)
 			Net.send(player, "animalTarget", { x = body.Position.X, z = body.Position.Z, icon = TL.Friends[key].icon })
 		end)
 	end)

@@ -477,7 +477,7 @@ local function buildGrid(path: string?)
 		end
 	end
 	Hud.targets = { go = stripGo } -- batch 2 #3: GO stays a tutorial target when the rail is rebuilt
-	-- 1.8.1 UI review: one tidy column with at most Config.UI.HudMaxButtons; the rest go in "☰ More"
+	-- 1.8.1 UI review: one tidy column with at most Config.UI.HudMaxButtons; the rest go in "➕ More"
 	-- 1.9.1 (user: "the phone button should be on the right"): the 📱 Phone sits alone on the right edge
 	for _, c in ipairs(phoneSlot:GetChildren()) do
 		if c:IsA("GuiButton") then
@@ -1138,6 +1138,8 @@ end
 -- when the HUD is first built, so re-size the touch targets whenever the scale changes...
 UI.onScale(function(d)
 	local mt = UI.minTouch()
+	-- small phones: GO grows a little too (it stays inside its 58 px row)
+	stripGo.Size = UDim2.fromOffset(math.max(50, math.min(60, mt + 6)), math.max(40, math.min(48, mt - 4)))
 	-- batch 2 rebuild: the mockup spots (12 px from the top, 14 from the right; phone 104 px down)
 	corner.Position = UDim2.new(1, -17 * d, 0, UI.mockY(15))
 	phoneSlot.Position = UDim2.new(1, -17 * d, 0, UI.mockY(107))

@@ -155,7 +155,7 @@ function AnimalUI.open()
 		local bar = UI.new("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = Color3.fromRGB(60, 50, 40), LayoutOrder = 0, Parent = m.content })
 		UI.corner(bar, 14)
 		UI.new("Frame", { Size = UDim2.fromScale(math.clamp(c.share or 0, 0.03, 1), 1), BackgroundColor3 = Color3.fromRGB(120, 220, 110), Parent = bar }, { UI.new("UICorner", { CornerRadius = UDim.new(0, 14) }) })
-		UI.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, TextScaled = true, Text = tostring(c.now) .. "  ➜  " .. tostring(c.nextIcon), Parent = bar }, { UI.new("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }) })
+		UI.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, TextScaled = true, Text = tostring(c.now) .. "  →  " .. tostring(c.nextIcon), Parent = bar }, { UI.new("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }) })
 	end
 	bigIcon(m.content, TA.Job, 0, Color3.fromRGB(255, 220, 120), function()
 		m.close()

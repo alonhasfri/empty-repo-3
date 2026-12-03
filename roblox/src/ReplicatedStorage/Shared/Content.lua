@@ -288,7 +288,7 @@ Content.School = {
 	ChaseObjective = "👮 Run! (or go to school)",
 	Caught = "👮 CAUGHT! The officer walks you to class. Embarrassment +%d",
 	CaughtMoment = "Got walked to class by the truant officer",
-	Escaped = "😮‍💨 You escaped the truant officer. Legend.",
+	Escaped = "😮 You escaped the truant officer. Legend.",
 	NoAnimals = "🚫 No animals in school. You're officially too dumb for school now.",
 }
 -- 1.6: careers. Every job is a ladder: you start at the bottom and get promoted by working.
@@ -1079,7 +1079,7 @@ Content.Conversations = {
 ---------------------------------------------------------------------
 Content.Updates = {
 	{ v = "1.9.6", name = "Brain Looks", lines = { "🎨 The whole screen changes with your brain: gold and white for geniuses, glass when you are smart, chunky toy colours at the start, loud neon on the dumb side and faded grey near the end.", "🚪 Picking Lose or Gain is a real 3D scene with two glowing doors.", "🖼 Colourful, bigger icons everywhere.", "📷 The camera no longer gets stuck inside walls, and lamp posts in front of you turn see-through.", "🛠 Fixes: Quick Play works for Barely Human players, the VIP card no longer promises brain cells, small buttons are bigger." } },
-	{ v = "1.9.5", name = "Clean Screen", lines = { "👋 A new short tutorial in plain words: just tap GO, the Phone and Quick Play.", "🪟 Pop-ups look the same everywhere, are smaller, and wait their turn (one at a time, never on top of your phone).", "🎨 All new icons: big white icons on coloured tiles, the same everywhere.", "📱 Store, Items and Vs Mode moved into the phone. Vs Mode shows up once you can play it.", "🧹 No more floating emojis, money bags or the crowd of \"friends\" following you.", "🛠 Fixes: the dumb town keeps its look after night, Quick Play can not be cheated, buttons never sit under the jump button, the right goal for flies and worms." } },
+	{ v = "1.9.5", name = "Clean Screen", lines = { "👋 A new short tutorial in plain words: just tap GO, the Phone and Quick Play.", "🖼 Pop-ups look the same everywhere, are smaller, and wait their turn (one at a time, never on top of your phone).", "🎨 All new icons: big white icons on coloured tiles, the same everywhere.", "📱 Store, Items and Vs Mode moved into the phone. Vs Mode shows up once you can play it.", "🧹 No more floating emojis, money bags or the crowd of \"friends\" following you.", "🛠 Fixes: the dumb town keeps its look after night, Quick Play can not be cheated, buttons never sit under the jump button, the right goal for flies and worms." } },
 	{ v = "1.9.4", name = "Genius Moment", lines = { "🧠✨ Becoming a genius is a real cutscene now: five glowing genius roads, then you pick yours.", "📱 Fewer, clearer apps: Work and Shifts are one Work app, and the Bus takes you everywhere.", "🖼 App icons show right away (no more empty squares while they load).", "🛠 The staff menu fits phones.", "👆 Pop-ups no longer close when you tap beside them (so you can walk with one open). Close them with X.", "🔴 The red dot now also shows on the app that has news.", "🧹 Brain bits are gone from the streets.", "🧱 The whole town got real textures: wood, brick, metal, plaster and roof tiles on thousands of plain props (the cartoon and low-poly looks stay flat on purpose)." } },
 	{ v = "1.9.3", name = "Brain Bits Update", lines = { "🧠 Glowing brain bits on the streets: walk into them for brain cells and coins, grab them fast for a 🔥 streak!", "📋 Daily Quests: 3 small goals a day in your phone, with coins for each one.", "🛠 Invent machines like the Trace Teleporter, Jetpack and Bounce Pad. When one is invented, the whole server gets it!", "🎭 Vs Mode and the brain ending are real 3D cutscenes now.", "🏙 The town changes much more with your brain, smaller notes, a guide arrow on the ground and lots of new sounds and icons." } },
 	{ v = "1.9.2", name = "Fun Update", lines = { "🔊 Sounds and music everywhere!", "✨ Golden Brains pop up near you: grab them for a big brain change and coins (on both paths).", "🐶 Becoming a new animal is a big moment now, with a NEW FORM banner, an animal book and coins.", "🎨 Brand-new 3D icons, faster jobs and reading, a shorter tutorial and bigger rewards." } },
@@ -1089,7 +1089,7 @@ Content.Updates = {
 	{ v = "1.8.8", name = "Bigger Town + Unstuck", lines = { "🦶 Fixed: sometimes you got stuck and couldn't move. Stress now only slows you for a few seconds.", "🚧 Skill Gates no longer stress you out, and you can retry right away.", "🏙 The whole town is bigger: wider roads, bigger buildings, and parked cars no longer crash into each other." } },
 	{ v = "1.8.7", name = "Phone Fixes", lines = { "🛠 Fixed: Skill Gates marked right answers wrong.", "📱 The in-game phone fits sideways phones: wider, more apps per row, BrainTalks buttons always visible.", "🔔 Little notes now pop up at the top, not in the middle." } },
 	{ v = "1.8.6", name = "New Staff Panel", lines = { "🛠 Staff get a brand-new BrainAdmin panel: tabs, search, player cards with rank badges, and an \"Are you sure?\" step before kicks and bans." } },
-	{ v = "1.8.5", name = "Cleaner Screen + Quick Play", lines = { "⚡ New Quick Play button next to your Phone: 3 fast questions, points for right answers (on the Lose path the dumbest answer wins!).", "🪟 Pop-ups are smaller, and you can tap outside one to close it.", "🛒 SHOP and 🗺 MAP are small round buttons now; the floating job tag is gone." } },
+	{ v = "1.8.5", name = "Cleaner Screen + Quick Play", lines = { "⚡ New Quick Play button next to your Phone: 3 fast questions, points for right answers (on the Lose path the dumbest answer wins!).", "🖼 Pop-ups are smaller, and you can tap outside one to close it.", "🛒 SHOP and 🗺 MAP are small round buttons now; the floating job tag is gone." } },
 	{ v = "1.8.4", name = "Warm Genius Town", lines = { "🏙 Smart players (IQ 135+) now see a warm brick and sandstone town with terracotta roofs, not grey boxes.", "✨ At IQ 200+ the cyan future touches stay on top." } },
 { v = "1.8.3", name = "Tidier screen", lines = { "🔢 Huge brain counts are short now (1.2T, 9.9Qa …) instead of 25 squeezed digits.", "🔤 One clean font everywhere, even at genius level.", "📌 Goals sit in a slim line at the top instead of a big banner in the middle.", "➕ The More button has its icon back.", } },
 	{ v = "1.8.2", name = "Busy Streets", lines = {
@@ -1842,7 +1842,7 @@ Content.LifeEvents = {
 			name = "the school talent show", icon = "🎤",
 			intro = { Gain = "The talent show is tonight! The hall is packed. 🎭", Lose = "The talent show is tonight! Your act is \"standing very still\". 🗿" },
 			steps = {
-				{ text = "Pick your act:", options = { { "🎹 Play a song you practised", true }, { "🪄 A magic trick you learned", true }, { "🥄 Balance 9 spoons on your face", false } } },
+				{ text = "Pick your act:", options = { { "🎹 Play a song you practised", true }, { "✨ A magic trick you learned", true }, { "🥄 Balance 9 spoons on your face", false } } },
 				{ text = "Your act! Hit the notes on time.", game = "pattern", title = "🎤 Showtime!", how = "Watch the pattern of notes, then pick what comes next. Keep the rhythm!" },
 				{ text = "The crowd is clapping:", options = { { "🙇 Take a bow and thank them", true }, { "🎤 Drop the mic. It breaks.", false } } },
 			},
@@ -1872,7 +1872,7 @@ Content.LifeEvents = {
 			name = "a kitten stuck in a tree", icon = "🐱",
 			intro = { Gain = "Mew! A kitten is stuck high up in the park tree. 🌳", Lose = "Mew! A kitten is stuck in a tree. You also climb up. Now there are two. 🌳" },
 			steps = {
-				{ text = "How do you help?", options = { { "🚒 Call the fire brigade", true }, { "🪜 Borrow a ladder from a neighbour", true }, { "🐦 Meow at it until it learns to fly", false } } },
+				{ text = "How do you help?", options = { { "🚒 Call the fire brigade", true }, { "🧰 Borrow a ladder from a neighbour", true }, { "🐦 Meow at it until it learns to fly", false } } },
 				{ text = "Guide the ladder truck through town!", game = "dash", title = "🚒 To the park!", how = "Drive to the ladder, pick it up, then race to the park tree." },
 				{ text = "The kitten is safe! Now:", options = { { "🥛 Find its owner with the collar tag", true }, { "👑 Make it mayor of the park", false } } },
 			},
@@ -2031,7 +2031,7 @@ Content.PathStrip = {
 
 Content.HudMore = {
 	Button = "More",
-	Title = "☰ All activities",
+	Title = "➕ All activities",
 }
 
 -- 1.7.3: speedrun timer
@@ -2391,7 +2391,7 @@ Content.AnimalLife = {
 		bee = { drop = "🌸", done = "🐝🌸" },
 		mouse = { pick = "🧀", drop = "🕳", done = "🐭🧀" },
 		worm = { drop = "🌱", done = "🐛🌱" },
-		octopus = { pick = "💦", drop = "🪣", done = "🐙💦" },
+		octopus = { pick = "💦", drop = "🧺", done = "🐙💦" },
 	},
 	Friends = {
 		cat = { icon = "🐱", wants = "🐟" },
@@ -2407,13 +2407,13 @@ Content.Adopt = {
 	Prompt = "🏠 Adopt",
 	AskTitle = "%s Someone wants to adopt you!",
 	AskText = "%s wants to adopt you as their pet. Accept?",
-	AskFine = "You can stop being a pet any time (🐾 menu ➜ 🏠 Leave).",
+	AskFine = "You can stop being a pet any time (🐾 menu → 🏠 Leave).",
 	Yes = "✅ Yes!",
 	No = "❌ No thanks",
 	Block = "🚫 No, and don't ask again",
 	Asked = "🏠 You asked %s. Waiting for their answer…",
 	Declined = "🐾 %s said no thanks.",
-	NowOwner = "🏠 %s is your pet now! Look after them. (📱 Home app ➜ 📣 Call)",
+	NowOwner = "🏠 %s is your pet now! Look after them. (📱 Home app → 📣 Call)",
 	NowPet = "🐾 You're %s's pet now! Treats when you stay close.",
 	Tag = "🐾 %s's pet",
 	Ended = "🐾 The adoption has ended. Still friends!",
@@ -2495,13 +2495,13 @@ Content.LoseJobs = {
 	Intro = "Real jobs are for smart people. These are for you. 🤡",
 	Start = "Start · +%d 💰",
 	LoseOnly = "🤡 Joke jobs are for the Lose path.",
-	Animal = "🐾 Animals have their own jobs (🐾 menu ➜ 🐾💼).",
+	Animal = "🐾 Animals have their own jobs (🐾 menu → 🐾💼).",
 	Paid = "%s Shift done! +%d coins (and a little less brain 🧠📉)",
 	Fired = { "🤡 Your boss is confused. That's fine. Try again!", "🤡 You were so bad at a joke job that it's almost impressive." },
 	Jobs = {
 		bubbles = { icon = "🔵", name = "Bubble-wrap popper", blurb = "Pop every single bubble. Professionally." },
 		memes = { icon = "🖼", name = "Meme reviewer", blurb = "Rate memes. Fast. Every rating is correct." },
-		sign = { icon = "🪧", name = "Upside-down sign holder", blurb = "Keep the sign upside down. It keeps flipping back!" },
+		sign = { icon = "📋", name = "Upside-down sign holder", blurb = "Keep the sign upside down. It keeps flipping back!" },
 	},
 	Pop = "💥",
 	Memes = { "🐸 A frog. It says 'hm.'", "🥔 Potato with sunglasses", "🐈 Cat looks at camera, unimpressed", "🦆 Duck in a tiny hat", "🍞 Bread that looks like a dog", "🤸 Man vs wall (again)", "🐟 A fish, but it's Monday" },
@@ -2511,12 +2511,12 @@ Content.LoseJobs = {
 }
 Content.Minigames.Games.bubblewrap = { title = "🔵 Bubble-wrap popper", how = "Pop every bubble! A new sheet arrives when you finish one." }
 Content.Minigames.Games.memes = { title = "🖼 Meme reviewer", how = "Rate each meme. Any rating is fine, but you have to at least LOOK at it." }
-Content.Minigames.Games.signhold = { title = "🪧 Upside-down sign holder", how = "The sign keeps turning the right way up. Tap it to flip it back upside down!" }
+Content.Minigames.Games.signhold = { title = "📋 Upside-down sign holder", how = "The sign keeps turning the right way up. Tap it to flip it back upside down!" }
 
 -- 1.9.1 big ideas #15: weather and seasons
 Content.Weather = {
 	Start = {
-		rain = "🌧 It's raining! (A ☂️ umbrella is in 📱 Home ➜ Furniture.)",
+		rain = "🌧 It's raining! (A ☂️ umbrella is in 📱 Home → Furniture.)",
 		snow = "❄️ It's snowing! Build a snowman in the park, or throw a snowball at a friend.",
 		fog = "🌫 A thick fog rolls into town…",
 		clear = "☀️ The sky is clear again.",
@@ -2553,8 +2553,8 @@ Content.PetsFriends.WithYou = "✅ With you"
 Content.PetsFriends.AlreadyOwn = "You already have that pet."
 Content.PetsFriends.Poor = "💰 That pet costs %d coins. Earn a few more first!"
 Content.PetsFriends.Bought = "%s is your new buddy! (-%d coins)"
-Content.PetsFriends.Won = "🎁 You won a pet: %s! It follows you now. (📱 Home ➜ Pets)"
-Content.PetsFriends.NeedPass = "Get this pet first (📱 Home ➜ Pets), or with the Life Pack."
+Content.PetsFriends.Won = "🎁 You won a pet: %s! It follows you now. (📱 Home → Pets)"
+Content.PetsFriends.NeedPass = "Get this pet first (📱 Home → Pets), or with the Life Pack."
 Content.PetsFriends.Moods = { genius = " 🎓", smart = " 📚", silly = " 😜", verysilly = " 🥴" }
 
 -- 1.9.1 big ideas #18: photo mode with stickers (📸 Camera app)
@@ -2582,7 +2582,7 @@ Content.LabExperiments = {
 	Block = "🚫 No, and don't ask again",
 	Asked = "🔬 You invited %s to an experiment. Waiting…",
 	Declined = "🐾 %s doesn't want to be studied right now.",
-	NeedScientist = "🔬 Only Scientists can run experiments. (Job Center ➜ Scientist)",
+	NeedScientist = "🔬 Only Scientists can run experiments. (Job Center → Scientist)",
 	NotAnimal = "Only animal players can join an animal experiment.",
 	Busy = "One of you is already in a scene.",
 	NoThanks = "They said no thanks.",

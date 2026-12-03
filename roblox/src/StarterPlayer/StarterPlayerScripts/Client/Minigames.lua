@@ -722,7 +722,7 @@ function GAMES.memes(area, ctx)
 	nextMeme()
 end
 
--- 🪧 keep the sign UPSIDE DOWN: it keeps turning the right way up; tap it to flip it back
+-- 📋 keep the sign UPSIDE DOWN: it keeps turning the right way up; tap it to flip it back
 function GAMES.signhold(area, ctx)
 	local sign = tapButton(area, TJ.SignText, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.7, 0.45), BackgroundColor3 = Color3.fromRGB(250, 240, 200), TextColor3 = Color3.fromRGB(40, 40, 40), Rotation = 180 }, function() end)
 	local hint = label(area, TJ.SignHint, { Position = UDim2.fromScale(0, 0.8), Size = UDim2.new(1, 0, 0.14, 0), Font = UI.T.body })

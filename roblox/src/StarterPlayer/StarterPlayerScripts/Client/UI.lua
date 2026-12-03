@@ -257,7 +257,9 @@ function UI.mockY(y: number): number
 	return math.max(4 - inset.Y, y * UI.D - inset.Y)
 end
 function UI.minTouch(): number
-	return Config.UI.MinTouch -- (mockup pixels: the device scale is applied once, by UIScale)
+	-- mockup pixels (the device scale is applied once, by UIScale); on small phones a bit bigger so a button is
+	-- never under Config.UI.MinTouchReal real pixels (at the mockup size nothing changes)
+	return math.max(Config.UI.MinTouch, math.ceil((Config.UI.MinTouchReal or 40) / math.max(0.1, UI.D)))
 end
 
 -- Adds a UIScale that follows the device scale (times an optional extra factor)
