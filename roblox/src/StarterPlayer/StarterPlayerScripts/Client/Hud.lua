@@ -425,6 +425,9 @@ local function iconButton(parent, item, order: number, onClick)
 		name.TextScaled = false
 		name.TextSize = 12
 		UI.onLook(function(L, key)
+			if not name.Parent then
+				return -- (bug sweep: this phone button was rebuilt; the old label is gone)
+			end
 			name.Font = L.font
 			UI.dropShadow(name, (key == "toy" or key == "cashgrab") and (L.tile2 or L.stroke):Lerp(Color3.new(0, 0, 0), 0.45) or nil, 2)
 		end)

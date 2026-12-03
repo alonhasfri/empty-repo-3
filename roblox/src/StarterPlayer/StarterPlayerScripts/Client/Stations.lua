@@ -687,7 +687,7 @@ function Stations.shop()
 		if pass.cellsLost > 0 then
 			sub ..= "  •  🧠📉 costs " .. Brain.formatNumber(pass.cellsLost) .. " brain cells"
 		end
-		UI.rowCard(m.content, { icon = "🎟", iconKey = "shop", title = pass.name, sub = sub, order = 10 + i, dim = pass.owned,
+		UI.rowCard(m.content, { icon = "🎟", iconKey = "shop", title = pass.name, sub = sub, lines = 2, order = 10 + i, dim = pass.owned,
 			button = pass.owned and "✅ Owned" or ("R$ " .. pass.price), color = pass.owned and C.panel2 or C.good, onClick = function()
 			if pass.owned or not r.enabled then
 				return
@@ -1010,6 +1010,7 @@ function Stations.jobs()
 		-- 1.9.6 (user: "match every menu to the UI we decided"): one row card per job, exactly like the mockup
 		local label = j.current and JR.Yours or (j.available and JR.Take or string.format(JR.Needs, math.max(0, j.minIQ)))
 		UI.rowCard(m.content, {
+			lines = 2, -- (bug sweep: pay and next step stay readable)
 			icon = "💼", iconKey = "jobs", order = 10 + i, dim = not j.available and not j.current,
 			title = j.first or j.name,
 			sub = string.format(JR.Sub, tostring(j.placeName), tonumber(j.coins) or 0) .. ((j.top and j.top ~= (j.first or j.name)) and string.format(JR.Top, j.top) or ""),

@@ -44,7 +44,13 @@ local TextService = game:GetService("TextService")
 local function fitLine()
 	local ok, size = pcall(TextService.GetTextSize, TextService, line.Text, 14, line.Font, Vector2.new(2000, 30))
 	local w = ok and size.X or 220
-	line.Size = UDim2.fromOffset(math.clamp(w + 32, 120, 320), 24)
+	-- (bug sweep) never wider than the room between the player card (ends ~258 px) and the screen centre, so
+	-- small phones get no overlap; rounded up to 16 px steps so the width does not wobble as the metres count down
+	local cam = workspace.CurrentCamera
+	local screenW = (cam and cam.ViewportSize.X or 844) / math.max(0.1, UI.D)
+	local room = math.max(120, 2 * (screenW / 2 - 262))
+	local want = math.ceil((w + 32) / 16) * 16
+	line.Size = UDim2.fromOffset(math.clamp(want, 120, math.min(320, room)), 24)
 end
 line:GetPropertyChangedSignal("Text"):Connect(fitLine)
 line:GetPropertyChangedSignal("Font"):Connect(fitLine)

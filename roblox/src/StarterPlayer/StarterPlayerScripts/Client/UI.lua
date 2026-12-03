@@ -205,6 +205,17 @@ function UI.onScale(fn)
 	table.insert(scaleListeners, fn)
 	fn(UI.D)
 end
+-- bug sweep: positions measured from Roblox's top bar (UI.mockY) are re-done when the top bar size arrives late
+-- or changes, not only when the device scale changes (on PC the scale never changes)
+local function refireScale()
+	for _, fn in ipairs(scaleListeners) do
+		task.spawn(fn, UI.D)
+	end
+end
+pcall(function()
+	game:GetService("GuiService"):GetPropertyChangedSignal("TopbarInset"):Connect(refireScale)
+end)
+task.delay(1.5, refireScale)
 local function computeScale()
 	local cam = workspace.CurrentCamera
 	local v = cam and cam.ViewportSize or Vector2.new(1000, 462)
@@ -969,8 +980,18 @@ function UI.backing(target: GuiObject, L)
 			local sc = target:FindFirstChildOfClass("UIScale")
 			local k = sc and sc.Scale or 1
 			local sp, yy = x.ly.spread * k, x.ly.y * k
-			x.f.Position = UDim2.fromOffset(p.X - sp, p.Y - sp + yy)
-			x.f.Size = UDim2.fromOffset(s.X + sp * 2, s.Y + sp * 2)
+			-- (bug sweep: offsets inside a scaled parent get that scale again: divide it back out)
+			local pk, a = 1, parent
+			while a and not a:IsA("LayerCollector") do
+				local ps = a:FindFirstChildOfClass("UIScale")
+				if ps then
+					pk *= ps.Scale
+				end
+				a = a.Parent
+			end
+			pk = math.max(0.05, pk)
+			x.f.Position = UDim2.fromOffset((p.X - sp) / pk, (p.Y - sp + yy) / pk)
+			x.f.Size = UDim2.fromOffset((s.X + sp * 2) / pk, (s.Y + sp * 2) / pk)
 			local cc = x.f:FindFirstChildOfClass("UICorner")
 			if cc then
 				cc.CornerRadius = UDim.new(0, ((L.radius or 12) + x.ly.spread) * k)
@@ -1139,13 +1160,19 @@ local function addLip(d: GuiObject, color: Color3, h: number?)
 		local cr = d:FindFirstChildOfClass("UICorner")
 		local rad = (cr and cr.CornerRadius.Offset or 8) + sw
 		local inset = math.floor(rad * 0.3)
-		lip.Position = UDim2.new(0, inset - sw, 1, sw - 1)
-		lip.Size = UDim2.new(1, 2 * (sw - inset), 0, h + 1)
+		-- (bug sweep: a UIPadding moves children too, so measure from the real edges, not the padded box)
+		local pad = d:FindFirstChildOfClass("UIPadding")
+		local pl, pr, pb = 0, 0, 0
+		if pad then
+			pl, pr, pb = pad.PaddingLeft.Offset, pad.PaddingRight.Offset, pad.PaddingBottom.Offset
+		end
+		lip.Position = UDim2.new(0, inset - sw - pl, 1, sw - 1 + pb)
+		lip.Size = UDim2.new(1, 2 * (sw - inset) + pl + pr, 0, h + 1)
 		c.CornerRadius = UDim.new(0, math.max(4, rad))
 	end
 	place()
 	local function watch(k)
-		if k:IsA("UIStroke") or k:IsA("UICorner") then
+		if k:IsA("UIStroke") or k:IsA("UICorner") or k:IsA("UIPadding") then
 			k.Changed:Connect(place)
 		end
 	end
@@ -1166,17 +1193,22 @@ function UI.dropShadow(t: GuiObject, color: Color3?, dy: number?)
 	if not (t:IsA("TextLabel") or t:IsA("TextButton")) then
 		return
 	end
+	local existing = t:FindFirstChild("DropText")
 	if color == nil then
-		-- (looks without the toy shadow: back to plain text)
-		local top = t:FindFirstChild("DropText")
-		if top then
+		-- (looks without the toy shadow: back to plain text. The copy is only hidden, so switching looks back and
+		-- forth never piles up connections - bug sweep)
+		if existing and existing.Visible then
 			t:SetAttribute("ShadowColor", nil)
-			t.TextColor3 = top.TextColor3
-			top:Destroy()
+			t.TextColor3 = existing.TextColor3
+			existing.Visible = false
 		end
 		return
 	end
-	if t:FindFirstChild("DropText") then
+	if existing then
+		if not existing.Visible then
+			existing.TextColor3 = t.TextColor3
+			existing.Visible = true
+		end
 		t:SetAttribute("ShadowColor", color)
 		t.TextColor3 = color
 		return
@@ -1639,7 +1671,7 @@ function UI.modal(title: string, opts)
 			-- centred at 57%: at most 80% of the screen tall, so a long list never reaches up into the goal line
 			local vpY = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.Y or 400
 			local tallest = math.min(maxSize.Y, 0.8 * vpY / math.max(0.1, D))
-			limit.MaxSize = Vector2.new(maxW, math.clamp(need, 150, tallest))
+			limit.MaxSize = Vector2.new(maxW, math.clamp(need, math.min(150, tallest), tallest))
 		end
 		scale:GetPropertyChangedSignal("Scale"):Connect(fit)
 		if layout then
@@ -1742,8 +1774,17 @@ function UI.rowCard(parent, o)
 	UI.label(col, o.title or "", { Font = Enum.Font.GothamBold, TextSize = UI.textSize(16), LayoutOrder = 1 })
 	if o.sub and o.sub ~= "" then
 		local sub = UI.label(col, o.sub, { TextColor3 = KIT.muted, TextSize = UI.textSize(12), LayoutOrder = 2, TextTruncate = Enum.TextTruncate.AtEnd })
-		sub.TextWrapped = false -- (the mockup: one short line)
-		UI.new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, UI.textSize(12) + 4), Parent = sub }) -- the mockups: a short line (2 at most)
+		-- (the mockup: one short line; o.lines = 2 keeps prices and effects readable, Honest money rule)
+		local lines = o.lines or 1
+		sub.TextWrapped = lines > 1
+		UI.new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, UI.textSize(12) * lines + 4), Parent = sub })
+		if lines > 1 then
+			col.AnchorPoint, col.Position = Vector2.new(0, 0), UDim2.fromOffset(46, 0) -- (top-aligned: it grows down)
+			local cp = card:FindFirstChildOfClass("UIPadding")
+			if cp then
+				cp.PaddingBottom = UDim.new(0, 10) -- (room under the second line)
+			end
+		end -- the mockups: a short line (2 at most)
 	end
 	local btn
 	if o.button then
@@ -1776,7 +1817,11 @@ function UI.rowCard(parent, o)
 			wide = nowWide
 			if wide then
 				col.Size = UDim2.new(1, -(46 + btnW + 10), 0, 34)
-				col.AnchorPoint, col.Position = Vector2.new(0, 0.5), UDim2.new(0, 46, 0.5, 0)
+				if (o.lines or 1) > 1 then
+					col.AnchorPoint, col.Position = Vector2.new(0, 0), UDim2.fromOffset(46, 0)
+				else
+					col.AnchorPoint, col.Position = Vector2.new(0, 0.5), UDim2.new(0, 46, 0.5, 0)
+				end
 				iconBox.AnchorPoint, iconBox.Position = Vector2.new(0, 0.5), UDim2.new(0, 0, 0.5, 0)
 				btn.Parent = card
 				btn.AnchorPoint, btn.Position = Vector2.new(1, 0.5), UDim2.new(1, 0, 0.5, 0)
