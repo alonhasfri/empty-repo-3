@@ -43,6 +43,7 @@ local GeniusIntro = require(Client.GeniusIntro) -- 1.9.4: the Genius cutscene
 local Watchdog = require(Client.Watchdog) -- 1.8.8: frees you if something left you stuck
 local Cine = require(Client.Cine) -- batch 3: shared cinematic kit
 local Ride = require(Client.Ride) -- batch 3: the bus really comes
+local Cutscenes3 = require(Client.Cutscenes3) -- batch 3: PROMOTED!, animal transform, intro
 local _Konami = require(Client.Konami) -- batch 3: the secret code opens the castle path (runs on its own)
 local DoorChoice = require(Client.DoorChoice) -- batch 2 #9: the 3D Lose / Gain door scene
 Hud.doorScene = DoorChoice
@@ -189,7 +190,7 @@ local function applyState(st)
 	if not introChecked and st.settings then
 		introChecked = true
 		if st.path == nil and not st.dead and not st.settings.introSeen then
-			Cutscene.intro(function()
+			Cutscenes3.intro(function() -- batch 3: the new cinematic intro
 				Hud.onSaveSettings({ introSeen = true })
 			end)
 		end
@@ -412,10 +413,14 @@ Remote.on("prize", function(d)
 end)
 Remote.on("testDay", Effects.testDay)
 -- 1.6 careers
-Remote.on("promoted", Effects.promoted)
+Remote.on("promoted", Cutscenes3.promoted) -- batch 3: a 3D cutscene (was a flat card)
 Remote.on("reportCard", Stations.reportCard)
 -- 1.6 animal forms
-Remote.on("transform", Effects.transform)
+Remote.on("transform", function(d) -- batch 3: a 3D cutscene first, then the usual toasts
+	Cutscenes3.transform(d, function()
+		Effects.transform(d)
+	end)
+end)
 Hud.onPower = function()
 	local r = Remote.call("animal_power")
 	if r and r.msg then

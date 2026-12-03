@@ -311,7 +311,7 @@ Content.Careers = {
 	Taken = "💼 You're now a %s! Go to %s and clock in (📱 Work) to get paid. 🚌",
 	EarnedWait = "📈 You've earned a promotion! Reach IQ %d to get it.",
 	Promoted = "📈 PROMOTED!",
-	PromotedSub = "New uniform unlocked. Pay +%d%%.",
+	PromotedSub = "Pay +%d%% every shift. Keep it up!", -- batch 3: uniforms were removed, so no "new uniform" line
 	Boss = "💬 Your boss: \"Congrats on becoming %s! 🎉\"",
 	BackToWork = "Back to work",
 	TaskDone = "✅ Task done! +%d coins",
@@ -2009,6 +2009,15 @@ Content.Minigames.Games.mate = { title = "♟️ Mate in one", how = "White to m
 -- 1.9 Cutscenes
 Content.Cutscenes = {
 	Skip = "Skip ⏭",
+	-- batch 3 cinematic cutscenes
+	PromotedTitle = "PROMOTED!",
+	AnimalTop = "🧠 BRAIN CELLS CHANGING…",
+	AnimalTitle = "YOU ARE NOW A %s!",
+	IntroTitle = "LOSE A BRAIN CELL",
+	IntroSub = "…or GAIN a brain cell?",
+	IntroGain = "✨ The smart side: books, jobs, inventions, a skyline…",
+	IntroLose = "🤪 The silly side: clickbait, slime, brainrot, a bouncy castle…",
+	IntroYou = "Your brain. Your choice. 🧠",
 	Intro = {
 		"Welcome to Brainville… 🧠",
 		"A town that changes with your brain.",

@@ -164,6 +164,24 @@ function Scene:follow(part: BasePart, offset: Vector3, lookOffset: Vector3?)
 	end)
 end
 
+-- circle the camera around a point (angles in degrees, over `sec` seconds)
+function Scene:orbit(center: Vector3, radius: number, height: number, fromDeg: number, toDeg: number, sec: number)
+	self.cam.CameraType = Enum.CameraType.Scriptable
+	local t0 = os.clock()
+	RunService:UnbindFromRenderStep("BrainCineFollow")
+	if self.calm then
+		local a = math.rad(toDeg)
+		self.cam.CFrame = CFrame.lookAt(center + Vector3.new(math.cos(a) * radius, height, math.sin(a) * radius), center)
+		return
+	end
+	RunService:BindToRenderStep("BrainCineFollow", Enum.RenderPriority.Camera.Value + 1, function()
+		local k = math.clamp((os.clock() - t0) / sec, 0, 1)
+		local e = TweenService:GetValue(k, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		local a = math.rad(fromDeg + (toDeg - fromDeg) * e)
+		self.cam.CFrame = CFrame.lookAt(center + Vector3.new(math.cos(a) * radius, height, math.sin(a) * radius), center)
+	end)
+end
+
 -- stay put and turn to watch a moving part (a drive-by shot)
 function Scene:track(part: BasePart, lookOffset: Vector3?)
 	self.cam.CameraType = Enum.CameraType.Scriptable
@@ -361,10 +379,22 @@ function Cine.confetti(at: Vector3)
 end
 
 -- hide or show the local character (local only; others still see you)
+local hideConn = nil
 function Cine.hideChar(hidden: boolean)
 	local char = player.Character
+	if hideConn then
+		hideConn:Disconnect()
+		hideConn = nil
+	end
 	if not char then
 		return
+	end
+	if hidden then -- parts added while hidden (an animal body built a moment later) stay hidden too
+		hideConn = char.DescendantAdded:Connect(function(d)
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				d.LocalTransparencyModifier = 1
+			end
+		end)
 	end
 	for _, d in ipairs(char:GetDescendants()) do
 		if d:IsA("BasePart") or d:IsA("Decal") then
