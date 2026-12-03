@@ -69,23 +69,36 @@ end
 ---------------------------------------------------------------------
 -- TOP-LEFT: brain counter
 ---------------------------------------------------------------------
-local top = UI.new("Frame", { Name = "Counter", Position = UDim2.new(0, 10, 0, 6), Size = UDim2.fromOffset(240, 62), Parent = UI.gui })
+-- batch 2 rebuild (user: "it simply does not look the same"): every number below is MEASURED from the toy mockup
+-- (844x390). The mockup border sits INSIDE its boxes, a Roblox UIStroke sits OUTSIDE, so each frame here is the
+-- mockup box minus its border (card 236 wide with a 3 px border = a 230 px frame).
+local top = UI.new("Frame", { Name = "Counter", Position = UDim2.new(0, 17, 0, 15), Size = UDim2.fromOffset(230, 132), Parent = UI.gui })
 local topScale = UI.new("UIScale", { Parent = top })
 -- 1.9.6 (user: "it doesn't look like the UI we decided"): laid out like the mockups: a rounded icon tile, the number
 -- with "brain cells" under it, IQ and coins stacked on the right, and the next step + GO INSIDE the same card
-local brainTile = UI.new("Frame", { Name = "BrainTile", Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.new(1, 1, 1), Parent = top }, {
-	UI.new("UICorner", { CornerRadius = UDim.new(0, 12) }),
+local brainTile = UI.new("Frame", { Name = "BrainTile", Position = UDim2.fromOffset(14, 12), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.new(1, 1, 1), Parent = top }, {
+	UI.new("UICorner", { CornerRadius = UDim.new(0, 14) }),
 	UI.new("UIGradient", { Name = "TileGradient", Rotation = 90 }),
 })
-local brainIcon = text(brainTile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72), Text = "🧠" })
-local cellsLabel = text(top, { Position = UDim2.fromOffset(58, 8), Size = UDim2.new(1, -136, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, Text = "86,000,000,000" })
+local brainIcon = text(brainTile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72), Text = "" })
+-- batch 2 rebuild: the mockup white line-art brain (tools/png_white/brainline.png), 22 px in the 40 px tile
+local brainArt = UI.new("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(22, 22), BackgroundTransparency = 1, Image = "rbxassetid://" .. tostring(Config.UI.BrainLineIcon), ScaleType = Enum.ScaleType.Fit, Parent = brainTile })
+UI.emojiUntilLoaded(brainArt, "🧠")
+local cellsLabel = text(top, { Position = UDim2.fromOffset(66, 19), Size = UDim2.new(1, -132, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, Text = "86,000,000,000" })
 outlined(cellsLabel, 2.5)
-local cellsSub = text(top, { Position = UDim2.fromOffset(58, 35), Size = UDim2.new(1, -136, 0, 14), TextXAlignment = Enum.TextXAlignment.Left, Text = Content.HudCard and Content.HudCard.BrainCells or "brain cells" })
-local chipRow = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(84, 54), Parent = top }, {
-	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Vertical, Padding = UDim.new(0, 2), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }),
+local cellsSub = text(top, { Position = UDim2.fromOffset(58, 35), Size = UDim2.new(1, -136, 0, 14), TextXAlignment = Enum.TextXAlignment.Left, Text = Content.HudCard and Content.HudCard.BrainCells or "brain cells", Visible = false }) -- (the mockup: just the number)
+local chipRow = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 13), Size = UDim2.fromOffset(84, 40), Parent = top }, {
+	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Vertical, Padding = UDim.new(0, 9), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }),
 })
-local iqChip = UI.chip(chipRow, "IQ 100", Color3.fromRGB(255, 170, 40), { TextSize = UI.textSize(12), Size = UDim2.fromOffset(10, UI.textSize(12) + 6) })
-local coinChip = UI.chip(chipRow, "", Color3.fromRGB(230, 180, 30), { TextSize = UI.textSize(12), Size = UDim2.fromOffset(10, UI.textSize(12) + 6), Visible = false })
+local iqChip = UI.chip(chipRow, "IQ 100", Color3.fromRGB(255, 170, 40), { TextSize = 12, Size = UDim2.fromOffset(10, 14), LayoutOrder = 1 })
+local coinChip = UI.chip(chipRow, "", Color3.fromRGB(230, 180, 30), { TextSize = 12, Size = UDim2.fromOffset(10, 14), Visible = false, LayoutOrder = 2 })
+for _, c in ipairs({ iqChip, coinChip }) do
+	local p = c:FindFirstChildOfClass("UIPadding")
+	if p then
+		p.PaddingLeft, p.PaddingRight = UDim.new(0, 5), UDim.new(0, 5) -- (mockup: 7 px inside a 2 px border)
+	end
+	UI.corner(c, 7)
+end
 -- 1.9.6 brain looks: the card is painted in your brain's look (fancy / glass / toy / cash grab / washed)
 UI.skin(top)
 UI.onLook(function(L, key)
@@ -95,14 +108,30 @@ UI.onLook(function(L, key)
 	if st then
 		st.Transparency = 1 -- the mockups: a clean number, no heavy outline
 	end
+	-- batch 2 rebuild: the toy number has a hard 2 px shadow (text-shadow: 0 2px 0 #12245e)
+	local chunkyText = key == "toy" or key == "cashgrab"
+	UI.dropShadow(cellsLabel, chunkyText and L.stroke or nil, 2)
 	cellsSub.TextColor3 = L.muted
 	cellsSub.Font = L.body
 	local tg = brainTile:FindFirstChild("TileGradient")
 	tg.Color = ColorSequence.new(L.badge1 or L.prim1, L.badge2 or L.prim2)
 	local ts = brainTile:FindFirstChildOfClass("UIStroke") or UI.new("UIStroke", { Parent = brainTile })
-	ts.Color, ts.Thickness, ts.Transparency = L.stroke, (key == "toy" or key == "cashgrab") and 2 or 0, 0
+	ts.Color, ts.Thickness, ts.Transparency = L.stroke, (key == "toy" or key == "cashgrab") and 3 or 0, 0
+	-- (the mockup tile: a 3 px border and a 3 px raised edge)
+	if (key == "toy" or key == "cashgrab") and not brainTile:FindFirstChild("Lip") then
+		UI.addLip(brainTile, L.stroke, 3)
+	end
+	if brainTile:FindFirstChild("Lip") then
+		brainTile.Lip.BackgroundColor3 = L.stroke
+		brainTile.Lip.Visible = key == "toy" or key == "cashgrab"
+	end
 	iqChip.Font = L.font
 	coinChip.Font = L.font
+	for _, c in ipairs({ iqChip, coinChip }) do
+		local cs = c:FindFirstChildOfClass("UIStroke") or UI.new("UIStroke", { Parent = c })
+		cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		cs.Color, cs.Thickness, cs.Transparency = L.stroke, (key == "toy" or key == "cashgrab") and 2 or 1, (key == "toy" or key == "cashgrab") and 0 or 0.6
+	end
 	if L.titleFace then
 		pcall(function()
 			cellsLabel.FontFace = Font.new(L.titleFace, Enum.FontWeight.Bold)
@@ -158,8 +187,12 @@ end
 -- 1.9 Gain path redesign: the progress path strip (Job → Shift → Promotion → Next job), under the chips
 local PS = Content.PathStrip
 local stackH = 96 -- how tall the counter + chips (+ strip) column is; the activity buttons sit under it
-local strip = UI.new("Frame", { Name = "PathStrip", Position = UDim2.fromOffset(8, 64), Size = UDim2.new(1, -16, 0, math.max(60, MT + 8)), Visible = false, Parent = top })
-UI.corner(strip, 12) -- 1.9.6: an inner row of the card (the mockups), not a second box
+local strip = UI.new("Frame", { Name = "PathStrip", Position = UDim2.fromOffset(11, 62), Size = UDim2.new(1, -22, 0, 58), Visible = false, Parent = top })
+UI.corner(strip, 13)
+-- batch 2 rebuild: the card grows with its inner row whenever that row appears (after the calm start too)
+strip:GetPropertyChangedSignal("Visible"):Connect(function()
+	top.Size = UDim2.fromOffset(230, strip.Visible and 132 or 64)
+end) -- 1.9.6: an inner row of the card (the mockups), not a second box
 -- batch 2 #5: everything on the strip stops 82 px from the right, so it never runs under GO (64 px + margins)
 local stepsRow = UI.new("Frame", { BackgroundTransparency = 1, ClipsDescendants = true, Visible = false, Position = UDim2.fromOffset(8, 3), Size = UDim2.new(1, -82, 0, 16), Parent = strip }, { -- 1.9.6: hidden (the mockups show only the next step)
 	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -168,13 +201,13 @@ local stepLabels = {} -- batch 2 sweep: step names at 10 px with 2 px gaps so al
 for i, name in ipairs(PS.Steps) do
 	stepLabels[i] = UI.new("TextLabel", { BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 16), Font = Enum.Font.GothamBold, TextSize = 10, Text = (i > 1 and "› " or "") .. name, LayoutOrder = i, Parent = stepsRow })
 end
-local stripText = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 12), Size = UDim2.new(1, -(math.max(62, MT) + 18), 0, 15), Font = Enum.Font.GothamMedium, TextScaled = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1), Text = "", Parent = strip }, { UI.new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8 }) }) -- 1.9.1: longer "next step" lines shrink to fit
-local stripBar = UI.new("Frame", { Position = UDim2.fromOffset(10, 34), Size = UDim2.new(1, -(math.max(62, MT) + 18), 0, 7), BackgroundColor3 = Color3.fromRGB(60, 66, 90), Parent = strip })
-UI.corner(stripBar, 3)
+local stripText = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 13), Size = UDim2.new(1, -80, 0, 17), Font = Enum.Font.GothamMedium, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1), Text = "", Parent = strip }, { UI.new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8 }) }) -- 1.9.1: longer "next step" lines shrink to fit
+local stripBar = UI.new("Frame", { Position = UDim2.fromOffset(10, 35), Size = UDim2.new(1, -80, 0, 8), BackgroundColor3 = Color3.fromRGB(60, 66, 90), Parent = strip })
+UI.corner(stripBar, 4)
 local stripFill = UI.new("Frame", { Size = UDim2.fromScale(0, 1), Parent = stripBar })
-UI.corner(stripFill, 3)
+UI.corner(stripFill, 4)
 -- batch 2 sweep: GO is finger-sized (it was 40x28 on phones)
-local stripGo = UI.new("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(math.max(62, MT), math.max(52, MT)), Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = Color3.new(1, 1, 1), Text = PS.Go, Parent = strip })
+local stripGo = UI.new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -9, 0, 9), Size = UDim2.fromOffset(50, 40), Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = Color3.new(1, 1, 1), Text = PS.Go, Parent = strip })
 UI.corner(stripGo, 10)
 -- 1.9.6 brain looks: the strip is a look panel, GO is the look's main button
 UI.skin(stripGo, "primary")
@@ -185,10 +218,22 @@ UI.onLook(function(L)
 	stripText.Font = L.font
 	stripGo.TextColor3 = L.primText
 	stripGo.Font = L.title == Enum.Font.Merriweather and Enum.Font.GothamBlack or L.title -- (the thin serif read faint on a small button)
-	stripGo.TextSize = 20
+	stripGo.TextSize = 16 -- (mockup: 16 px bold, a 3 px border and a 4 px lip)
+	UI.dropShadow(stripGo, (L.strokeW and L.strokeW >= 3) and L.prim2:Lerp(Color3.new(0, 0, 0), 0.45) or nil, 2)
+	local gs = stripGo:FindFirstChild("LookStroke") or stripGo:FindFirstChildOfClass("UIStroke") or UI.new("UIStroke", { Name = "LookStroke", Parent = stripGo })
+	gs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local chunky = L.strokeW and L.strokeW >= 3
+	gs.Color, gs.Thickness, gs.Transparency = L.primStroke or L.stroke, chunky and 3 or 1, chunky and 0 or 0.5
+	if chunky and not stripGo:FindFirstChild("Lip") then
+		UI.addLip(stripGo, L.stroke, 4)
+	elseif stripGo:FindFirstChild("Lip") then
+		stripGo.Lip.Visible = chunky and true or false
+		stripGo.Lip.BackgroundColor3 = L.stroke
+	end
 	stripFill.BackgroundColor3 = L.accent
-	stripBar.BackgroundColor3 = L.inner
-	stripBar.BackgroundTransparency = L.innerT or 0
+	-- the mockup: a dark track (the look outline colour) under the yellow fill
+	stripBar.BackgroundColor3 = L.strokeW and L.strokeW >= 3 and (L.lip or L.stroke) or L.inner -- (toy: navy; cash grab: deep purple, not its yellow outline)
+	stripBar.BackgroundTransparency = L.strokeW and L.strokeW >= 3 and 0 or (L.innerT or 0)
 end)
 local stripTarget = nil
 stripGo.Activated:Connect(function()
@@ -330,9 +375,9 @@ local grid = UI.new("ScrollingFrame", {
 local phoneSlot = UI.new("Frame", {
 	Name = "PhoneSlot",
 	BackgroundTransparency = 1,
-	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.new(1, -12, Config.UI.PhoneButtonY, 0),
-	Size = UDim2.fromOffset(math.max(66, MT + 6), math.max(66, MT + 6)),
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -17, 0, 107), -- (set on every scale change below: the mockup puts it 104 px down, 14 from the edge)
+	Size = UDim2.fromOffset(62, 68), -- batch 2 rebuild: the mockup phone button is 68x74 with its 3 px border
 	Parent = UI.gui,
 })
 
@@ -375,7 +420,15 @@ local function iconButton(parent, item, order: number, onClick)
 	-- labels: a fixed 13 px white bold label (never auto-scaled, so "Quick Play" matches its neighbours)
 	local name = text(b, { Position = UDim2.new(0, 2, 1, -20), Size = UDim2.new(1, -4, 0, 16), Text = item.name, Font = UI.look().font, TextColor3 = UI.look().text, TextScaled = true })
 	UI.new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 9, Parent = name }) -- shrinks long names like "Quick Play" to fit instead of cutting them
-	local _ = name
+	if item.key == "phone" then
+		-- batch 2 rebuild: the mockup Phone label: 12 px white with a hard purple shadow
+		name.TextScaled = false
+		name.TextSize = 12
+		UI.onLook(function(L, key)
+			name.Font = L.font
+			UI.dropShadow(name, (key == "toy" or key == "cashgrab") and (L.tile2 or L.stroke):Lerp(Color3.new(0, 0, 0), 0.45) or nil, 2)
+		end)
+	end
 	local scale = UI.new("UIScale", { Parent = b })
 	local function s(v)
 		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = v }):Play()
@@ -587,7 +640,7 @@ end
 -- TOP-RIGHT: settings / staff; RIGHT: big SHOP and MAP buttons
 ---------------------------------------------------------------------
 local corner = UI.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 6), Size = UDim2.fromOffset(3 * MT + 16, MT + 2), BackgroundTransparency = 1, Parent = UI.gui }, {
-	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8) }),
+	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 12) }),
 })
 local function roundButton(parent, icon: string, color: Color3, order: number, onClick, iconKey: string?)
 	local b = UI.new("TextButton", { Text = icon, TextScaled = true, BackgroundColor3 = color, Size = UDim2.fromOffset(MT, MT), LayoutOrder = order, AutoButtonColor = true, Parent = parent }, {
@@ -598,8 +651,12 @@ local function roundButton(parent, icon: string, color: Color3, order: number, o
 		UI.icon(b, iconKey, icon, { Size = UDim2.fromScale(1, 1) }, true) -- (a round coloured button already)
 	end
 	-- batch 2 menu check: rounded squares with a raised lip like the mockups (they were circles)
-	UI.corner(b, 14)
+	UI.corner(b, 16) -- (mockup: 50 px with a 3 px border and radius 16)
 	UI.stroke(b, Color3.new(0, 0, 0), 2, 0.3)
+	local pad = b:FindFirstChildOfClass("UIPadding")
+	if pad then
+		pad.PaddingTop, pad.PaddingBottom, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 5), UDim.new(0, 5), UDim.new(0, 5), UDim.new(0, 5)
+	end
 	local st = b:FindFirstChildOfClass("UIStroke")
 	UI.onLook(function(L, key)
 		local chunky = key == "toy" or key == "cashgrab"
@@ -883,7 +940,7 @@ local sayToken = 0
 local objectiveLabel = UI.new("TextLabel", {
 	Name = "Objective",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 70, 0, 10), -- 1.8.3: a slim line at the very top; 1.9.6: right of centre, clear of the card
+	Position = UDim2.new(0.5, 0, 0, 52), -- batch 2 rebuild: under the goal line (set on scale changes below)
 	Size = UDim2.fromOffset(300, 22),
 	BackgroundColor3 = Color3.fromRGB(20, 20, 30),
 	BackgroundTransparency = 0.5,
@@ -904,6 +961,9 @@ UI.onLook(function(L)
 	objectiveLabel.Font = L.font
 end)
 UI.autoScale(objectiveLabel)
+UI.onScale(function()
+	objectiveLabel.Position = UDim2.new(0.5, 0, 0, UI.mockY(55))
+end)
 function Hud.objective(msg: string?)
 	objectiveLabel.Text = msg or ""
 	objectiveLabel.Visible = msg ~= nil and msg ~= ""
@@ -1020,7 +1080,7 @@ function Hud.layoutCounter(s)
 		top.Position = UDim2.fromScale(s.counterX, s.counterY)
 	else
 		top.AnchorPoint = Vector2.new(0, 0)
-		top.Position = UDim2.new(0, 10, 0, 6)
+		top.Position = UDim2.new(0, 17, 0, 15)
 	end
 	counterTopLeft = (where == "topleft" or where == nil)
 	grid.Position = UDim2.new(0, 8, 0, counterTopLeft and (6 + stackH * UI.D) or 8) -- 1.9: room for the chip row
@@ -1073,8 +1133,11 @@ for _, inst in ipairs({ grid, banner, tutorial, corner, bottom, pickRow, status,
 end
 -- 1.8 (screenshot check): the thumb-size minimum depends on the real screen size, which isn't known
 -- when the HUD is first built, so re-size the touch targets whenever the scale changes...
-UI.onScale(function()
+UI.onScale(function(d)
 	local mt = UI.minTouch()
+	-- batch 2 rebuild: the mockup spots (12 px from the top, 14 from the right; phone 104 px down)
+	corner.Position = UDim2.new(1, -17 * d, 0, UI.mockY(15))
+	phoneSlot.Position = UDim2.new(1, -17 * d, 0, UI.mockY(107))
 	corner.Size = UDim2.fromOffset(5 * mt + 40, mt + 2)
 	for _, b in ipairs(corner:GetChildren()) do
 		if b:IsA("TextButton") then
@@ -1277,9 +1340,12 @@ function Hud.update(st)
 	bottom.Size = UDim2.fromOffset(400, passRow.Visible and 112 or 68)
 
 	cellsLabel.Text = st.cellsText
-	iqChip.Text = st.iqText
+	iqChip.Text = (string.gsub(tostring(st.iqText or ""), "IQ:%s*", "IQ ")) -- (the mockup: "IQ 75")
 	coinChip.Visible = st.path ~= nil and (st.coins or 0) > 0 -- 1.9.3 (judges): no coin chip until you have coins -- 1.9.1: the Lose path earns coins now (Golden Brains, new forms)
-	coinChip.Text = "💰 " .. tostring(math.floor(st.coins or 0))
+	-- the mockup: just the number with thousands commas ("1,062") in the green chip
+	local n = tostring(math.floor(st.coins or 0))
+	local withCommas = n:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+	coinChip.Text = withCommas
 	local b = BANNERS[path or "none"]
 	bannerTitle.Text = b[1]
 	bannerSub.Text = b[2]
@@ -1351,7 +1417,7 @@ function Hud.update(st)
 	settingsBtn.Visible = path == nil
 	updateChips(st)
 	updateStrip(st)
-	top.Size = UDim2.fromOffset(240, strip.Visible and (72 + math.max(60, MT + 8)) or 62) -- 1.9.6: one card (the next step sits inside it)
+	top.Size = UDim2.fromOffset(230, strip.Visible and 132 or 64) -- (mockup: 236 x 138 with its border) -- 1.9.6: one card (the next step sits inside it)
 	pcall(Hud.refreshIcons) -- 1.9.1 brain-level icons
 	grid.Position = UDim2.new(0, 8, 0, counterTopLeft and (6 + stackH * UI.D) or 8)
 end

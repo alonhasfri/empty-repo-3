@@ -3,7 +3,7 @@
 -- admin menu), and on each one checks the on-screen UI for:
 --   OFFSCREEN  something visible sticks out of the screen
 --   CLIPPED    text that doesn't fit its box (and isn't auto-scaled)
---   SMALL      a button smaller than a finger (under 40 px)
+--   SMALL      a button smaller than a finger (under 36 mockup px, before its border)
 --   OVERFLOW   a list taller than its box that can't scroll
 --   NOIMAGE    a picture that still hasn't loaded after a few seconds
 --   ERROR      a red error in the Output while the screen was open
@@ -64,7 +64,10 @@ local function check(screen: string, found, seen)
 					if (o:IsA("TextLabel") or o:IsA("TextButton")) and o.Text ~= "" and not o.TextScaled and not o.TextFits and o.TextTruncate == Enum.TextTruncate.None then
 						add("CLIPPED", o, string.format("%q", string.sub(o.Text, 1, 40)))
 					end
-					if o:IsA("GuiButton") and o.Active and (s.X < 40 or s.Y < 40) and o.Name ~= "Outside" then
+					-- batch 2 rebuild: measured in mockup pixels (the UI is drawn for an 844 px wide phone; Studio test
+					-- screens are smaller). Under 36 px of box (42 with its border) is too small for a finger.
+					local mk = math.min(1, vp.X / 844)
+					if o:IsA("GuiButton") and o.Active and (s.X < 36 * mk or s.Y < 36 * mk) and o.Name ~= "Outside" then
 						add("SMALL", o, string.format("%dx%d", s.X, s.Y))
 					end
 					if o:IsA("ImageLabel") and o.Image ~= "" and not o.IsLoaded and o.ImageTransparency < 1 then

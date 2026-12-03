@@ -238,8 +238,15 @@ end)
 computeScale()
 
 -- 1.7 fix: the 48 px touch minimum, measured AFTER the device scale shrinks the UI on phones
+-- batch 2 rebuild: a screen position measured on the mockup (which has no Roblox top bar) -> a real offset in
+-- BrainUI (which starts UNDER the top bar). The centre and right of the top bar are empty, so the goal line,
+-- the corner buttons and the phone go up there like in the mockup.
+function UI.mockY(y: number): number
+	local inset = game:GetService("GuiService"):GetGuiInset()
+	return math.max(4 - inset.Y, y * UI.D - inset.Y)
+end
 function UI.minTouch(): number
-	return math.ceil(Config.UI.MinTouch / math.min(UI.D, 1))
+	return Config.UI.MinTouch -- (mockup pixels: the device scale is applied once, by UIScale)
 end
 
 -- Adds a UIScale that follows the device scale (times an optional extra factor)
@@ -346,7 +353,7 @@ function UI.textSize(base: number): number
 	local size = UI.settings.largeText and math.floor(base * 1.25) or base
 	-- 1.7: readable on phones (after the device scale shrinks it)
 	if UI.isPhone() then
-		size = math.max(size, math.ceil(Config.UI.MinPhoneText / math.min(UI.D, 1)))
+		size = math.max(size, Config.UI.MinPhoneText) -- (mockup pixels, like everything else)
 	end
 	return size
 end
@@ -817,8 +824,9 @@ UI.Looks = {
 	},
 	toy = {
 		card1 = rgb(79, 141, 255), card2 = rgb(47, 95, 224), cardT = 0,
-		stroke = rgb(18, 36, 94), strokeW = 3, strokeT = 0, radius = 18,
-		lip = rgb(18, 36, 94), lipY = 5,
+		stroke = rgb(18, 36, 94), strokeW = 3, strokeT = 0, radius = 17, -- (17 + the 3 px border = the mockup 20)
+		lip = rgb(18, 36, 94), lipY = 6, -- (the mockup card: 0 6px 0 #12245e)
+		shadow = rgb(0, 0, 0), shadowT = 0.72, shadowY = 10, -- (and 0 10px 18px rgba(0,0,0,.35))
 		text = rgb(255, 255, 255), muted = rgb(214, 226, 255),
 		font = Enum.Font.FredokaOne, title = Enum.Font.FredokaOne, body = Enum.Font.FredokaOne,
 		inner = rgb(28, 60, 158), innerT = 0, accent = rgb(255, 210, 63),
@@ -910,11 +918,14 @@ function UI.backing(target: GuiObject, L)
 	if L.glow then
 		table.insert(layers, { color = L.glow, t = L.glowT or 0.5, spread = 6, y = 0 })
 	end
+	-- batch 2 rebuild: the border is drawn outside the box, so every layer is widened by it (the lip used to hide
+	-- behind the border: 2 of its 5 px showed)
+	local bw = (L.strokeT or 0) < 0.9 and (L.strokeW or 0) or 0
 	if L.lip then
-		table.insert(layers, { color = L.lip, t = 0, spread = 0, y = L.lipY or 5 })
+		table.insert(layers, { color = L.lip, t = 0, spread = bw, y = L.lipY or 5 })
 	end
 	if L.shadow then
-		table.insert(layers, { color = L.shadow, t = L.shadowT or 0.6, spread = 2, y = L.shadowY or 8 })
+		table.insert(layers, { color = L.shadow, t = L.shadowT or 0.6, spread = 2 + bw, y = L.shadowY or 8 })
 		table.insert(layers, { color = L.shadow, t = math.min(0.92, (L.shadowT or 0.6) + 0.22), spread = 6, y = (L.shadowY or 8) + 4 })
 	end
 	if #layers == 0 then
@@ -951,8 +962,16 @@ function UI.backing(target: GuiObject, L)
 		local vis = target.Visible and s.X > 1
 		for _, x in ipairs(frames) do
 			x.f.Visible = vis
-			x.f.Position = UDim2.fromOffset(p.X - x.ly.spread, p.Y - x.ly.spread + x.ly.y)
-			x.f.Size = UDim2.fromOffset(s.X + x.ly.spread * 2, s.Y + x.ly.spread * 2)
+			-- (the card and pop-ups have their own device scale: the edge and shadow scale with them)
+			local sc = target:FindFirstChildOfClass("UIScale")
+			local k = sc and sc.Scale or 1
+			local sp, yy = x.ly.spread * k, x.ly.y * k
+			x.f.Position = UDim2.fromOffset(p.X - sp, p.Y - sp + yy)
+			x.f.Size = UDim2.fromOffset(s.X + sp * 2, s.Y + sp * 2)
+			local cc = x.f:FindFirstChildOfClass("UICorner")
+			if cc then
+				cc.CornerRadius = UDim.new(0, ((L.radius or 12) + x.ly.spread) * k)
+			end
 		end
 	end
 	local conns = {}
@@ -1083,14 +1102,7 @@ local function oneTextStyle(d, P)
 	local bold = d:IsA("TextButton") or d.Font == Enum.Font.GothamBold or d.Font == Enum.Font.GothamBlack or d.Font == Enum.Font.FredokaOne or d.Font == Enum.Font.GothamMedium
 	-- 1.9.6: the look's own fonts (toy / cash grab: Fredoka, fancy: Gotham with serif titles, …)
 	d.Font = bold and ((P and P.font) or Enum.Font.GothamBold) or ((P and P.body) or Enum.Font.Gotham)
-	local big, body, small = UI.textSize(20), UI.textSize(15), UI.textSize(13)
-	if d.TextSize >= UI.textSize(19) then
-		d.TextSize = big
-	elseif d.TextSize >= UI.textSize(14) then
-		d.TextSize = body
-	else
-		d.TextSize = small
-	end
+	-- (batch 2 rebuild: sizes are no longer rounded to 20 / 15 / 13: every screen now uses the mockup sizes)
 end
 
 -- 1.9.6 (user: "it simply doesn't look the same"): the mockups' 3D block look: a solid darker edge right
@@ -1101,21 +1113,123 @@ local function addLip(d: GuiObject, color: Color3, h: number?)
 	end
 	local lip = Instance.new("Frame")
 	lip.Name = "Lip"
-	lip.Position = UDim2.new(0, 2, 1, 0)
-	lip.Size = UDim2.new(1, -4, 0, h or 5)
 	lip.BorderSizePixel = 0
 	lip.BackgroundColor3 = color
 	lip.ZIndex = d.ZIndex
 	lip.Active = false
 	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, 8)
 	c.Parent = lip
+	-- batch 2 rebuild (user: "1 to 1 with the mockup"): a Roblox border is drawn OUTSIDE the box, so the old lip
+	-- (starting at the box edge) hid behind it and only about 1 px showed. Now it starts under the border and is
+	-- the full h px tall below it, as wide as the outer edge minus the round corners: the solid 3D bottom.
+	h = h or 5
+	local function place()
+		local st = nil
+		for _, k in ipairs(d:GetChildren()) do
+			if k:IsA("UIStroke") and k.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then
+				st = k
+				break
+			end
+		end
+		local sw = (st and st.Enabled and st.Transparency < 0.9) and st.Thickness or 0
+		local cr = d:FindFirstChildOfClass("UICorner")
+		local rad = (cr and cr.CornerRadius.Offset or 8) + sw
+		local inset = math.floor(rad * 0.3)
+		lip.Position = UDim2.new(0, inset - sw, 1, sw - 1)
+		lip.Size = UDim2.new(1, 2 * (sw - inset), 0, h + 1)
+		c.CornerRadius = UDim.new(0, math.max(4, rad))
+	end
+	place()
+	local function watch(k)
+		if k:IsA("UIStroke") or k:IsA("UICorner") then
+			k.Changed:Connect(place)
+		end
+	end
+	d.ChildAdded:Connect(function(k)
+		watch(k)
+		task.defer(place)
+	end)
+	for _, k in ipairs(d:GetChildren()) do
+		watch(k)
+	end
 	lip.Parent = d
+end
+
+-- batch 2 rebuild: the mockup text shadow (text-shadow: 0 2px 0 dark). Roblox has none, so the label shows its
+-- text in the shadow colour and a copy in the real colour sits dy px higher on top of it.
+local SYNC = { "Text", "TextSize", "Font", "FontFace", "TextScaled", "TextWrapped", "TextXAlignment", "TextYAlignment", "TextTransparency", "RichText", "TextTruncate", "LineHeight" }
+function UI.dropShadow(t: GuiObject, color: Color3?, dy: number?)
+	if not (t:IsA("TextLabel") or t:IsA("TextButton")) then
+		return
+	end
+	if color == nil then
+		-- (looks without the toy shadow: back to plain text)
+		local top = t:FindFirstChild("DropText")
+		if top then
+			t:SetAttribute("ShadowColor", nil)
+			t.TextColor3 = top.TextColor3
+			top:Destroy()
+		end
+		return
+	end
+	if t:FindFirstChild("DropText") then
+		t:SetAttribute("ShadowColor", color)
+		t.TextColor3 = color
+		return
+	end
+	dy = dy or 2
+	local top = Instance.new("TextLabel")
+	top.Name = "DropText"
+	top.BackgroundTransparency = 1
+	top.Size = UDim2.fromScale(1, 1)
+	top.Position = UDim2.fromOffset(0, -dy)
+	top.ZIndex = t.ZIndex
+	top.Active = false
+	for _, p in ipairs(SYNC) do
+		pcall(function()
+			top[p] = t[p]
+			t:GetPropertyChangedSignal(p):Connect(function()
+				top[p] = t[p]
+			end)
+		end)
+	end
+	-- size limits added later (pop-up titles get theirs a moment after) go on the copy too
+	t.ChildAdded:Connect(function(k)
+		if k:IsA("UITextSizeConstraint") then
+			local old = top:FindFirstChildOfClass("UITextSizeConstraint")
+			if old then
+				old:Destroy()
+			end
+			k:Clone().Parent = top
+		end
+	end)
+	for _, k in ipairs(t:GetChildren()) do
+		if k:IsA("UITextSizeConstraint") then
+			k:Clone().Parent = top
+		elseif k:IsA("UIStroke") and k.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then
+			k:Destroy() -- (an outline would ring the shadow)
+		end
+	end
+	top.TextColor3 = t.TextColor3
+	t:SetAttribute("ShadowColor", color)
+	t.TextColor3 = color
+	-- a screen that recolours the text later recolours the top copy; the label itself stays the shadow
+	t:GetPropertyChangedSignal("TextColor3"):Connect(function()
+		local sc = t:GetAttribute("ShadowColor")
+		if sc and t.TextColor3 ~= sc then
+			top.TextColor3 = t.TextColor3
+			t.TextColor3 = sc
+		end
+	end)
+	top.Parent = t
 end
 UI.addLip = addLip
 
 -- restyle one thing a screen put into a skinned pop-up (runs after the caller set its own colours)
 local function skinOne(d: Instance, P)
+	if d.Name == "DropText" or d.Name == "Lip" then
+		return -- (parts of the 3D style itself: the white text copy and the raised edge keep their colours)
+	end
 	if d:FindFirstAncestorWhichIsA("GuiObject") and d:FindFirstAncestorWhichIsA("GuiObject"):GetAttribute("NoSkin") then
 		return
 	end
@@ -1132,12 +1246,10 @@ local function skinOne(d: Instance, P)
 			s2.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			s2.Color, s2.Thickness, s2.Transparency = P.stroke, 3, 0
 			s2.Parent = d
-			if lum(d.TextColor3) > 0.8 and d.TextSize >= 18 and not d:FindFirstChild("TextShadow") then -- (on small text it made the words look dark)
-				local tsh = Instance.new("UIStroke")
-				tsh.Name = "TextShadow"
-				tsh.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-				tsh.Color, tsh.Thickness, tsh.Transparency = P.stroke, 1, 0.45
-				tsh.Parent = d
+			if lum(d.TextColor3) > 0.8 and d.Text ~= "" then
+				-- the mockup: white button words carry a hard 2 px shadow in a darker shade of the button
+				local h0, s0, v0 = d.BackgroundColor3:ToHSV()
+				UI.dropShadow(d, Color3.fromHSV(h0, math.min(1, s0 + 0.2), v0 * 0.45), 2)
 			end
 			-- 1.9.6 the mockups: chunky buttons have a darker raised bottom edge
 			if (d.AbsoluteSize.Y >= 28 or d.Size.Y.Offset >= 28 or d.Size.Y.Scale > 0) and d.BackgroundTransparency < 0.5 then
@@ -1175,7 +1287,7 @@ local function skinOne(d: Instance, P)
 				cs.Transparency = (P.look == "glass") and 0.85 or ((P.look == "fancy") and 0.45 or 0)
 				cs.Parent = d
 				if P.look == "toy" or P.look == "cashgrab" then
-					addLip(d, P.stroke, 4)
+					addLip(d, P.stroke, 3) -- (the mockup rows: 0 3px 0)
 				end
 			end
 		end
@@ -1233,7 +1345,7 @@ function UI.modal(title: string, opts)
 		Name = phone and "Phone" or "Modal",
 		-- 1.9: the phone (main menu) stands tall on the RIGHT of the screen; pop-ups stay centred
 		AnchorPoint = phone and Vector2.new(1, 0.5) or Vector2.new(0.5, 0.5),
-		Position = phone and UDim2.new(1, -12, 0.5, inset.Y / 2) or UDim2.fromScale(0.5, 0.52),
+		Position = phone and UDim2.new(1, -12, 0.5, inset.Y / 2) or UDim2.fromScale(0.5, 0.57), -- (batch 2 rebuild: the mockup pop-up sits at 57%)
 		-- sized so that AFTER the device scale it still fits the screen
 		-- 1.8.5: ordinary pop-ups are capped (Config.UI.ModalPhone / ModalPC); only the phone is near full screen
 		Size = phone and UDim2.fromScale(Config.UI.PhoneHeight / D, Config.UI.PhoneHeight / D) or (function()
@@ -1290,7 +1402,7 @@ function UI.modal(title: string, opts)
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		Position = phone and UDim2.fromOffset(0, 28) or UDim2.new(),
 		-- tall enough for the 48 px close button (1.7 skeleton), so it can't poke into the status bar
-		Size = UDim2.new(1, 0, 0, phone and (UI.minTouch() + 4) or math.max(56, UI.minTouch() + 8)),
+		Size = UDim2.new(1, 0, 0, phone and (UI.minTouch() + 4) or 66), -- batch 2 rebuild: the mockup header (70 with its border line)
 		ZIndex = 21,
 		Parent = frame,
 	})
@@ -1365,11 +1477,8 @@ function UI.modal(title: string, opts)
 					c.BackgroundColor3 = P.stroke
 				end
 			end
-			titleLabel.TextSize = UI.textSize(22)
-			local ts = titleLabel:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
-			ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-			ts.Color, ts.Thickness, ts.Transparency = P.stroke, 2, 0
-			ts.Parent = titleLabel
+			titleLabel.TextSize = 21 -- (the mockup title)
+			UI.dropShadow(titleLabel, P.stroke, 2) -- (the mockup: text-shadow 0 2px 0, not an outline)
 		end
 		for _, c in ipairs(header:GetChildren()) do
 			if c:IsA("Frame") and c.Size.Y.Offset ~= 2 then
@@ -1409,8 +1518,8 @@ function UI.modal(title: string, opts)
 	local content = UI.new("ScrollingFrame", {
 		Name = "Content",
 		BackgroundTransparency = 1,
-		Position = phone and UDim2.fromOffset(8, 28 + UI.minTouch() + 4 + 6) or UDim2.fromOffset(14, math.max(56, UI.minTouch() + 8) + 10),
-		Size = phone and UDim2.new(1, -16, 1, -(28 + UI.minTouch() + 4 + 6 + 68)) or UDim2.new(1, -28, 1, -(math.max(56, UI.minTouch() + 8) + 22)),
+		Position = phone and UDim2.fromOffset(8, 28 + UI.minTouch() + 4 + 6) or UDim2.fromOffset(14, 66 + 12), -- (mockup: 12 px under the header, 14 at the sides)
+		Size = phone and UDim2.new(1, -16, 1, -(28 + UI.minTouch() + 4 + 6 + 68)) or UDim2.new(1, -28, 1, -(66 + 12 + 16)),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 5,
@@ -1473,18 +1582,25 @@ function UI.modal(title: string, opts)
 	end
 
 	-- batch 2 #4: a short pop-up shrinks to what's in it (no big empty card under one line of text)
-	if not phone and not opts.big then
+	if not phone then -- (batch 2 rebuild: big pop-ups like Settings too: no empty space under the content)
 		local layout = content:FindFirstChildOfClass("UIListLayout")
 		local limit = frame:FindFirstChildOfClass("UISizeConstraint")
 		local maxSize = limit and limit.MaxSize
-		local headerH = math.max(56, UI.minTouch() + 8) + 22 + 14
+		local headerH = 66 + 12 + 16 + 12 -- header + the mockup paddings + the list padding
+		-- batch 2 rebuild: as wide as the mockup pop-up (416 with its 4 px border) unless a screen asks for more
+		local maxW = (opts.maxSize or opts.big) and maxSize.X or math.min(maxSize.X, 408)
 		local function fit()
 			if not (layout and limit and maxSize) then
 				return
 			end
-			local need = headerH + layout.AbsoluteContentSize.Y / math.max(0.1, D)
-			limit.MaxSize = Vector2.new(maxSize.X, math.clamp(need, 150, maxSize.Y))
+			-- (divide by the scale it has NOW: it grows in from 85%, and dividing by the final one overshot)
+			local need = headerH + layout.AbsoluteContentSize.Y / math.max(0.1, scale.Scale)
+			-- centred at 57%: at most 80% of the screen tall, so a long list never reaches up into the goal line
+			local vpY = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.Y or 400
+			local tallest = math.min(maxSize.Y, 0.8 * vpY / math.max(0.1, D))
+			limit.MaxSize = Vector2.new(maxW, math.clamp(need, 150, tallest))
 		end
+		scale:GetPropertyChangedSignal("Scale"):Connect(fit)
 		if layout then
 			layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
 			task.defer(fit)
@@ -1565,40 +1681,41 @@ end
 -- o = { icon = emoji, iconKey = icon key?, title, sub?, button = text?, color = button colour?, onClick?, order?, dim? }
 function UI.rowCard(parent, o)
 	local T = UI.T
-	local card = UI.new("Frame", { BackgroundColor3 = KIT.panel, Size = UDim2.new(1, 0, 0, 64), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 0, Parent = parent }, {
-		UI.new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 13), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }), -- (room for the raised edge)
+	local card = UI.new("Frame", { BackgroundColor3 = KIT.panel, Size = UDim2.new(1, 0, 0, 56), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 0, Parent = parent }, {
+		UI.new("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 8) }), -- batch 2 rebuild: the mockup row (6 8 6 10)
 	})
-	UI.corner(card, 14)
+	UI.corner(card, 16)
 	if o.dim then
 		card.BackgroundTransparency = 0.35
 	end
-	local iconBox = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(44, 44), Parent = card })
+	local iconBox = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(36, 36), Parent = card }) -- (mockup: a 36 px picture)
 	if o.iconKey and UI.iconImage(o.iconKey) then
 		UI.icon(iconBox, o.iconKey, o.icon or "", { Size = UDim2.fromScale(1, 1) }, true)
 	else
 		UI.new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = o.icon or "", TextScaled = true, Parent = iconBox })
 	end
-	local btnW = o.button and 108 or 0
-	local col = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(54, 0), Size = UDim2.new(1, -(54 + btnW + (o.button and 8 or 0)), 0, 44), AutomaticSize = Enum.AutomaticSize.Y, Parent = card }, {
+	local btnW = o.button and 96 or 0
+	local col = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 46, 0.5, 0), Size = UDim2.new(1, -(46 + btnW + (o.button and 10 or 0)), 0, 34), AutomaticSize = Enum.AutomaticSize.Y, Parent = card }, {
 		UI.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	UI.label(col, o.title or "", { Font = Enum.Font.GothamBold, TextSize = UI.textSize(15), LayoutOrder = 1 })
+	UI.label(col, o.title or "", { Font = Enum.Font.GothamBold, TextSize = UI.textSize(16), LayoutOrder = 1 })
 	if o.sub and o.sub ~= "" then
-		local sub = UI.label(col, o.sub, { TextColor3 = KIT.muted, TextSize = UI.textSize(13), LayoutOrder = 2, TextTruncate = Enum.TextTruncate.AtEnd })
-		UI.new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, UI.textSize(13) * 2 + 6), Parent = sub }) -- the mockups: a short line (2 at most)
+		local sub = UI.label(col, o.sub, { TextColor3 = KIT.muted, TextSize = UI.textSize(12), LayoutOrder = 2, TextTruncate = Enum.TextTruncate.AtEnd })
+		sub.TextWrapped = false -- (the mockup: one short line)
+		UI.new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, UI.textSize(12) + 4), Parent = sub }) -- the mockups: a short line (2 at most)
 	end
 	local btn
 	if o.button then
 		btn = UI.button(card, o.button, o.onClick or function() end, {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(btnW, math.max(44, UI.minTouch())),
-			TextSize = UI.textSize(14), BackgroundColor3 = o.color or KIT.panel2,
+			TextSize = UI.textSize(15), BackgroundColor3 = o.color or KIT.panel2,
 		})
 		if o.color and 0.299 * o.color.R + 0.587 * o.color.G + 0.114 * o.color.B > 0.7 then
 			btn.TextColor3 = Color3.fromRGB(30, 30, 40)
 		end
 		if o.chip then
 			-- the mockups: a status (locked, "15 IQ to go") is a small pill, not a big button
-			btn.Size = UDim2.fromOffset(btnW, 30)
+			btn.Size = UDim2.fromOffset(btnW, 26) -- (the mockup pill: 27 px with its border)
 			btn.TextSize = UI.textSize(13)
 			btn.AutoButtonColor = false
 			btn.Selectable = false
@@ -1617,17 +1734,21 @@ function UI.rowCard(parent, o)
 			end
 			wide = nowWide
 			if wide then
-				col.Size = UDim2.new(1, -(54 + btnW + 8), 0, 44)
+				col.Size = UDim2.new(1, -(46 + btnW + 10), 0, 34)
+				col.AnchorPoint, col.Position = Vector2.new(0, 0.5), UDim2.new(0, 46, 0.5, 0)
+				iconBox.AnchorPoint, iconBox.Position = Vector2.new(0, 0.5), UDim2.new(0, 0, 0.5, 0)
 				btn.Parent = card
 				btn.AnchorPoint, btn.Position = Vector2.new(1, 0.5), UDim2.new(1, 0, 0.5, 0)
-				btn.Size = UDim2.fromOffset(btnW, o.chip and 30 or math.max(44, UI.minTouch()))
+				btn.Size = UDim2.fromOffset(btnW, o.chip and 26 or math.max(44, UI.minTouch()))
 			else
 				-- (inside the text column, so the card grows to fit it whatever the text wraps to)
-				col.Size = UDim2.new(1, -54, 0, 44)
+				col.Size = UDim2.new(1, -46, 0, 34)
+				col.AnchorPoint, col.Position = Vector2.new(0, 0), UDim2.fromOffset(46, 0)
+				iconBox.AnchorPoint, iconBox.Position = Vector2.new(0, 0), UDim2.new()
 				btn.Parent = col
 				btn.LayoutOrder = 3
 				btn.AnchorPoint, btn.Position = Vector2.new(0, 0), UDim2.new()
-				btn.Size = UDim2.new(1, 0, 0, o.chip and 30 or math.max(44, UI.minTouch()))
+				btn.Size = UDim2.new(1, 0, 0, o.chip and 26 or math.max(44, UI.minTouch()))
 			end
 		end
 		card:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)

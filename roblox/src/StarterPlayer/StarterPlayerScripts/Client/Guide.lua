@@ -28,19 +28,26 @@ line = UI.new("TextLabel", {
 	Name = "GuideLine",
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 74),
-	Size = UDim2.fromOffset(330, 30), -- 1.8.3: a slim top line; 1.9.6: narrower (it overlapped the bigger player card)
-	-- batch 2 check: long goals shrink to fit ONE line (wrapping made the text spill out of its pill)
-	TextScaled = true,
+	Size = UDim2.fromOffset(253, 24), -- batch 2 rebuild: the mockup pill (30 px tall with its 3 px border, as wide as its text)
 	BackgroundColor3 = Color3.fromRGB(20, 20, 30),
 	BackgroundTransparency = 0.5,
 	TextColor3 = Color3.new(1, 1, 1),
 	Font = Enum.Font.FredokaOne,
-	TextWrapped = true,
+	TextSize = 14,
+	TextTruncate = Enum.TextTruncate.AtEnd,
 	Visible = false,
 	Parent = UI.gui,
 })
-UI.new("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 9, Parent = line })
-UI.corner(line, 10)
+UI.corner(line, 15) -- (a full pill)
+-- as wide as its text (+16 px each side), never past 320 so it stays clear of the player card
+local TextService = game:GetService("TextService")
+local function fitLine()
+	local ok, size = pcall(TextService.GetTextSize, TextService, line.Text, 14, line.Font, Vector2.new(2000, 30))
+	local w = ok and size.X or 220
+	line.Size = UDim2.fromOffset(math.clamp(w + 32, 120, 320), 24)
+end
+line:GetPropertyChangedSignal("Text"):Connect(fitLine)
+line:GetPropertyChangedSignal("Font"):Connect(fitLine)
 UI.autoScale(line)
 -- 1.9.6 brain looks: the goal line is painted in your brain's look too
 UI.skin(line, "pill") -- a pill like the mockups (toy: white with dark text)
@@ -48,10 +55,11 @@ UI.onLook(function(L)
 	line.TextColor3 = L.pop.text
 	line.Font = L.font
 end)
-UI.new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), Parent = line })
+UI.new("UIPadding", { PaddingLeft = UDim.new(0, 13), PaddingRight = UDim.new(0, 13), Parent = line })
 -- 1.8 (screenshot check): sit under the title banner, not on top of it
 UI.onScale(function(d)
-		line.Position = UDim2.new(0.5, 70 * d, 0, 10 + 26 * d) -- 1.9.6: a bit right of centre, clear of the player card
+		line.Position = UDim2.new(0.5, 0, 0, UI.mockY(17)) -- batch 2 rebuild: the mockup spot (top centre, 14 px down)
+		local _ = d
 end)
 
 -- 1.9.3 (user: "the arrow should be BELOW you and clearly point where to go"): three glowing chevrons

@@ -816,8 +816,8 @@ Config.UI = {
 	AutoLowFps = 32, -- 1.8.2: if a phone averages under this many FPS at the start, Low detail switches on by itself
 	AutoLowProbeSeconds = 12, -- how long it measures (after the town has loaded)
 	AutoLowDelay = 8, -- seconds to wait before measuring
-	MinPhoneText = 14, -- smallest text size on phones (1.9.3 Brain Kit: 3 UI judges found 8-12 px text unreadable; was 12)
-	MinTouch = 42, -- smallest tappable button on screen (1.8.1: 48 made the UI too big; ~44 is comfortable)
+	MinPhoneText = 12, -- smallest text size on phones, in mockup pixels (batch 2 rebuild: it was 14 divided by the device scale, which blew every 12 px mockup label up to 15-20 px)
+	MinTouch = 44, -- smallest tappable button, in mockup pixels (batch 2 rebuild: no longer divided by the device scale, which made GO 65 px instead of the mockup 46)
 	MaxDeviceScale = 1, -- 1.8.1: the UI stops growing on big screens (1.35 looked huge on PC)
 	HudMaxButtons = 4, -- 1.8.1 UI review: activity buttons on screen (the rest go in "☰ More")
 	HudPassButtons = false, -- 1.8.1 UI review: pass buttons only in the 🛒 Shop, not on the HUD
@@ -833,7 +833,8 @@ Config.UI = {
 	ModalPhone = Vector2.new(0.62, 0.82), -- batch 2 #4: about 65% of a phone screen at most (was 0.8 x 0.88); content scrolls
 	IconTile = Color3.fromRGB(244, 246, 251), -- batch 2: the light tile behind every icon (user picked option A)
 	IconTile2 = Color3.fromRGB(214, 221, 235), -- its bottom colour (a soft gradient gives a little depth)
-	DesignSize = Vector2.new(790, 370), -- 1.9.6: the screen size the UI is drawn for at scale 1 (the mockups: a phone held sideways)
+	BrainLineIcon = 126338540718166, -- batch 2 rebuild: the white line brain in the player card tile (tools/png_white/brainline.png, decal 138078044406678)
+	DesignSize = Vector2.new(844, 390), -- batch 2 rebuild: exactly the mockup screen (was 790x370 = everything 7% too big); 1.9.6: the screen size the UI is drawn for at scale 1 (the mockups: a phone held sideways)
 	ModalUserWindow = 2, -- batch 2 #4: a pop-up opened this many seconds after a tap/click/key replaces the open one; later = it waits in line
 	-- (old note) 1.8.9 (user: menus did not fit phones): pop-ups use this share of a phone screen (0.68 x 0.74 squeezed their content)
 	ModalPC = Vector2.new(0.5, 0.62), -- and of a PC screen
