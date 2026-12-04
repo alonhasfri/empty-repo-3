@@ -155,6 +155,11 @@ local function building(o)
 	local wall = o.wall or Color3.fromRGB(220, 210, 190)
 	local model = Instance.new("Model")
 	model.Name = o.name
+	-- batch 3: the client dresses buildings per brain look (Client/BuildingShapes.lua); it needs the frame
+	model:SetAttribute("Building", true)
+	model:SetAttribute("BFrame", cf)
+	model:SetAttribute("BSize", Vector3.new(w, h, d))
+	model:SetAttribute("BDoor", o.door or 16)
 	model.Parent = mapFolder
 	local function p(localCf, size, color, role, extra)
 		local props = { CFrame = cf * localCf, Size = size, Color = color, Parent = model }
@@ -1796,6 +1801,65 @@ function WorldService.build()
 			end
 		end
 	end)
+	-- batch 3 (map overlaps): outdoor decor that sticks through a building wall, or stands right in front of
+	-- the spawn camera, is removed. Runs now and again once the other services have added their props.
+	WorldService.declutter()
+	task.delay(6, WorldService.declutter)
+end
+
+local DECOR_WORDS = { "leaves", "leaf", "bush", "planter", "tree", "trunk", "flower", "bench", "crate", "barrel", "hedge", "rock", "lamp", "pole" }
+local function isDecor(inst: Instance): boolean
+	local n = string.lower(inst.Name)
+	for _, w in ipairs(DECOR_WORDS) do
+		if string.find(n, w, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+function WorldService.declutter(): number
+	local blds = {}
+	for _, m in ipairs(mapFolder:GetChildren()) do
+		if m:GetAttribute("Building") then
+			table.insert(blds, m)
+		end
+	end
+	local spawn = WorldService.Spots.lobby and sp(WorldService.Spots.lobby)
+	local removed = 0
+	for _, p in ipairs(workspace:GetDescendants()) do
+		if p:IsA("BasePart") and p.Parent and p.Transparency < 1 then
+			local holder = p:FindFirstAncestorWhichIsA("Model")
+			local inBuilding = holder ~= nil and holder:GetAttribute("Building") == true
+			-- the decor object: its own model (a tree), or the part itself
+			local obj: Instance = (holder and not inBuilding and holder.Parent == mapFolder and isDecor(holder)) and holder or p
+			if not inBuilding and (isDecor(p) or obj ~= p) then
+				local bad = false
+				local r = math.max(p.Size.X, p.Size.Z) / 2
+				for _, m in ipairs(blds) do
+					local cf, s = m:GetAttribute("BFrame"), m:GetAttribute("BSize")
+					local lp = cf:PointToObjectSpace(p.Position)
+					local crossX = math.abs(math.abs(lp.X) - s.X / 2) < r * 0.8 and math.abs(lp.Z) < s.Z / 2 - 1
+					local crossZ = math.abs(math.abs(lp.Z) - s.Z / 2) < r * 0.8 and math.abs(lp.X) < s.X / 2 - 1
+					if (crossX or crossZ) and lp.Y > -1 and lp.Y < s.Y and r > 1 then
+						bad = true
+						break
+					end
+				end
+				if not bad and spawn and (Vector2.new(p.Position.X - spawn.X, p.Position.Z - spawn.Z)).Magnitude < 9 then
+					bad = true -- right in front of the first camera
+				end
+				if bad and obj.Parent then
+					obj:Destroy()
+					removed += 1
+				end
+			end
+		end
+	end
+	if removed > 0 then
+		print("[WorldService] declutter removed " .. removed .. " overlapping decor pieces")
+	end
+	return removed
 end
 
 return WorldService

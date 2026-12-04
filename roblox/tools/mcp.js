@@ -57,7 +57,15 @@ function note(method, params) { child.stdin.write(JSON.stringify({ jsonrpc: "2.0
 			if (st.shot) { tool = "screen_capture"; args = { capture_id: "B3_" + Date.now() + "_" + n++ }; }
 			if (!tool) continue;
 			if (process.env.MCP_STUDIO && !args.studio_id) args.studio_id = process.env.MCP_STUDIO;
-			saveImages(await rpc("tools/call", { name: tool, arguments: args }), st.shot || st.out);
+			// the Studio link sometimes drops for a few seconds: wait and try again
+			let res;
+			for (let tries = 0; tries < 12; tries++) {
+				res = await rpc("tools/call", { name: tool, arguments: args });
+				const txt = JSON.stringify((res.result && res.result.content) || "");
+				if (!txt.includes("No Roblox Studio instances are connected")) break;
+				await new Promise((r) => setTimeout(r, 10000));
+			}
+			saveImages(res, st.shot || st.out);
 		}
 	} else if (mode === "list") {
 		r = await rpc("tools/list", {});
