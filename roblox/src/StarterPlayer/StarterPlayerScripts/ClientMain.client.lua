@@ -52,6 +52,7 @@ local Ride = require(Client.Ride) -- batch 3: the bus really comes
 local Cutscenes3 = require(Client.Cutscenes3) -- batch 3: PROMOTED!, animal transform, intro
 local _WorldLabels = require(Client.WorldLabels) -- batch 3: one clean style for floating labels (runs on its own)
 local _InventionLab = require(Client.InventionLab) -- batch 4: the Inventions Lab (runs on its own)
+local _MeteorHud = require(Client.MeteorHud) -- batch 4: Meteor Shower countdown (runs on its own)
 local _Konami = require(Client.Konami) -- batch 3: the secret code opens the castle path (runs on its own)
 local DoorChoice = require(Client.DoorChoice) -- batch 2 #9: the 3D Lose / Gain door scene
 Hud.doorScene = DoorChoice

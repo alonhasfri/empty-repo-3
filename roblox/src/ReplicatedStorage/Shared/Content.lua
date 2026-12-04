@@ -2048,6 +2048,35 @@ Content.Items3 = {
 	},
 }
 
+-- batch 4: Daily Spin + wardrobe + the Brain Meteor Shower
+Content.Cosmetics = {
+	App = { icon = "🎡", name = "Daily Spin" },
+	Title = "🎡 Daily Spin",
+	Free = "One FREE spin every day. Only fun hats and trails: they never change your brain or coins.",
+	Spin = "🎡 SPIN (free)",
+	ComeBack = "You already spun today. Come back tomorrow!",
+	NextIn = "Next free spin in %dh %02dm",
+	Odds = "Odds: ⚪ common %d%%  •  🔵 rare %d%%  •  🟡 legendary %d%%",
+	Dupe = "Already have it? It turns into coins: %d / %d / %d.",
+	Won = "You won: %s %s!",
+	WonDupe = "You already have %s %s, so you get 💰 %d coins.",
+	Wardrobe = "👕 Your wardrobe (tap to wear, tap again to take off)",
+	Empty = "Spin to win your first hat or trail!",
+	Wearing = "wearing",
+	AnimalNote = "🐾 Animals keep their hats in the wardrobe (no hats on paws).",
+	TierNames = { common = "⚪ Common", rare = "🔵 Rare", legendary = "🟡 Legendary" },
+	Names = {
+		party = { "🥳", "Party Hat" }, cone = { "🚧", "Traffic Cone" }, chef = { "🍳", "Chef Hat" }, propeller = { "🧢", "Propeller Cap" },
+		wizard = { "🧙", "Wizard Hat" }, crown = { "👑", "Crown" }, bubble = { "🔵", "Bubble Trail" }, ghost = { "👻", "Ghost Trail" },
+		sparkle = { "✨", "Sparkle Trail" }, toxic = { "🧪", "Toxic Trail" }, rainbow = { "🌈", "Rainbow Trail" }, lava = { "🔥", "Lava Trail" },
+	},
+	MeteorSoon = "🌠 Meteors in %d:%02d",
+	MeteorNow = "🌠 METEORS! Touch them! %d:%02d",
+	MeteorGain = "🌠 Meteor scanned! Brain up, 💰 +%d",
+	MeteorLose = "🌠 BOING! You bounced off a meteor! 💰 +%d",
+	MeteorAnimal = "🌠 *sniff sniff* A meteor! 💰 +%d",
+}
+
 -- batch 4 (coordinator #10): the Inventions Lab
 Content.InventionLab = {
 	HallTitle = "THE INVENTIONS LAB",

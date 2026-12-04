@@ -393,6 +393,17 @@ AdminService.start()
 SocialService.start()
 ProjectService.start()
 require(Services.InventionLab).start() -- batch 4: the Inventions Lab, far outside town
+local CosmeticService = require(Services.CosmeticService) -- batch 4: Daily Spin, wardrobe, Meteor Shower
+CosmeticService.start()
+do -- hats come off when you turn into an animal, and back on when you're human again
+	local before = BrainService.hooks.onStageChange
+	BrainService.hooks.onStageChange = function(player)
+		if before then
+			before(player)
+		end
+		CosmeticService.wear(player)
+	end
+end
 SpaceService.start()
 CastleService.start()
 ConversationService.start()

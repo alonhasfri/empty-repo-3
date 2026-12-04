@@ -810,6 +810,18 @@ H.timeofday = function(actor, target, arg)
 	Net.send(target, "timeOfDay", { hour = hour and math.clamp(hour, 0, 24) or nil })
 	return hour and ("Time set to " .. hour .. ":00 for " .. target.Name .. " (only on their screen).") or "Time back to normal."
 end
+-- batch 4: start a Brain Meteor Shower now (server-wide) / give a free Daily Spin again
+H.meteors = function()
+	require(script.Parent.CosmeticService).forceShower(120)
+	return "🌠 A Brain Meteor Shower starts now (2 minutes)."
+end
+H.freespin = function(_, target)
+	local data = DataService.get(target)
+	if data then
+		data.spinDay = nil
+	end
+	return target.Name .. " can spin the Daily Spin again."
+end
 H.testweather = function(actor, target, arg)
 	local kind = string.lower(arg or "rain")
 	Net.send(target, "weather", { kind = kind, seconds = 60 })

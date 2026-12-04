@@ -68,6 +68,7 @@ end
 -- 1.9.3: daily quests
 EXTRA.quests = { key = "quests", icon = Content.Quests.App.icon, name = Content.Quests.App.name, c1 = Color3.fromRGB(255, 190, 70), c2 = Color3.fromRGB(230, 110, 40) }
 -- batch 4: the Brain Road (every milestone on your path)
+EXTRA.spin = { key = "spin", icon = Content.Cosmetics.App.icon, name = Content.Cosmetics.App.name, c1 = Color3.fromRGB(240, 120, 220), c2 = Color3.fromRGB(150, 60, 170) } -- batch 4
 EXTRA.road = { key = "road", icon = Content.BrainRoad.App.icon, name = Content.BrainRoad.App.name, c1 = Color3.fromRGB(120, 220, 160), c2 = Color3.fromRGB(40, 150, 110) }
 PhoneOS.EXTRA = EXTRA
 
@@ -194,6 +195,8 @@ local function openApp(app)
 			PhoneOS.quests()
 		elseif app.key == "road" then
 			PhoneOS.road()
+		elseif app.key == "spin" then
+			PhoneOS.spin()
 		elseif app.key == "more" then
 			PhoneOS.more()
 		elseif app.key == "help" then
@@ -684,6 +687,124 @@ function PhoneOS.road()
 		end
 	end
 	m.focus()
+end
+
+---------------------------------------------------------------------
+-- batch 4: 🎡 Daily Spin (free, cosmetics only, odds shown) + the wardrobe
+---------------------------------------------------------------------
+function PhoneOS.spin()
+	local TC = Content.Cosmetics
+	local CC = Config.Cosmetics
+	local r = Remote.call("spin_state")
+	if not r or not r.ok then
+		return
+	end
+	local m = UI.modal(TC.Title, phoneOpts(Color3.fromRGB(200, 90, 200)))
+	PhoneOS.spinModal = m
+	plainLabel(m.content, TC.Free, 1)
+	-- the wheel: 12 slices around a circle, a pointer on top
+	local holder = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 190), LayoutOrder = 2, Parent = m.content })
+	local wheel = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(160, 160), BackgroundColor3 = Color3.fromRGB(255, 245, 230), Parent = holder })
+	UI.corner(wheel, 80)
+	UI.stroke(wheel, Color3.fromRGB(120, 60, 140), 4, 0)
+	local tierColor = { common = Color3.fromRGB(210, 214, 222), rare = Color3.fromRGB(110, 170, 255), legendary = Color3.fromRGB(255, 205, 60) }
+	local n = #CC.Items
+	for i, it in ipairs(CC.Items) do
+		local a = (i - 1) / n * math.pi * 2
+		local dot = UI.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(a) * 60, 0.5, -math.cos(a) * 60), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = tierColor[it.tier], TextScaled = true, Text = (TC.Names[it.key] or { "?" })[1], Rotation = math.deg(a), Parent = wheel })
+		UI.corner(dot, 15)
+	end
+	UI.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(28, 24), BackgroundTransparency = 1, TextScaled = true, Text = "🔻", Parent = holder })
+	plainLabel(m.content, string.format(TC.Odds, CC.Odds.common, CC.Odds.rare, CC.Odds.legendary), 3)
+	plainLabel(m.content, string.format(TC.Dupe, CC.DuplicateCoins.common, CC.DuplicateCoins.rare, CC.DuplicateCoins.legendary), 4)
+	local result = plainLabel(m.content, "", 5)
+	local spinBtn
+	local function nextText(secs)
+		return string.format(TC.NextIn, math.floor(secs / 3600), math.floor(secs % 3600 / 60))
+	end
+	spinBtn = UI.button(m.content, r.canSpin and TC.Spin or nextText(r.nextIn or 0), function()
+		if not r.canSpin then
+			UI.toast(TC.ComeBack)
+			return
+		end
+		r.canSpin = false
+		local res = Remote.call("spin_go")
+		if not res or not res.ok then
+			UI.toast(tostring(res and res.msg or TC.ComeBack))
+			return
+		end
+		-- spin: several turns, then stop with the prize under the pointer
+		local idx = 1
+		for i, it in ipairs(CC.Items) do
+			if it.key == res.key then
+				idx = i
+			end
+		end
+		local final = 360 * 5 - (idx - 1) / n * 360
+		UI.sound("CartoonBoing", 0.4)
+		game:GetService("TweenService"):Create(wheel, TweenInfo.new(UI.reducedMotion() and 0.2 or 3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Rotation = final }):Play()
+		task.delay(UI.reducedMotion() and 0.3 or 3.1, function()
+			if not m.alive() then
+				return
+			end
+			local nm = TC.Names[res.key] or { "?", res.key }
+			if res.duplicate then
+				result.Text = string.format(TC.WonDupe, nm[1], nm[2], res.coins or 0)
+			else
+				result.Text = (TC.TierNames[res.tier] or "") .. "  " .. string.format(TC.Won, nm[1], nm[2])
+			end
+			UI.sound(res.tier == "legendary" and "Fanfare" or "LevelUp", 0.6)
+			spinBtn.Text = nextText(86400)
+			PhoneOS.spinWardrobe(m)
+		end)
+	end, { LayoutOrder = 6, BackgroundColor3 = r.canSpin and UI.Colors.good or Color3.fromRGB(150, 150, 160), Size = UDim2.new(1, 0, 0, 52) })
+	PhoneOS.spinWardrobe(m, r)
+	m.focus()
+end
+
+-- the wardrobe grid under the wheel (rebuilt after a spin or a change)
+function PhoneOS.spinWardrobe(m, r)
+	local TC = Content.Cosmetics
+	r = r or Remote.call("spin_state")
+	if not r or not r.ok or not m.alive() then
+		return
+	end
+	local old = m.content:FindFirstChild("Wardrobe")
+	if old then
+		old:Destroy()
+	end
+	local box = UI.new("Frame", { Name = "Wardrobe", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 10, Parent = m.content }, {
+		UI.new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	UI.label(box, TC.Wardrobe, { LayoutOrder = 1, TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold })
+	if r.animal then
+		UI.label(box, TC.AnimalNote, { LayoutOrder = 2, TextColor3 = Color3.new(1, 1, 1) })
+	end
+	local grid = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, Parent = box }, {
+		UI.new("UIGridLayout", { CellSize = UDim2.new(0.31, 0, 0, 74), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	local any = false
+	for i, it in ipairs(Config.Cosmetics.Items) do
+		if r.owned and r.owned[it.key] then
+			any = true
+			local nm = TC.Names[it.key] or { "?", it.key }
+			local on = r.hat == it.key or r.trail == it.key
+			local b = UI.new("TextButton", { Text = nm[1] .. "\n" .. nm[2] .. (on and ("\n✅ " .. TC.Wearing) or ""), TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(40, 30, 50), BackgroundColor3 = on and Color3.fromRGB(190, 240, 200) or Color3.fromRGB(255, 245, 230), LayoutOrder = i, Parent = grid }, {
+				UI.new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }),
+			})
+			UI.corner(b, 10)
+			UI.stroke(b, Color3.fromRGB(120, 60, 140), 2, 0)
+			UI.addLip(b, Color3.fromRGB(120, 60, 140), 3)
+			b.Activated:Connect(function()
+				Remote.call("cosmetic_wear", { key = it.key })
+				UI.sound("Pop", 0.3)
+				PhoneOS.spinWardrobe(m)
+			end)
+		end
+	end
+	if not any then
+		UI.label(box, TC.Empty, { LayoutOrder = 4, TextColor3 = Color3.fromRGB(220, 220, 230) })
+	end
 end
 
 ---------------------------------------------------------------------

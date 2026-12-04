@@ -437,6 +437,38 @@ Config.Bus = {
 	Cooldown = 10, -- after a trip
 	RideSeconds = 3, -- batch 3: the ride scene (bus drives off) before you arrive
 }
+-- batch 4: the free Daily Spin (cosmetics only, never stats) and the Brain Meteor Shower (CosmeticService.lua)
+Config.Cosmetics = {
+	Odds = { common = 60, rare = 30, legendary = 10 }, -- percent, shown on the wheel
+	DuplicateCoins = { common = 25, rare = 60, legendary = 150 }, -- a duplicate turns into these coins (shown)
+	Items = {
+		{ key = "party", kind = "hat", tier = "common" },
+		{ key = "cone", kind = "hat", tier = "common" },
+		{ key = "chef", kind = "hat", tier = "common" },
+		{ key = "bubble", kind = "trail", tier = "common", c1 = Color3.fromRGB(150, 230, 255), c2 = Color3.fromRGB(255, 255, 255) },
+		{ key = "ghost", kind = "trail", tier = "common", c1 = Color3.fromRGB(255, 255, 255), c2 = Color3.fromRGB(200, 200, 220), ghost = true },
+		{ key = "propeller", kind = "hat", tier = "rare" },
+		{ key = "wizard", kind = "hat", tier = "rare" },
+		{ key = "sparkle", kind = "trail", tier = "rare", c1 = Color3.fromRGB(255, 255, 255), c2 = Color3.fromRGB(255, 215, 60), glow = true },
+		{ key = "toxic", kind = "trail", tier = "rare", c1 = Color3.fromRGB(140, 255, 90), c2 = Color3.fromRGB(40, 160, 60), glow = true },
+		{ key = "crown", kind = "hat", tier = "legendary" },
+		{ key = "rainbow", kind = "trail", tier = "legendary", c1 = Color3.fromRGB(255, 80, 120), c2 = Color3.fromRGB(80, 160, 255), glow = true },
+		{ key = "lava", kind = "trail", tier = "legendary", c1 = Color3.fromRGB(255, 220, 60), c2 = Color3.fromRGB(255, 60, 30), glow = true },
+	},
+}
+Config.Meteors = {
+	Minute = 30, -- every hour at :30 (UTC)
+	Minutes = 10, -- for 10 minutes
+	Every = 2.5, -- a new meteor every few seconds
+	MaxMeteors = 14,
+	MeteorLife = 45,
+	PlayerCooldown = 3,
+	Coins = 8,
+	GainPoints = 1.2,
+	LosePoints = 1,
+	BounceSpeed = 14,
+	BounceSeconds = 4,
+}
 -- batch 4 (coordinator #10): the Inventions Lab, far outside town (ServerScriptService/Services/InventionLab.lua)
 Config.InventionLab = {
 	Center = Vector3.new(9000, 2500, -9000), -- nobody sees it from town
@@ -826,6 +858,8 @@ Config.Commands = {
 	unlockinventions = { min = 1, cat = "Players", label = "🧪 Unlock all inventions", target = true, selfBelow = 3 },
 	timeofday = { min = 1, cat = "Players", label = "🧪 Time of day", target = true, selfBelow = 3, arg = "hour 0-24 (empty = normal)" },
 	testweather = { min = 1, cat = "Players", label = "🧪 Weather (my screen)", target = true, selfBelow = 3, arg = "rain / snow / storm" },
+	meteors = { min = 3, cat = "Server", label = "🌠 Meteor Shower now" }, -- batch 4
+	freespin = { min = 1, cat = "Players", label = "🧪 Free Daily Spin again", target = true, selfBelow = 3 }, -- batch 4
 	teleportto = { min = 1, cat = "Players", label = "🧪 Teleport to place", target = true, selfBelow = 3, arg = "place key (empty = list)" },
 	fps = { min = 1, cat = "Players", label = "🧪 FPS overlay", target = true, selfBelow = 3 },
 	becomeanimal = { min = 1, cat = "Players", label = "🧪 Become an animal", target = true, selfBelow = 3, arg = "dog / octopus / mouse / bee / fly / worm / human" },
@@ -924,12 +958,12 @@ Config.UI = {
 	-- batch 2 #6: Store, Items and Vs Mode moved from the left rail into the phone (on screen stay only the
 	-- Phone, Quick Play and 🆘). Vs Mode shows only once one of its roles is open to you (#10).
 	PhoneApps = {
-		Gain = { "road", "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera", "badges", "settings" }, -- 1.9.4 (user): Hoppr merged into Bus, Shifts into Work; batch 4: + Brain Road
-		Lose = { "road", "map", "quests", "scroller", "clickbait", "comments", "shop", "items", "jokejobs", "events", "together", "home", "camera", "badges", "settings" }, -- 1.9.6 (user): + ClickNews and Comments; batch 4: + Brain Road
+		Gain = { "road", "spin", "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera", "badges", "settings" }, -- 1.9.4 (user): Hoppr merged into Bus, Shifts into Work; batch 4: + Brain Road
+		Lose = { "road", "spin", "map", "quests", "scroller", "clickbait", "comments", "shop", "items", "jokejobs", "events", "together", "home", "camera", "badges", "settings" }, -- 1.9.6 (user): + ClickNews and Comments; batch 4: + Brain Road
 	},
 	PhoneFirst = {
-		Gain = { "road", "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera" },
-		Lose = { "road", "scroller", "clickbait", "comments", "map", "quests", "shop", "items", "jokejobs", "events", "together", "home", "camera" }, -- 1.9.6: the three dumb apps first
+		Gain = { "road", "spin", "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera" },
+		Lose = { "road", "spin", "scroller", "clickbait", "comments", "map", "quests", "shop", "items", "jokejobs", "events", "together", "home", "camera" }, -- 1.9.6: the three dumb apps first
 	},
 	PhoneDim = 0.75, -- the phone dims the world only lightly (pop-ups use ModalDim)
 	ModalDim = 0.45, -- full-screen dim behind every pop-up (covers the top bar too)
