@@ -473,76 +473,128 @@ function PhoneOS.quests()
 	m.focus()
 end
 
+-- batch 3 (user: "I don't like the inventory"): a backpack. Your coins and phone sit as pills on the
+-- top flap; items are cards on wooden shelves (2 per row on a phone, 3 on a big screen). Tap a card:
+-- it opens big on top with what it does and a clear USE button. Not-yet-invented items are locked "?"
+-- cards with a hint. The Lose path gets a silly pocket with the same look.
 function PhoneOS.items()
 	local st = UI.state or {}
-	local m = UI.modal(P19.ItemsTitle, phoneOpts(Color3.fromRGB(40, 44, 56)))
-	local order = 1
-	local function header(text: string)
-		order += 1
-		UI.label(m.content, text, { TextColor3 = WHITE, Font = Enum.Font.GothamBold, LayoutOrder = order })
+	local TI = Content.Items3
+	local m = UI.modal(P19.ItemsTitle, phoneOpts(Color3.fromRGB(120, 80, 50)))
+	-- the top flap: coins + phone pills
+	local flap = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(150, 100, 60), Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 1, Parent = m.content }, {
+		UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+	})
+	UI.corner(flap, 14)
+	UI.stroke(flap, Color3.fromRGB(90, 60, 35), 3, 0)
+	local function pill(text: string)
+		local p = UI.new("TextLabel", { BackgroundColor3 = Color3.fromRGB(255, 244, 220), Size = UDim2.new(0, 0, 0, 32), AutomaticSize = Enum.AutomaticSize.X, Text = "  " .. text .. "  ", TextSize = UI.textSize(15), Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(70, 45, 25), Parent = flap })
+		UI.corner(p, 16)
+		return p
 	end
-	header(P19.ItemsStuff)
-	order += 1
-	itemRow(m.content, order, "💰", string.format(P19.ItemsCoins, math.floor(st.coins or 0)), "", false, "bank")
+	pill(string.format(P19.ItemsCoins, math.floor(st.coins or 0)))
 	if st.phoneModel then
-		order += 1
-		itemRow(m.content, order, "📱", string.format(P19.ItemsPhone, tostring(st.phoneModel)), "", false, "phone")
+		pill(string.format(P19.ItemsPhone, tostring(st.phoneModel)))
+	end
+	-- the "open" item, big, above the shelves
+	local detail = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(255, 248, 232), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, LayoutOrder = 2, Parent = m.content }, {
+		UI.new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
+	})
+	UI.corner(detail, 14)
+	UI.stroke(detail, Color3.fromRGB(230, 180, 90), 3, 0)
+	local function openDetail(item)
+		detail:ClearAllChildren()
+		UI.new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = detail })
+		UI.corner(detail, 14)
+		UI.stroke(detail, Color3.fromRGB(230, 180, 90), 3, 0)
+		detail.Visible = true
+		UI.icon(detail, (not item.locked) and item.key or nil, item.locked and "❔" or item.icon, { Size = UDim2.fromOffset(64, 64) })
+		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(72, 0), Size = UDim2.new(1, -72, 0, 26), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.FredokaOne, TextColor3 = Color3.fromRGB(60, 40, 20), Text = item.name, Parent = detail })
+		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(72, 28), Size = UDim2.new(1, -72, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextSize = UI.textSize(14), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(90, 70, 50), Text = item.locked and (TI.LockedHint .. "\n" .. (item.desc or "")) or (item.desc or ""), Parent = detail })
+		UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 70), Parent = detail }) -- room for the text
+		if item.use then
+			local cd = (item.cooldown or 0) > 0
+			UI.button(detail, cd and string.format(TI.Wait, item.cooldown) or TI.Use, function()
+				item.use()
+			end, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.fromOffset(120, 46), BackgroundColor3 = cd and Color3.fromRGB(150, 150, 150) or UI.Colors.good })
+		end
+		if m.content:IsA("ScrollingFrame") then
+			m.content.CanvasPosition = Vector2.zero
+		end
+	end
+	-- the shelves
+	local shelf = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(110, 72, 42), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, Parent = m.content }, {
+		UI.new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
+		UI.new("UIGridLayout", { CellSize = UDim2.new(UI.isPhone() and 0.48 or 0.315, 0, 0, 120), CellPadding = UDim2.fromOffset(6, 14), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	UI.corner(shelf, 12)
+	local n = 0
+	local firstItem = nil
+	-- test hook for Studio: opens the first card (simulated taps don't reach buttons there)
+	local hook = Instance.new("BindableEvent")
+	hook.Name = "ItemsTestHook"
+	hook.Event:Connect(function()
+		if firstItem then
+			openDetail(firstItem)
+		end
+	end)
+	hook.Parent = m.content
+	local function card(item)
+		n += 1
+		firstItem = firstItem or item
+		local c = UI.new("TextButton", { Text = "", AutoButtonColor = true, BackgroundColor3 = item.locked and Color3.fromRGB(80, 60, 45) or Color3.fromRGB(255, 244, 220), LayoutOrder = n, Parent = shelf })
+		UI.corner(c, 12)
+		UI.stroke(c, item.locked and Color3.fromRGB(60, 40, 30) or Color3.fromRGB(230, 180, 90), 2, 0)
+		-- the wooden plank under each card (the shelf board)
+		UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(70, 45, 25), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.new(1.06, 0, 0, 8), Parent = c })
+		UI.icon(c, (not item.locked) and item.key or nil, item.locked and "❔" or item.icon, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(56, 56) })
+		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, 72), Size = UDim2.new(1, -8, 0, 20), TextScaled = true, ZIndex = 5, Font = Enum.Font.GothamBold, TextColor3 = item.locked and Color3.fromRGB(200, 180, 160) or Color3.fromRGB(60, 40, 20), Text = item.locked and TI.Locked or item.name, Parent = c })
+		local tag = item.locked and TI.TagLocked or ((item.cooldown or 0) > 0 and string.format(TI.Wait, item.cooldown) or (item.use and TI.TagReady or TI.TagOwned))
+		local t = UI.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 95), Size = UDim2.new(0, 0, 0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = item.locked and Color3.fromRGB(60, 45, 35) or Color3.fromRGB(80, 190, 110), Text = "  " .. tag .. "  ", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1), Parent = c })
+		UI.corner(t, 9)
+		c.Activated:Connect(function()
+			UI.sound("Click", 0.3)
+			openDetail(item)
+		end)
+	end
+	if st.path ~= "Gain" then
+		for _, it in ipairs(TI.LosePocket) do
+			card({ icon = it[1], name = it[2], desc = it[3] })
+		end
+		m.focus()
+		return
 	end
 	for perk, on in pairs(st.perks or {}) do
 		if on then
-			order += 1
-			itemRow(m.content, order, "⭐", string.format(P19.ItemsPerk, tostring(perk)), "", false)
+			card({ icon = "⭐", name = tostring(perk), desc = TI.Perk })
 		end
-	end
-	if st.path ~= "Gain" then
-		order += 1
-		plainLabel(m.content, P19.ItemsLose, order)
-		m.focus()
-		return
 	end
 	local r = Remote.call("inventions_list")
-	header(P19.ItemsGadgets)
-	if not (r and r.ok) then
-		order += 1
-		plainLabel(m.content, P19.ItemsEmpty, order)
-		m.focus()
-		return
-	end
-	local owned, locked = {}, {}
-	for _, inv in ipairs(r.inventions or {}) do
-		table.insert(inv.owned and owned or locked, inv)
-	end
-	if #owned == 0 then
-		order += 1
-		plainLabel(m.content, P19.ItemsEmpty, order)
-	end
-	for _, inv in ipairs(owned) do
-		order += 1
-		local card = itemRow(m.content, order, inv.icon, inv.name, inv.desc, false, inv.key)
-		-- 1.9.3: the text gets the full width (it wrapped one word per line on phones); USE sits under it
-		local pad = card:FindFirstChildOfClass("UIPadding")
-		if pad then
-			pad.PaddingBottom = UDim.new(0, 58)
-		end
-		UI.button(card, (inv.cooldown or 0) > 0 and ("⏳ " .. inv.cooldown .. "s") or "USE", function()
-			if inv.key == "remote" then
-				-- the TV remote needs a place: the old Gadgets screen asks for it
-				PhoneOS.stations.gadgets()
-				return
+	if r and r.ok then
+		local list = table.clone(r.inventions or {})
+		table.sort(list, function(a, b)
+			return (a.owned and 1 or 0) > (b.owned and 1 or 0)
+		end)
+		for _, inv in ipairs(list) do
+			local item = { key = inv.key, icon = inv.icon, name = inv.name, desc = inv.desc, cooldown = inv.cooldown, locked = not inv.owned }
+			if inv.owned then
+				item.use = function()
+					if inv.key == "remote" then
+						PhoneOS.stations.gadgets() -- the TV remote needs a place
+						return
+					end
+					local res = Remote.call("invention_use", { key = inv.key })
+					if res and res.msg then
+						UI.toast(res.msg, res.ok and UI.Colors.good or UI.Colors.bad)
+					end
+					m.close()
+				end
 			end
-			local res = Remote.call("invention_use", { key = inv.key })
-			if res and res.msg then
-				UI.toast(res.msg, res.ok and UI.Colors.good or UI.Colors.bad)
-			end
-			m.close()
-		end, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, 52), Size = UDim2.fromOffset(96, 44), BackgroundColor3 = UI.Colors.good })
-	end
-	if #locked > 0 then
-		header(P19.ItemsLocked)
-		for _, inv in ipairs(locked) do
-			order += 1
-			itemRow(m.content, order, "❔", inv.name, inv.desc, true)
+			card(item)
 		end
+	end
+	if n == 0 then
+		plainLabel(m.content, P19.ItemsEmpty, 4)
 	end
 	m.focus()
 end

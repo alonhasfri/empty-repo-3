@@ -2030,6 +2030,23 @@ Content.Minigames.Games.lemonade = { title = "🍋 Lemonade stand", how = "Check
 Content.Minigames.Games.mate = { title = "♟️ Mate in one", how = "White to move: find the checkmate!" }
 
 -- 1.9 Cutscenes
+-- batch 3: the backpack (Items app)
+Content.Items3 = {
+	Use = "✅ USE",
+	Wait = "⏳ %ds",
+	Locked = "???",
+	LockedHint = "🔒 Not invented yet. Invent it at the Science Lab to unlock it.",
+	TagLocked = "locked",
+	TagReady = "ready",
+	TagOwned = "yours",
+	Perk = "A perk you own. It works by itself, nothing to press.",
+	LosePocket = {
+		{ "🍬", "Sticky sweet", "Found in your pocket. Nobody knows how long it's been there." },
+		{ "💭", "0 thoughts", "Head empty. Very peaceful. (Gadgets are for the Gain path.)" },
+		{ "🧦", "One sock", "Where is the other one? A mystery for a smarter person." },
+	},
+}
+
 Content.Cutscenes = {
 	Skip = "Skip ⏭",
 	-- batch 3 cinematic cutscenes

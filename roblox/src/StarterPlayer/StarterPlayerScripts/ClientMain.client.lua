@@ -19,6 +19,12 @@ local Cutscene = require(Client.Cutscene) -- 1.9: cutscene player (intro flyover
 
 -- 1.7: the brain-tiered phone replaces the old one (kept as the "Simple phone" setting)
 PhoneOS.stations = Stations
+Stations.phoneApp = function(key: string) -- batch 3: openStation can open a phone app too
+	local fn = (PhoneOS :: any)[key]
+	if type(fn) == "function" then
+		fn()
+	end
+end
 PhoneOS.classicPhone = Stations.phone
 Stations.phone = PhoneOS.open
 -- 1.7: Lose-path effects (scrambled labels, brain lag, joke ads)

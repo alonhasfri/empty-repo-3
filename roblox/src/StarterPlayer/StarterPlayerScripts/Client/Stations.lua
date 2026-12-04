@@ -2891,6 +2891,8 @@ function Stations.open(key: string)
 	local fn = Stations[key]
 	if fn and key ~= "open" then
 		fn()
+	elseif Stations.phoneApp then -- batch 3: phone apps (e.g. "items") open through the same route
+		Stations.phoneApp(key)
 	end
 end
 
