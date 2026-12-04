@@ -437,6 +437,15 @@ Config.Bus = {
 	Cooldown = 10, -- after a trip
 	RideSeconds = 3, -- batch 3: the ride scene (bus drives off) before you arrive
 }
+-- batch 3: one clean style for floating town labels (Client/WorldLabels.lua)
+Config.WorldLabels = {
+	MaxDistance = 40, -- studs: labels only show when you're close
+	NpcDistance = 30, -- townspeople's name tags
+	MaxStuds = 9, -- the widest a label can be (in studs)
+	MaxPixels = 180, -- the widest a pixel-sized label can be
+	PillColor = Color3.fromRGB(18, 22, 34),
+	PillTransparency = 0.2,
+}
 -- batch 3: the secret code that opens the castle path (8 moves within this many seconds)
 Config.Konami = {
 	Window = 5,
