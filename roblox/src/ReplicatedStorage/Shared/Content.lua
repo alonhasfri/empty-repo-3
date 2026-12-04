@@ -2048,6 +2048,21 @@ Content.Items3 = {
 	},
 }
 
+-- batch 4: equal endings + Prestige (EndgameService.lua)
+Content.Endgame = {
+	SmartTitle = "UTOPIA LAUNCH!",
+	SmartSub = "You made the whole town smarter. 🚀",
+	ChaosTitle = "MAXIMUM CHAOS PARTY!",
+	ChaosSub = "Not one thought left. LEGENDARY. 🦆",
+	Reward = "💰 +%d coins   ⭐ Prestige %d",
+	Trophy = "New in your wardrobe: %s %s (forever)",
+	NotYet = "Become the World's Smartest first.",
+	Switched = "🔄 Prestige %d! You switched to the Lose path and kept all your stuff.",
+	RoadEnd = "🏁 The end of the road: 💰 %d coins, a trophy for your wardrobe, then switch sides (Prestige) and keep your stuff.",
+	Prestige = "⭐ Prestige %d",
+	Switch = "🔄 Prestige: switch to the Lose path (keep your stuff)",
+}
+
 -- batch 4: Daily Spin + wardrobe + the Brain Meteor Shower
 Content.Cosmetics = {
 	App = { icon = "🎡", name = "Daily Spin" },
@@ -2069,6 +2084,7 @@ Content.Cosmetics = {
 		party = { "🥳", "Party Hat" }, cone = { "🚧", "Traffic Cone" }, chef = { "🍳", "Chef Hat" }, propeller = { "🧢", "Propeller Cap" },
 		wizard = { "🧙", "Wizard Hat" }, crown = { "👑", "Crown" }, bubble = { "🔵", "Bubble Trail" }, ghost = { "👻", "Ghost Trail" },
 		sparkle = { "✨", "Sparkle Trail" }, toxic = { "🧪", "Toxic Trail" }, rainbow = { "🌈", "Rainbow Trail" }, lava = { "🔥", "Lava Trail" },
+		trophy_smart = { "🏆", "Brain Trophy" }, trophy_chaos = { "🦆", "Chaos Crown" },
 	},
 	MeteorSoon = "🌠 Meteors in %d:%02d",
 	MeteorNow = "🌠 METEORS! Touch them! %d:%02d",

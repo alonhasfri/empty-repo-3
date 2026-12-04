@@ -264,6 +264,44 @@ function Cutscenes3.milestone(ms)
 	s:finish()
 end
 
+---------------------------------------------------------------------
+-- batch 4: the ending party (both endings worth the same). ~6 s (phones ~4.5 s).
+---------------------------------------------------------------------
+function Cutscenes3.party(d)
+	local TE = Content.Endgame
+	local smart = d.kind == "smart"
+	local cf = rootCF()
+	local center = cf and cf.Position or Vector3.new(0, 5, 0)
+	local s = Cine.begin({ phoneScale = 0.75 })
+	s:sound(smart and "Fanfare" or "GoofyHorn", 0.7)
+	s:orbit(center, 26, 14, 0, 220, s:t(5.5))
+	s:title(smart and TE.SmartTitle or TE.ChaosTitle, smart and Color3.fromRGB(255, 215, 60) or Color3.fromRGB(255, 90, 200), smart and TE.SmartSub or TE.ChaosSub)
+	local colors = smart and { Color3.fromRGB(255, 220, 90), Color3.fromRGB(120, 220, 255), Color3.new(1, 1, 1) } or { Color3.fromRGB(255, 80, 200), Color3.fromRGB(80, 255, 140), Color3.fromRGB(255, 230, 40), Color3.fromRGB(90, 140, 255) }
+	for i = 1, 8 do
+		local p = center + Vector3.new(math.random(-18, 18), (smart and 25 or 6) + math.random(0, 10), math.random(-18, 18))
+		Cine.burst(p, colors[(i % #colors) + 1], smart and 50 or 30)
+		if smart then
+			s:sound("Pop", 0.4)
+		else
+			s:flash(colors[(i % #colors) + 1], 0.25) -- disco
+		end
+		if i == 3 then
+			local line = string.format(TE.Reward, tonumber(d.coins) or 0, tonumber(d.prestige) or 0)
+			if d.trophy then
+				local nm = Content.Cosmetics.Names[d.trophy] or { "", "" }
+				line = line .. "  " .. string.format(TE.Trophy, nm[1], nm[2])
+			end
+			s:caption(line)
+			s:sound("Applause", 0.5)
+		end
+		if not s:wait(s:t(0.65)) then
+			return
+		end
+	end
+	s:wait(s:t(0.8))
+	s:finish()
+end
+
 -- test hook for Studio: fire with "promoted", "transform" or "intro"
 local hook = Instance.new("BindableEvent")
 hook.Name = "CutsceneTestHook"
@@ -274,6 +312,8 @@ hook.Event:Connect(function(which)
 		Cutscenes3.transform({ name = "Dog", emoji = "🐶", sub = "bro is a dog now" })
 	elseif which == "intro" then
 		Cutscenes3.intro()
+	elseif which == "party_smart" or which == "party_chaos" then
+		Cutscenes3.party({ kind = string.sub(which, 7), coins = 1000, prestige = 1, trophy = which == "party_smart" and "trophy_smart" or "trophy_chaos" })
 	elseif which == "milestone" then
 		Cutscenes3.milestone(Content.BrainRoad.Gain[3])
 	end

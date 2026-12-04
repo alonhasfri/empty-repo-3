@@ -469,6 +469,9 @@ Net.on("smartest_title", function(player, d)
 	data.smartestTitle = title
 	data.retired = true
 	BrainService.awardBadge(player, "WorldsSmartest")
+	if BrainService.hooks.onEnding then -- batch 4: the smart ending's party, coins, trophy and Prestige
+		task.delay(4, BrainService.hooks.onEnding, player, "smart")
+	end
 	BrainService.applyCharacter(player)
 	BrainService.push(player)
 	Net.broadcast("announce", { text = "👑 " .. player.DisplayName .. " is now THE WORLD'S SMARTEST " .. string.upper(title) .. "!", by = "Dr. Wrinkles", global = false })

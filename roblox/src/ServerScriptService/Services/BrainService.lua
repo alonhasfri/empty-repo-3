@@ -216,6 +216,7 @@ function BrainService.state(player)
 		retired = data.retired == true,
 		smartestTitle = data.smartestTitle,
 		castleMap = data.castleMap == true,
+		prestige = data.prestige or 0, -- batch 4
 		castleBoostLeft = math.max(0, (data.castleBoostUntil or 0) - os.time()),
 		overflow = data.cells > Config.OverflowCells,
 		tutNotes = data.settings and data.settings.tutNotes or 0,

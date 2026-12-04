@@ -454,7 +454,14 @@ Config.Cosmetics = {
 		{ key = "crown", kind = "hat", tier = "legendary" },
 		{ key = "rainbow", kind = "trail", tier = "legendary", c1 = Color3.fromRGB(255, 80, 120), c2 = Color3.fromRGB(80, 160, 255), glow = true },
 		{ key = "lava", kind = "trail", tier = "legendary", c1 = Color3.fromRGB(255, 220, 60), c2 = Color3.fromRGB(255, 60, 30), glow = true },
+		-- batch 4: ending trophies (only from finishing a path, never from the spin)
+		{ key = "trophy_smart", kind = "hat", tier = "trophy" },
+		{ key = "trophy_chaos", kind = "hat", tier = "trophy" },
 	},
+}
+-- batch 4: both endings give the same coins (EndgameService.lua)
+Config.Endgame = {
+	Coins = 1000,
 }
 Config.Meteors = {
 	Minute = 30, -- every hour at :30 (UTC)

@@ -623,7 +623,18 @@ function PhoneOS.road()
 		return
 	end
 	local gain = st.path == "Gain"
-	plainLabel(m.content, gain and TR.GainIntro or TR.LoseIntro, 1)
+	local TE = Content.Endgame
+	plainLabel(m.content, (gain and TR.GainIntro or TR.LoseIntro) .. (((st.prestige or 0) > 0) and ("   " .. string.format(TE.Prestige, st.prestige)) or ""), 1)
+	plainLabel(m.content, string.format(TE.RoadEnd, Config.Endgame.Coins), 900)
+	if gain and st.smartestTitle then -- the end of the smart road: switch sides and keep your stuff
+		UI.button(m.content, TE.Switch, function()
+			m.close()
+			local r = Remote.call("prestige_switch")
+			if r and not r.ok and r.msg then
+				UI.toast(tostring(r.msg))
+			end
+		end, { LayoutOrder = 901, BackgroundColor3 = Color3.fromRGB(150, 80, 220) })
+	end
 	-- build the list: { icon, name, gives, done, share }
 	local list = {}
 	if gain then
@@ -708,8 +719,14 @@ function PhoneOS.spin()
 	UI.corner(wheel, 80)
 	UI.stroke(wheel, Color3.fromRGB(120, 60, 140), 4, 0)
 	local tierColor = { common = Color3.fromRGB(210, 214, 222), rare = Color3.fromRGB(110, 170, 255), legendary = Color3.fromRGB(255, 205, 60) }
-	local n = #CC.Items
-	for i, it in ipairs(CC.Items) do
+	local wheelItems = {} -- (the ending trophies are never on the wheel)
+	for _, it in ipairs(CC.Items) do
+		if tierColor[it.tier] then
+			table.insert(wheelItems, it)
+		end
+	end
+	local n = #wheelItems
+	for i, it in ipairs(wheelItems) do
 		local a = (i - 1) / n * math.pi * 2
 		local dot = UI.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(a) * 60, 0.5, -math.cos(a) * 60), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = tierColor[it.tier], TextScaled = true, Text = (TC.Names[it.key] or { "?" })[1], Rotation = math.deg(a), Parent = wheel })
 		UI.corner(dot, 15)
@@ -735,7 +752,7 @@ function PhoneOS.spin()
 		end
 		-- spin: several turns, then stop with the prize under the pointer
 		local idx = 1
-		for i, it in ipairs(CC.Items) do
+		for i, it in ipairs(wheelItems) do
 			if it.key == res.key then
 				idx = i
 			end

@@ -432,6 +432,9 @@ Net.on("death_again", function(player)
 	if not data or not data.dead then
 		return { ok = false }
 	end
+	if BrainService.hooks.onEnding then -- batch 4: the dumb ending's party, coins, trophy and Prestige
+		BrainService.hooks.onEnding(player, "chaos")
+	end
 	data.stats = { textsSkipped = 0, textsRead = 0, clickbaitClicked = 0, commentsPosted = 0, gatesFailed = 0 }
 	data.embarrassingMoments = {}
 	BrainService.startPath(player, "Lose")
@@ -445,6 +448,9 @@ Net.on("death_comeback", function(player)
 	local data = DataService.get(player)
 	if not data or not data.dead then
 		return { ok = false }
+	end
+	if BrainService.hooks.onEnding then -- batch 4: same reward as playing again (and it counts as Prestige)
+		BrainService.hooks.onEnding(player, "chaos")
 	end
 	Net.send(player, "comebackCutscene", {})
 	BrainService.startPath(player, "Gain", true)

@@ -206,6 +206,17 @@ local function applyState(st)
 	end
 end
 
+-- batch 4: the ending party (waits for the ending cutscene / newspaper that is still on screen)
+Remote.on("endingParty", function(d)
+	for _ = 1, 60 do
+		local BE = Client:FindFirstChild("BrainEnding") and require(Client.BrainEnding)
+		if not (Cine.isPlaying() or Cutscene.isPlaying() or (BE ~= nil and BE.isPlaying()) or UI.isModalOpen()) then
+			break
+		end
+		task.wait(0.5)
+	end
+	Cutscenes3.party(d)
+end)
 -- batch 4: crossing a Brain Road milestone on the Gain path plays a short celebration
 local lastIQ = nil
 Remote.on("state", function(st)

@@ -118,6 +118,20 @@ function HATS.crown(f, head)
 	hatPart(f, head, CFrame.new(0, 0.95, -0.65), Vector3.new(0.25, 0.25, 0.1), Color3.fromRGB(230, 40, 60), { Material = Enum.Material.Neon })
 end
 
+-- batch 4: the ending trophies (never from the spin)
+function HATS.trophy_smart(f, head)
+	hatPart(f, head, CFrame.new(0, 0.85, 0) * CFrame.Angles(0, 0, math.rad(90)), Vector3.new(0.3, 0.9, 0.9), Color3.fromRGB(255, 200, 50), { Shape = Enum.PartType.Cylinder, Material = Enum.Material.Metal })
+	hatPart(f, head, CFrame.new(0, 1.3, 0), Vector3.new(0.3, 0.7, 0.3), Color3.fromRGB(255, 200, 50), { Material = Enum.Material.Metal })
+	hatPart(f, head, CFrame.new(0, 1.95, 0), Vector3.new(1.1, 0.9, 1.1), Color3.fromRGB(255, 150, 190), { Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic })
+	hatPart(f, head, CFrame.new(0, 1.95, 0), Vector3.new(1.25, 1.0, 1.25), Color3.fromRGB(255, 230, 120), { Shape = Enum.PartType.Ball, Material = Enum.Material.ForceField })
+end
+function HATS.trophy_chaos(f, head)
+	hatPart(f, head, CFrame.new(0, 0.85, 0) * CFrame.Angles(0, 0, math.rad(90)), Vector3.new(0.45, 1.3, 1.3), Color3.fromRGB(255, 90, 200), { Shape = Enum.PartType.Cylinder })
+	hatPart(f, head, CFrame.new(0, 1.45, 0), Vector3.new(0.9, 0.8, 0.9), Color3.fromRGB(255, 220, 40), { Shape = Enum.PartType.Ball })
+	hatPart(f, head, CFrame.new(0, 1.55, -0.5), Vector3.new(0.4, 0.2, 0.4), Color3.fromRGB(255, 140, 30))
+	hatPart(f, head, CFrame.new(0, 2.05, -0.1), Vector3.new(0.55, 0.55, 0.55), Color3.fromRGB(255, 220, 40), { Shape = Enum.PartType.Ball })
+end
+
 local function wear(player: Player)
 	local char = player.Character
 	local data = DataService.get(player)
