@@ -3,7 +3,7 @@
 -- Client only, so every player sees the town their own brain sees. Low Detail mode skips it.
 --   lowpoly  (really dumb): giant floating emoji balloons, pink goo puddles, crooked BRAINROT boards
 --   toon     (dumb):        loud flashing joke billboards, bouncing emoji balloons
---   storybook(average):     bunting flags (the cozy start town)
+--   storybook(average):     nothing extra (batch 3: the regular town is a plain realistic town)
 --   textured (smart):       banners with book / science / cap icons, book-stack statues
 --   realistic(smarter):     "Did you know?" fact screens, tidy flower beds
 --   future   (genius):      floating hologram rings, drones circling the plaza, glowing street strips
@@ -127,7 +127,11 @@ function BUILD.toon()
 end
 
 function BUILD.storybook()
-	-- bunting: little triangle flags strung around the plaza
+	-- batch 3 (user: realistic, no warm colours): the regular town has no colourful bunting any more
+	if true then
+		return
+	end
+	-- (old) bunting: little triangle flags strung around the plaza
 	local pts = ring(12, 36, 9)
 	local colors = { Color3.fromRGB(230, 70, 80), Color3.fromRGB(255, 200, 60), Color3.fromRGB(80, 160, 240), Color3.fromRGB(110, 200, 120) }
 	for i = 1, #pts do

@@ -1085,76 +1085,79 @@ end
 Config.Styles = {
 	-- who gets which style
 	GainTextured = 100, -- Gain IQ from here: style 2
-	GainRealistic = 135, -- Gain IQ from here: style 3 in warm colours
+	GainRealistic = 135, -- Gain IQ from here: the modern realistic city (batch 3: neutral, not warm)
 	GainFuture = 200, -- Gain IQ from here: futuristic accents
 	LoseToonBelow = 84e9, -- Lose cells below this: style 4 (toon)
 	LowPolyBelow = 45e9, -- cells below this (Lose, Comeback start, animals): style 6
 	OutlineBuildings = 24, -- toon outlines on the nearest buildings (Roblox shows at most 31 Highlights)
 	OutlineEvery = 1, -- seconds between "which buildings are nearest" checks
 	List = {
-		-- 5. Cozy storybook (lobby, start, IQ ~80-100)
+		-- batch 3 (user, Dec 4: "more realistic, no warm colours"): the regular and smart looks are a real,
+		-- neutral town now. Key names stay the same (storybook = regular, textured = smart, realistic = smart+,
+		-- future = genius) so nothing else has to change.
+		-- Regular (lobby, start, IQ ~80-100): an ordinary real town: asphalt, grey brick, plaster, slate roofs
 		storybook = {
-			road = { M = MAT.Cobblestone, P = { rgb(150, 135, 120) }, A = 1 },
-			sidewalk = { M = MAT.Pavement, P = { rgb(205, 190, 165) }, A = 1 },
-			wall = { M = MAT.Brick, P = { rgb(185, 95, 70), rgb(235, 215, 180), rgb(200, 120, 85), rgb(240, 225, 195) }, A = 0.85, plasterEvery = 2 },
-			roof = { M = MAT.Slate, P = { rgb(175, 60, 45), rgb(160, 70, 50), rgb(190, 80, 55) }, A = 1 },
-			trim = { M = MAT.Wood, P = { rgb(95, 65, 45) }, A = 0.7 },
-			accent = { M = nil, P = { rgb(200, 70, 60), rgb(70, 120, 80), rgb(230, 180, 70) }, A = 0.6 },
-			floor = { M = nil, P = { rgb(230, 210, 175) }, A = 0.35 },
-			leaves = { M = MAT.LeafyGrass, P = { rgb(100, 160, 70), rgb(120, 175, 80) }, A = 0.6 },
-			trunk = { M = MAT.Wood, P = { rgb(110, 75, 50) }, A = 0.6 },
+			road = { M = MAT.Asphalt, P = { rgb(68, 68, 72) }, A = 0.9 },
+			sidewalk = { M = MAT.Pavement, P = { rgb(150, 150, 148) }, A = 0.9 },
+			wall = { M = MAT.Brick, P = { rgb(122, 110, 104), rgb(168, 166, 160), rgb(118, 124, 132), rgb(150, 144, 134) }, A = 1, plasterEvery = 2 },
+			roof = { M = MAT.Slate, P = { rgb(78, 80, 88), rgb(95, 96, 102), rgb(64, 66, 72) }, A = 1 },
+			trim = { M = MAT.Concrete, P = { rgb(196, 196, 194) }, A = 0.7 },
+			accent = { M = nil, P = { rgb(55, 72, 96), rgb(62, 88, 72), rgb(90, 90, 96) }, A = 0.6 },
+			floor = { M = nil, P = { rgb(200, 200, 198) }, A = 0.35 },
+			leaves = { M = MAT.LeafyGrass, P = { rgb(78, 120, 66), rgb(92, 132, 74) }, A = 0.6 },
+			trunk = { M = MAT.Wood, P = { rgb(92, 76, 64) }, A = 0.6 },
 			desaturate = 0,
-			sign = { font = Enum.Font.Fondamento, color = rgb(255, 245, 220), stroke = rgb(90, 50, 30), strokeT = 0.2 },
-			decor = "flowers",
-			light = { clock = 16.4, brightness = 2.9, ambient = rgb(150, 130, 110), density = 0.2, haze = 0.6, sat = 0.12, contrast = 0.06, tint = rgb(255, 238, 215), sharp = false },
+			sign = { font = Enum.Font.GothamBold, color = rgb(255, 255, 255), stroke = rgb(20, 24, 30), strokeT = 0.3 },
+			decor = "planters",
+			light = { clock = 14, brightness = 2.5, ambient = rgb(118, 120, 126), density = 0.22, haze = 0.35, sat = 0.04, contrast = 0.1, tint = rgb(252, 253, 255), sharp = true },
 		},
-		-- 2. Semi-realistic textured (Gain, IQ ~100-135)
+		-- Smart (Gain, IQ ~100-135): a cleaner real city: concrete, render, dark roofs
 		textured = {
-			road = { M = MAT.Asphalt, P = { rgb(75, 75, 78) }, A = 0.6 },
-			sidewalk = { M = MAT.Pavement, P = { rgb(185, 182, 175) }, A = 0.5 },
-			wall = { M = nil, P = { rgb(170, 110, 85), rgb(210, 200, 180), rgb(190, 170, 140), rgb(150, 95, 75) }, A = 0.3, plasterEvery = 3 },
-			roof = { M = MAT.RoofShingles, P = { rgb(90, 80, 75), rgb(110, 75, 60) }, A = 0.4 },
-			trim = { M = MAT.Concrete, P = { rgb(200, 198, 192) }, A = 0.2 },
-			accent = { M = nil, P = { rgb(120, 90, 70) }, A = 0.15 },
-			floor = { M = nil, P = { rgb(200, 195, 185) }, A = 0 },
-			leaves = { M = MAT.LeafyGrass, P = { rgb(80, 140, 60) }, A = 0.3 },
-			trunk = { M = MAT.Wood, P = { rgb(100, 70, 50) }, A = 0.3 },
+			road = { M = MAT.Asphalt, P = { rgb(62, 62, 66) }, A = 0.8 },
+			sidewalk = { M = MAT.Pavement, P = { rgb(185, 185, 182) }, A = 0.6 },
+			wall = { M = MAT.Concrete, P = { rgb(188, 190, 190), rgb(122, 118, 116), rgb(160, 166, 172), rgb(98, 100, 106) }, A = 0.85, plasterEvery = 3, glassEvery = 4 },
+			roof = { M = MAT.RoofShingles, P = { rgb(66, 68, 74), rgb(84, 86, 92) }, A = 0.8 },
+			trim = { M = MAT.Concrete, P = { rgb(205, 205, 203) }, A = 0.4 },
+			accent = { M = nil, P = { rgb(60, 70, 85) }, A = 0.3 },
+			floor = { M = nil, P = { rgb(198, 198, 196) }, A = 0 },
+			leaves = { M = MAT.LeafyGrass, P = { rgb(76, 122, 62) }, A = 0.3 },
+			trunk = { M = MAT.Wood, P = { rgb(90, 74, 62) }, A = 0.3 },
 			desaturate = 0,
 			sign = { font = Enum.Font.GothamBold, color = rgb(255, 255, 255), stroke = rgb(0, 0, 0), strokeT = 0.3 },
 			decor = "planters",
-			light = { clock = 14, brightness = 2.9, ambient = rgb(130, 125, 118), density = 0.18, haze = 0.2, sat = 0.12, contrast = 0.05, tint = rgb(255, 252, 245), sharp = true },
+			light = { clock = 13.5, brightness = 2.9, ambient = rgb(126, 128, 134), density = 0.18, haze = 0.2, sat = 0.04, contrast = 0.07, tint = rgb(250, 252, 255), sharp = true },
 		},
-		-- 3. Realistic city in style 5's warm colours (Gain, IQ 135+)
+		-- Smart+ (Gain, IQ 135+): a modern realistic city: concrete, steel and glass, cool daylight
 		realistic = {
-			road = { M = MAT.Asphalt, P = { rgb(60, 58, 58) }, A = 0.8 },
-			sidewalk = { M = MAT.Pavement, P = { rgb(200, 185, 165) }, A = 0.7 },
-			wall = { M = MAT.Brick, P = { rgb(190, 125, 90), rgb(170, 105, 75), rgb(210, 160, 115), rgb(160, 95, 70) }, A = 1, glassEvery = 3 }, -- 1.8.3: warm brick, fully replaced
-			roof = { M = MAT.Slate, P = { rgb(150, 75, 55), rgb(120, 65, 50) }, A = 1 },
-			trim = { M = MAT.Metal, P = { rgb(170, 150, 125) }, A = 0.5 },
-			accent = { M = nil, P = { rgb(150, 95, 60) }, A = 0.4 },
-			floor = { M = MAT.Marble, P = { rgb(225, 215, 200) }, A = 0.5 },
-			leaves = { M = MAT.LeafyGrass, P = { rgb(85, 140, 65) }, A = 0.3 },
-			trunk = { M = MAT.Wood, P = { rgb(100, 70, 50) }, A = 0.3 },
+			road = { M = MAT.Asphalt, P = { rgb(56, 56, 60) }, A = 0.9 },
+			sidewalk = { M = MAT.Pavement, P = { rgb(176, 178, 180) }, A = 0.8 },
+			wall = { M = MAT.Concrete, P = { rgb(196, 198, 200), rgb(150, 156, 162), rgb(112, 118, 126), rgb(176, 180, 184) }, A = 1, glassEvery = 2 },
+			roof = { M = MAT.Slate, P = { rgb(58, 60, 66), rgb(74, 76, 82) }, A = 1 },
+			trim = { M = MAT.Metal, P = { rgb(165, 170, 176) }, A = 0.6 },
+			accent = { M = nil, P = { rgb(58, 78, 104) }, A = 0.4 },
+			floor = { M = MAT.Marble, P = { rgb(215, 216, 218) }, A = 0.5 },
+			leaves = { M = MAT.LeafyGrass, P = { rgb(74, 120, 62) }, A = 0.3 },
+			trunk = { M = MAT.Wood, P = { rgb(88, 72, 60) }, A = 0.3 },
 			desaturate = 0,
-			sign = { font = Enum.Font.Garamond, color = rgb(250, 238, 215), stroke = rgb(60, 40, 25), strokeT = 0.6 },
+			sign = { font = Enum.Font.GothamBold, color = rgb(245, 248, 252), stroke = rgb(20, 26, 34), strokeT = 0.5 },
 			decor = "planters",
-			light = { clock = 16.8, brightness = 3, ambient = rgb(135, 115, 100), density = 0.2, haze = 0.5, sat = 0.16, contrast = 0.1, tint = rgb(255, 240, 220), sharp = true },
+			light = { clock = 13, brightness = 3, ambient = rgb(124, 128, 136), density = 0.18, haze = 0.25, sat = 0.05, contrast = 0.1, tint = rgb(246, 250, 255), sharp = true },
 		},
-		-- 3 + futuristic accents (Gain, IQ 200+)
+		-- Genius (Gain, IQ 200+): white stone, steel and lots of glass, with cyan future accents
 		future = {
-			road = { M = MAT.Asphalt, P = { rgb(55, 55, 60) }, A = 0.8 },
-			sidewalk = { M = MAT.Pavement, P = { rgb(200, 190, 175) }, A = 0.7 },
-			wall = { M = MAT.Sandstone, P = { rgb(200, 150, 105), rgb(215, 170, 120), rgb(180, 120, 85), rgb(225, 190, 140) }, A = 1, glassEvery = 2 }, -- 1.8.3: warm, fully replaced (was a pale blend that looked white)
-			roof = { M = MAT.Slate, P = { rgb(160, 80, 55), rgb(135, 70, 50) }, A = 1 },
-			trim = { M = MAT.Metal, P = { rgb(185, 150, 110) }, A = 0.8 },
+			road = { M = MAT.Asphalt, P = { rgb(52, 54, 60) }, A = 0.9 },
+			sidewalk = { M = MAT.Pavement, P = { rgb(196, 200, 204) }, A = 0.8 },
+			wall = { M = MAT.SmoothPlastic, P = { rgb(228, 232, 236), rgb(190, 200, 210), rgb(160, 170, 182), rgb(210, 216, 222) }, A = 1, glassEvery = 2 },
+			roof = { M = MAT.Slate, P = { rgb(66, 72, 84), rgb(80, 86, 98) }, A = 1 },
+			trim = { M = MAT.Metal, P = { rgb(200, 206, 212) }, A = 0.8 },
 			accent = { M = MAT.Glass, P = { rgb(90, 220, 230) }, A = 1 },
-			floor = { M = MAT.Marble, P = { rgb(230, 222, 210) }, A = 0.5 },
-			leaves = { M = MAT.LeafyGrass, P = { rgb(85, 145, 70) }, A = 0.3 },
-			trunk = { M = MAT.Wood, P = { rgb(100, 70, 50) }, A = 0.3 },
+			floor = { M = MAT.Marble, P = { rgb(230, 232, 236) }, A = 0.5 },
+			leaves = { M = MAT.LeafyGrass, P = { rgb(78, 128, 70) }, A = 0.3 },
+			trunk = { M = MAT.Wood, P = { rgb(88, 72, 60) }, A = 0.3 },
 			desaturate = 0,
 			sign = { font = Enum.Font.Michroma, color = rgb(170, 250, 255), stroke = rgb(0, 60, 80), strokeT = 0.4 },
 			decor = "future",
-			light = { clock = 17.6, brightness = 2.9, ambient = rgb(125, 115, 120), density = 0.2, haze = 0.45, sat = 0.18, contrast = 0.12, tint = rgb(250, 242, 235), sharp = true },
+			light = { clock = 12.5, brightness = 2.9, ambient = rgb(122, 128, 140), density = 0.18, haze = 0.3, sat = 0.08, contrast = 0.12, tint = rgb(242, 248, 255), sharp = true },
 		},
 		-- 4. Toon / cel-shaded (Lose, 86B down to 45B)
 		toon = {

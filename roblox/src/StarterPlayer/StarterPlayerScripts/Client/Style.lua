@@ -70,9 +70,9 @@ local function moneyTag(part: BasePart, enabled: boolean)
 end
 
 -- 1.9: ART STYLES per brain level, all from ONE table: Config.Styles.List (see CLAUDE.md "Art style").
---   storybook = 5 Cozy storybook (lobby, start, IQ ~80-100)
+--   storybook = the regular realistic town (lobby, start, IQ ~80-100; batch 3: neutral, was the cozy storybook)
 --   textured  = 2 Semi-real textured (Gain IQ 100-135)
---   realistic = 3 Realistic in warm colours (Gain IQ 135+), future = + futuristic accents (200+)
+--   realistic = the modern realistic city (Gain IQ 135+), future = + futuristic accents (200+). Batch 3: no warm colours.
 --   toon      = 4 Toon with outlines (Lose 86B-45B)
 --   lowpoly   = 6 Desaturated low-poly (below 45B, animals)
 -- The old "look" (cozycash/cashgrab/nonsense/...) still drives the cash-grab overlays,
@@ -501,6 +501,8 @@ function Style.apply(state)
 			-- 1.9.4: every plain prop gets a real material in the textured looks (after stylePart above)
 			task.defer(function()
 				require(script.Parent.AutoTexture).apply(styleName, lowDetail)
+				-- batch 3: the old-map asset parts (props, skyline, asset houses) follow the look too
+				require(script.Parent.MapSync).apply(styleName)
 			end)
 		end
 		applyCashGrabParts(tier)

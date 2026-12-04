@@ -16,13 +16,14 @@ Players do things that change their brain cells: books, jobs and inventions to g
 
 ## Art style (updated Nov 24 by the user)
 Semi-real city, paved (roads and sidewalks, grass only in yards, parks and planters), with real textures, detailed buildings and lots of street decor. The STYLE changes with brain level (see `docs/style_options/` for the pictures):
-- **Regular (lobby, start, near 86B / IQ ~80–100):** style 5, **Cozy storybook**: golden light, cobblestone, timber and brick shops with red roofs and flower boxes.
-- **A bit smarter (Gain, IQ ~100–135):** style 2, **Semi-realistic textured**: real brick, plaster, asphalt and paving in natural colours.
-- **Really smart (Gain, IQ 135+):** style 3, **Realistic city** (taller concrete and glass, a skyline) but with **style 5's warm colours**, not grey. Futuristic accents can be added at 200+.
+- **Updated Dec 4 by the user: the regular and smart looks are realistic with NO warm colours** (no golden light, no red roofs, no warm brick). Neutral daylight, grey/slate roofs, concrete, grey brick, glass.
+- **Regular (lobby, start, near 86B / IQ ~80–100):** an ordinary realistic town: asphalt, grey pavement, grey brick and plaster, slate roofs (key name in code: `storybook`).
+- **A bit smarter (Gain, IQ ~100–135):** a cleaner real city: concrete, render, dark roofs (`textured`).
+- **Really smart (Gain, IQ 135+):** a modern realistic city: concrete, steel and glass, cool daylight (`realistic`). Futuristic accents at 200+ (`future`). Buildings also grow towers / set-back floors (Client/BuildingShapes.lua).
 - **A bit dumber (Lose, 86B down to 45B):** style 4, **Toon / cel-shaded**: flat bright colours with black outlines.
 - **Really dumb (Lose, below 45B):** style 6, **Clean low-poly, desaturated** (washed-out colours).
 - **Low detail mode** for weak phones: a simplified version of the current style (fewer props, simpler textures, no outlines or decor). It's switched on automatically, and can be toggled in Settings.
-All styles share the same map skeleton and landmark positions, so only materials, colours, decor and lighting change.
+All styles share the same map skeleton and landmark positions, so only materials, colours, decor, rooftop shapes and lighting change. The old-map asset parts (Props, skyline, asset houses, shop fronts, pavement) follow the look through Client/MapSync.lua; anything new must be covered by Style (the "Styled" tag) or MapSync, never left out.
 
 The UI uses one themed kit per look (UI.lua themes in Roblox, `LOOKS`/`UIS` in the browser).
 
