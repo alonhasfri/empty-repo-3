@@ -243,6 +243,27 @@ function Cutscenes3.intro(onDone)
 	s:finish()
 end
 
+---------------------------------------------------------------------
+-- batch 4: a Brain Road milestone reached (Gain): a short celebration, no camera move. ~2.5 s.
+---------------------------------------------------------------------
+function Cutscenes3.milestone(ms)
+	if Cine.isPlaying() then
+		return
+	end
+	local s = Cine.begin({ bars = false, freeze = false, hideModals = false, phoneScale = 0.8 })
+	s:sound("Fanfare", 0.5)
+	s:flash(Color3.fromRGB(255, 240, 180), 0.4)
+	s:title(string.format(TC.Unlocked, tostring(ms.icon), tostring(ms.name)), Color3.fromRGB(255, 215, 60), tostring(ms.gives))
+	local cf = rootCF()
+	if cf then
+		Cine.confetti(cf.Position + Vector3.new(0, 4, 0))
+	end
+	if not s:wait(s:t(2.6)) then
+		return
+	end
+	s:finish()
+end
+
 -- test hook for Studio: fire with "promoted", "transform" or "intro"
 local hook = Instance.new("BindableEvent")
 hook.Name = "CutsceneTestHook"
@@ -253,6 +274,8 @@ hook.Event:Connect(function(which)
 		Cutscenes3.transform({ name = "Dog", emoji = "🐶", sub = "bro is a dog now" })
 	elseif which == "intro" then
 		Cutscenes3.intro()
+	elseif which == "milestone" then
+		Cutscenes3.milestone(Content.BrainRoad.Gain[3])
 	end
 end)
 hook.Parent = script

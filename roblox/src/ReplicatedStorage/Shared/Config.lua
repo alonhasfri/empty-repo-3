@@ -906,12 +906,12 @@ Config.UI = {
 	-- batch 2 #6: Store, Items and Vs Mode moved from the left rail into the phone (on screen stay only the
 	-- Phone, Quick Play and 🆘). Vs Mode shows only once one of its roles is open to you (#10).
 	PhoneApps = {
-		Gain = { "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera", "badges", "settings" }, -- 1.9.4 (user): Hoppr merged into Bus, Shifts into Work
-		Lose = { "map", "quests", "scroller", "clickbait", "comments", "shop", "items", "jokejobs", "events", "together", "home", "camera", "badges", "settings" }, -- 1.9.6 (user): + ClickNews and Comments
+		Gain = { "road", "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera", "badges", "settings" }, -- 1.9.4 (user): Hoppr merged into Bus, Shifts into Work; batch 4: + Brain Road
+		Lose = { "road", "map", "quests", "scroller", "clickbait", "comments", "shop", "items", "jokejobs", "events", "together", "home", "camera", "badges", "settings" }, -- 1.9.6 (user): + ClickNews and Comments; batch 4: + Brain Road
 	},
 	PhoneFirst = {
-		Gain = { "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera" },
-		Lose = { "scroller", "clickbait", "comments", "map", "quests", "shop", "items", "jokejobs", "events", "together", "home", "camera" }, -- 1.9.6: the three dumb apps first
+		Gain = { "road", "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera" },
+		Lose = { "road", "scroller", "clickbait", "comments", "map", "quests", "shop", "items", "jokejobs", "events", "together", "home", "camera" }, -- 1.9.6: the three dumb apps first
 	},
 	PhoneDim = 0.75, -- the phone dims the world only lightly (pop-ups use ModalDim)
 	ModalDim = 0.45, -- full-screen dim behind every pop-up (covers the top bar too)

@@ -2048,10 +2048,45 @@ Content.Items3 = {
 	},
 }
 
+-- batch 4 (user: "easier to see progression and what you need to do next"): the Brain Road app
+Content.BrainRoad = {
+	App = { icon = "🛣", name = "Brain Road" },
+	Title = "🛣 Your Brain Road",
+	GainIntro = "Get smarter to unlock all of this. Tap GO for your next step.",
+	LoseIntro = "Get dumber to unlock all of this. Tap GO for your next step.",
+	NoPath = "Walk through a door first: 📘 Get smarter or 🎈 Get dumber.",
+	Done = "✅",
+	Now = "⭐ NEXT",
+	Later = "🔒",
+	Go = "GO ▶",
+	Percent = "%d%% there",
+	Gain = {
+		{ iq = 75, job = true, icon = "💼", name = "First job", gives = "Pick a job at the Job Center and earn coins." },
+		{ iq = 95, icon = "📱", name = "Cozy phone", gives = "A cleaner phone with more apps." },
+		{ iq = 100, icon = "🏙", name = "Smart city look", gives = "The town turns into a real city around you." },
+		{ iq = 120, icon = "📲", name = "Real phone", gives = "A real phone OS with swipe pages and the Brain Bank." },
+		{ iq = 135, icon = "🌆", name = "Modern city", gives = "Glass, steel and new rooftop floors on every building." },
+		{ iq = 140, icon = "🌟", name = "Genius Crossroads", gives = "Pick your genius: math, physics, coding, business or chess." },
+		{ iq = 160, icon = "🚀", name = "Astronaut", gives = "Fly to the Moon from the launchpad." },
+		{ iq = 200, icon = "👑", name = "World's smartest", gives = "Future city: glass towers, neon and a newspaper about YOU." },
+	},
+	Lose = {
+		{ stage = "barelyhuman", gives = "Your thoughts get wobbly. The town turns cartoon." },
+		{ stage = "dog", gives = "Become a dog: run fast and BARK." },
+		{ stage = "octopus", gives = "Eight arms, zero plans." },
+		{ stage = "mouse", gives = "Tiny and quick. Squeak." },
+		{ stage = "bee", gives = "Buzz up into the air." },
+		{ stage = "fly", gives = "A fruit fly. Fly everywhere." },
+		{ stage = "worm", gives = "Dig through the ground." },
+		{ stage = "dead", gives = "The legendary end: you become a rock. 🗿" },
+	},
+}
+
 Content.Cutscenes = {
 	Skip = "Skip ⏭",
 	-- batch 3 cinematic cutscenes
 	PromotedTitle = "PROMOTED!",
+	Unlocked = "UNLOCKED: %s %s!", -- batch 4: Brain Road milestone
 	AnimalTop = "🧠 BRAIN CELLS CHANGING…",
 	AnimalTitle = "YOU ARE NOW A %s!",
 	IntroTitle = "LOSE A BRAIN CELL",

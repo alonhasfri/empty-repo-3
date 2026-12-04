@@ -246,6 +246,13 @@ UI.onLook(function(L)
 	stripBar.BackgroundTransparency = L.strokeW and L.strokeW >= 3 and 0 or (L.innerT or 0)
 end)
 local stripTarget = nil
+-- batch 4: tap the strip (not GO) to see your whole Brain Road (every milestone and what it unlocks)
+local stripTap = UI.new("TextButton", { Name = "RoadTap", BackgroundTransparency = 1, Text = "", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, -70, 1, 0), ZIndex = 3, Parent = strip })
+stripTap.Activated:Connect(function()
+	if Hud.onStation then
+		Hud.onStation("road")
+	end
+end)
 stripGo.Activated:Connect(function()
 	Hud.tutorialEvent("go") -- batch 2 #3: the tutorial's "Tap GO" step
 	if stripTarget and Hud.onStation then

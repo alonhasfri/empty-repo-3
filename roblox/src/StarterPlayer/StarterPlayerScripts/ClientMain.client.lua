@@ -204,6 +204,23 @@ local function applyState(st)
 	end
 end
 
+-- batch 4: crossing a Brain Road milestone on the Gain path plays a short celebration
+local lastIQ = nil
+Remote.on("state", function(st)
+	if st and st.path == "Gain" and typeof(st.iq) == "number" then
+		if lastIQ and st.iq > lastIQ then
+			for _, ms in ipairs(require(game:GetService("ReplicatedStorage").Shared.Content).BrainRoad.Gain) do
+				if not ms.job and lastIQ < ms.iq and st.iq >= ms.iq then
+					task.spawn(Cutscenes3.milestone, ms)
+					break
+				end
+			end
+		end
+		lastIQ = st.iq
+	else
+		lastIQ = nil
+	end
+end)
 Remote.on("state", applyState)
 
 -- 1.9.4: start downloading every 3D icon right away, so phone apps and buttons aren't empty when you open them

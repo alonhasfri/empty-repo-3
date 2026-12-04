@@ -67,6 +67,8 @@ for key, a in pairs(MORE) do
 end
 -- 1.9.3: daily quests
 EXTRA.quests = { key = "quests", icon = Content.Quests.App.icon, name = Content.Quests.App.name, c1 = Color3.fromRGB(255, 190, 70), c2 = Color3.fromRGB(230, 110, 40) }
+-- batch 4: the Brain Road (every milestone on your path)
+EXTRA.road = { key = "road", icon = Content.BrainRoad.App.icon, name = Content.BrainRoad.App.name, c1 = Color3.fromRGB(120, 220, 160), c2 = Color3.fromRGB(40, 150, 110) }
 PhoneOS.EXTRA = EXTRA
 
 local function isAnimal(st): boolean
@@ -190,6 +192,8 @@ local function openApp(app)
 			PhoneOS.items()
 		elseif app.key == "quests" then
 			PhoneOS.quests()
+		elseif app.key == "road" then
+			PhoneOS.road()
 		elseif app.key == "more" then
 			PhoneOS.more()
 		elseif app.key == "help" then
@@ -596,6 +600,88 @@ function PhoneOS.items()
 	end
 	if n == 0 then
 		plainLabel(m.content, P19.ItemsEmpty, 4)
+	end
+	m.focus()
+end
+
+---------------------------------------------------------------------
+-- batch 4 (user: "easier to see progression and what you need to do next"): the Brain Road.
+-- Every milestone on your path as a road: done ✅, the next one big with a progress bar, a GO button,
+-- and the ones after it 🔒 with what they unlock. Gain = IQ milestones, Lose = the forms down to the rock.
+---------------------------------------------------------------------
+function PhoneOS.road()
+	local st = UI.state or {}
+	local TR = Content.BrainRoad
+	local Brain = require(ReplicatedStorage.Shared.Brain)
+	local m = UI.modal(TR.Title, phoneOpts(Color3.fromRGB(40, 150, 110)))
+	if st.path ~= "Gain" and st.path ~= "Lose" then
+		plainLabel(m.content, TR.NoPath, 1)
+		m.focus()
+		return
+	end
+	local gain = st.path == "Gain"
+	plainLabel(m.content, gain and TR.GainIntro or TR.LoseIntro, 1)
+	-- build the list: { icon, name, gives, done, share }
+	local list = {}
+	if gain then
+		local iq = st.iq or 0
+		local prev = 50
+		for _, ms in ipairs(TR.Gain) do
+			local share = math.clamp((iq - prev) / math.max(1, ms.iq - prev), 0, 1)
+			table.insert(list, { icon = ms.icon, name = ms.name .. "  (IQ " .. ms.iq .. ")", gives = ms.gives, done = iq >= ms.iq and (not ms.job or st.career ~= nil), share = ms.job and iq >= ms.iq and 0.5 or share })
+			prev = ms.iq
+		end
+	else
+		local cells = math.max(1, st.cells or 1)
+		local prevMax = Config.LoseStartCells or 86e9
+		for _, ms in ipairs(TR.Lose) do
+			local s
+			for _, x in ipairs(Brain.Stages) do
+				if x.key == ms.stage then
+					s = x
+				end
+			end
+			if s then
+				local target = math.max(1, s.max)
+				local share = math.clamp((math.log(prevMax) - math.log(cells)) / math.max(0.001, math.log(prevMax) - math.log(target)), 0, 1)
+				table.insert(list, { icon = s.emoji, name = s.name, gives = ms.gives, done = cells <= s.max, share = share })
+				prevMax = math.max(target, 1)
+			end
+		end
+	end
+	local nextShown = false
+	for i, it in ipairs(list) do
+		local isNext = not it.done and not nextShown
+		if isNext then
+			nextShown = true
+		end
+		local card = UI.new("Frame", { BackgroundColor3 = isNext and Color3.fromRGB(255, 248, 225) or (it.done and Color3.fromRGB(225, 245, 230) or Color3.fromRGB(232, 234, 240)), Size = UDim2.new(1, 0, 0, isNext and 104 or 58), LayoutOrder = 10 + i, Parent = m.content })
+		UI.corner(card, 12)
+		UI.stroke(card, isNext and Color3.fromRGB(240, 180, 40) or Color3.fromRGB(0, 0, 0), isNext and 3 or 1, isNext and 0 or 0.8)
+		local dark = isNext or it.done
+		local txt = dark and Color3.fromRGB(40, 40, 50) or Color3.fromRGB(105, 110, 125)
+		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(44, 44), TextScaled = true, Text = it.done and TR.Done or it.icon, Parent = card })
+		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 6), Size = UDim2.new(1, -66, 0, 20), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = txt, Text = (isNext and TR.Now .. "  " or (it.done and "" or TR.Later .. " ")) .. it.name, Parent = card })
+		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 28), Size = UDim2.new(1, -66, 0, 26), TextWrapped = true, TextSize = UI.textSize(12), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.Gotham, TextColor3 = txt, Text = it.gives, Parent = card })
+		if isNext then
+			local bar = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(220, 215, 200), Position = UDim2.new(0, 10, 0, 64), Size = UDim2.new(1, -120, 0, 12), Parent = card })
+			UI.corner(bar, 6)
+			local fill = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(60, 190, 110), Size = UDim2.fromScale(math.clamp(it.share, 0.03, 1), 1), Parent = bar })
+			UI.corner(fill, 6)
+			UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, 78), Size = UDim2.new(1, -120, 0, 18), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(60, 120, 80), Text = string.format(TR.Percent, math.floor(it.share * 100)), Parent = card })
+			UI.button(card, TR.Go, function()
+				m.close()
+				local target = "scroller"
+				if gain then
+					local c = st.career
+					target = (st.iq or 0) < 75 and "library" or (c and "work" or "jobs")
+				end
+				if st.stage and st.stage ~= "human" and st.stage ~= "barelyhuman" then
+					return -- animals: the 🐾 menu is the way (the strip's GO handles it)
+				end
+				PhoneOS.stations.open(target)
+			end, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(96, 44), BackgroundColor3 = UI.Colors.good })
+		end
 	end
 	m.focus()
 end
