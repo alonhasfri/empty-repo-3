@@ -1022,4 +1022,10 @@ function ProjectService.start()
 	local _ = Debris
 end
 
+-- batch 4: the Inventions Lab (InventionLab.lua) builds inventions with one minigame each
+ProjectService.complete = complete
+ProjectService.canDoProjects = canDoProjects
+ProjectService.projectByKey = projectByKey
+ProjectService.isActive = isActive
+
 return ProjectService

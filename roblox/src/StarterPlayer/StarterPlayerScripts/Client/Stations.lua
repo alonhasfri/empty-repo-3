@@ -2041,7 +2041,9 @@ function Stations.lab()
 	end
 	local m = UI.modal("🔬 Major Projects", phoneOpts(Color3.fromRGB(30, 160, 200)))
 	if not r.allowed then
-		UI.label(m.content, tostring(r.why), { TextColor3 = Color3.new(1, 1, 1), LayoutOrder = 1 })
+		UI.label(m.content, "🔒 " .. tostring(r.why), { TextColor3 = Color3.new(1, 1, 1), LayoutOrder = 1 })
+	else
+		UI.label(m.content, Content.InventionLab.Pick, { TextColor3 = Color3.fromRGB(180, 230, 255), LayoutOrder = 1 })
 	end
 	-- 1.9.1: the road to inventing (Lab Assistant → Researcher → Scientist 🔓 → Lead Scientist)
 	if r.ladder and r.ladder.titles then
@@ -2086,8 +2088,22 @@ function Stations.lab()
 	for i, p in ipairs(r.projects) do
 		local status = p.done and "✅ invented" or (p.globalActive and "🌍 active now" or "")
 		local b = UI.button(m.content, p.icon .. "  " .. p.name .. (status ~= "" and ("   " .. status) or "") .. "\n<font size=\"12\">" .. p.unlock .. "</font>", function()
-			if not r.allowed or r.active then
-				resultToast({ ok = false, msg = r.active and "Finish your current project first." or r.why })
+			if not r.allowed then
+				resultToast({ ok = false, msg = r.why })
+				return
+			end
+			-- batch 4: town inventions are built in the Inventions Lab (one minigame each)
+			if not p.space then
+				local go = Remote.call("invlab_go", { key = p.key })
+				if go and go.ok then
+					m.close()
+				else
+					resultToast(go)
+				end
+				return
+			end
+			if r.active then
+				resultToast({ ok = false, msg = "Finish your current project first." })
 				return
 			end
 			local res = Remote.call("project_start", { key = p.key })

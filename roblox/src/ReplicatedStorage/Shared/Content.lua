@@ -2048,6 +2048,26 @@ Content.Items3 = {
 	},
 }
 
+-- batch 4 (coordinator #10): the Inventions Lab
+Content.InventionLab = {
+	HallTitle = "THE INVENTIONS LAB",
+	PortalSign = "🏙 Back to town",
+	Home = "🏙 Back in town. The Inventions Lab will wait for you.",
+	Unknown = "That invention isn't here.",
+	NotHere = "Go to the Inventions Lab to build it (Science Lab → Major Projects).",
+	Reveal = "THE INVENTIONS LAB",
+	RevealSub = "Every invention changes the world for EVERYONE.",
+	Pick = "🔬 Pick an invention: you'll go to the Inventions Lab to build it.",
+	Look = "Tap a machine to look at it.",
+	LookPC = "Point at a machine to look at it. Click to open it.",
+	Does = "<b>What it does:</b> %s",
+	How = "<b>How to build it:</b> play %s. %s",
+	Done = "✅ You invented this. Build it again to switch it back on for everyone.",
+	Active = "🌍 It's switched on right now.",
+	Build = "🔧 BUILD IT",
+	BackHome = "🏙 Back to town",
+}
+
 -- batch 4 (user: "easier to see progression and what you need to do next"): the Brain Road app
 Content.BrainRoad = {
 	App = { icon = "🛣", name = "Brain Road" },
@@ -2420,6 +2440,19 @@ Content.Minigames.Skins = {
 	lose_sign = {
 		sweep = { title = "🌪 Tornado broom", how = "Spin your broom and suck up the silly stuff. Don't suck up the cat!", good = { "🦆", "🍕", "🧦", "🎈" }, bad = { "🐈" } },
 	},
+	-- batch 4: the Inventions Lab, one game per invention
+	inv_teleport = { circuit = { title = "🌀 Align the portal coils", how = "Power the coils in order: tap 1, 2, 3, 4, 5.", board = Color3.fromRGB(40, 20, 70) } },
+	inv_space = { launch = { title = "🚀 Launch test", how = "Pick the angle and power to land the test rocket on target." } },
+	inv_fusion = { rhythm = { title = "☀️ Hold the plasma", how = "Tap when the plasma is inside the green zone to keep the reactor stable." } },
+	inv_hunger = { catch = { title = "🌾 Catch the harvest", how = "Catch the crops for the world's food stores. Dodge the bugs!", basket = "🧺", good = { "🌾", "🍎", "🥕", "🍞" }, bad = { "🐛", "🐜" } } },
+	inv_water = { pipes = { title = "💧 Connect the water", how = "Turn the pipes so clean water reaches the town." } },
+	inv_cure = { xray = { title = "🧬 Find the bad cell", how = "Spot the cell that doesn't belong!" } },
+	inv_translator = { clues = { title = "🗣 Match the words", how = "Match each word to what it means in our language.", pairs = { { "👋 Hola", "Hello" }, { "🍞 Pain", "Bread" }, { "🐕 Hund", "Dog" }, { "🌙 Luna", "Moon" }, { "💧 Agua", "Water" }, { "🏠 Maison", "House" }, { "☀️ Sole", "Sun" }, { "📚 Libro", "Book" } } } },
+	inv_superconductor = { pattern = { title = "🧲 Crystal pattern", how = "What comes next in the crystal pattern?" } },
+	inv_battery = { mop = { title = "🔋 Charge the cells", how = "Empty cells pop up. Tap them to charge them!", dirt = "🔌", clean = "🔋", tile = Color3.fromRGB(40, 60, 50) } },
+	inv_climate = { sweep = { title = "🌍 Clear the smog", how = "Tap the smog clouds away. Don't tap the birds!", good = { "🌫", "☁️", "💨" }, bad = { "🐦" } } },
+	inv_robots = { robot = { title = "🤖 Program the helper", how = "Give the robot the right steps to reach the goal." } },
+	inv_labfood = { order = { title = "🍔 Grow the burger", how = "Build the lab-grown burger on the ticket, from the bottom up." } },
 	-- animals: no words
 	animal_dog = { catch = { title = "🐶 🦴", how = "🦴 = 😋   👟 = 🙅", basket = "🐶", good = { "🦴", "🍖", "🎾" }, bad = { "👟", "🧽" } } },
 	animal_mouse = { catch = { title = "🐭 🧀", how = "🧀 = 😋   🐈 = 🙅", basket = "🐭", good = { "🧀", "🍪" }, bad = { "🐈" } } },

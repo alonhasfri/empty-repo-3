@@ -437,6 +437,24 @@ Config.Bus = {
 	Cooldown = 10, -- after a trip
 	RideSeconds = 3, -- batch 3: the ride scene (bus drives off) before you arrive
 }
+-- batch 4 (coordinator #10): the Inventions Lab, far outside town (ServerScriptService/Services/InventionLab.lua)
+Config.InventionLab = {
+	Center = Vector3.new(9000, 2500, -9000), -- nobody sees it from town
+	Radius = 55, -- the exhibit ring
+	Height = 34,
+	Level = 2, -- minigame difficulty for building
+	-- every invention has its OWN minigame (no repeats); skins in Content.Minigames.Skins.inv_<key>
+	Games = {
+		teleport = "circuit", space = "launch", fusion = "rhythm", hunger = "catch", water = "pipes", cure = "xray",
+		translator = "clues", superconductor = "pattern", battery = "mop", climate = "sweep", robots = "robot", labfood = "order",
+	},
+	Colors = {
+		teleport = Color3.fromRGB(170, 110, 255), space = Color3.fromRGB(255, 140, 60), fusion = Color3.fromRGB(255, 220, 80),
+		hunger = Color3.fromRGB(240, 200, 90), water = Color3.fromRGB(80, 180, 255), cure = Color3.fromRGB(255, 110, 150),
+		translator = Color3.fromRGB(120, 230, 160), superconductor = Color3.fromRGB(90, 230, 255), battery = Color3.fromRGB(120, 255, 120),
+		climate = Color3.fromRGB(110, 210, 120), robots = Color3.fromRGB(200, 210, 230), labfood = Color3.fromRGB(255, 160, 110),
+	},
+}
 -- batch 3: one clean style for floating town labels (Client/WorldLabels.lua)
 Config.WorldLabels = {
 	MaxDistance = 40, -- studs: labels only show when you're close

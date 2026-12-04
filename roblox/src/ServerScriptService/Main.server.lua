@@ -392,6 +392,7 @@ ShopService.start()
 AdminService.start()
 SocialService.start()
 ProjectService.start()
+require(Services.InventionLab).start() -- batch 4: the Inventions Lab, far outside town
 SpaceService.start()
 CastleService.start()
 ConversationService.start()
