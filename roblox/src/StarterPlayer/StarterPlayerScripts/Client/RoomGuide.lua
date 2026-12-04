@@ -1,7 +1,7 @@
 -- RoomGuide.lua (1.9.1, user: "make the inside of the buildings better with clear places you need to go
 -- when you walk into a building").
 -- When you walk into a furnished building:
---   * a "📍 <building>" card says what the place is for and lists the spots you can use (tap one)
+--   * a small "📍 Where to go" pill (batch 3: no pop-up on entering; tap the pill for the list of spots)
 --   * every usable spot gets a glowing floor ring and a floating label
 --   * a glowing path leads from you to the chosen spot and disappears when you arrive
 -- The card folds into a small "📍 Where to go" pill after a few seconds. Spots come from the server
@@ -308,6 +308,11 @@ local function enter(zone: BasePart)
 		decorate(p, floorY)
 	end
 	showCard(key, zone:GetAttribute("Title") or key, spots)
+	-- batch 3 (coordinator #9: "no pop-up when you walk in"): the card starts folded as the small
+	-- "📍 Where to go" pill (tap it for the list). The room itself guides you: glowing rings and labels
+	-- on every spot, and a lit path to the main one.
+	fold()
+	foldAt = 0
 	if spots[1] then
 		RoomGuide.pathTo(spots[1])
 	end
