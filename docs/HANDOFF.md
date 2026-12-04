@@ -1,3 +1,11 @@
+# Handoff (Dec 4, 2026): batch 3 is DONE except 2 items (1.9.7 "Ride the Bus", pushed, NOT published)
+
+- Live game is still 1.9.6. Everything below is pushed on ccr-1a024e9a-2cwl5b, Config.Version = "1.9.7" with its What's new entry.
+- Done (each tested in Studio at iPhone 17 Pro + PC, screens in docs/screens/batch3/): real bus ride (Client/Ride.lua + the Cine.lua kit), 9 new minigames with 2+ per job taking turns (+ Lose and animal versions), the Konami code opens the castle path (Client/Konami.lua, save field konami), cinematic PROMOTED / animal transform / intro (Client/Cutscenes3.lua), drawn feed scenes (Client/FeedScenes.lua), buildings change shape per look + decor overlap cleanup (Client/BuildingShapes.lua, WorldService.declutter), the Items backpack, clean world labels (Client/WorldLabels.lua), no pop-up when entering a room.
+- NOT done: coordinator #10 (Inventions area far off the map, entered from the Science building, reveal cutscene, 3D exhibits, a different minigame per invention); the rest of #9 (room insides redone per brain look). Also: ProximityPrompt restyle, more detailed street-level building models, the jump button over the phone's Watch button.
+- If the Studio MCP tools don't load in a chat, roblox/tools/mcp.js talks to Studio directly: `node roblox/tools/mcp.js seq steps.json` with MCP_STUDIO=<id from list_roblox_studios>. It retries when the link drops. Studio-only test hooks (BindableEvents): Cine SkipHook, MinigameStartHook / MinigameCloseHook, the server-only "testMinigame" event, KonamiTestHook / KonamiRevealTest, CutsceneTestHook, ShapesTestHook, ItemsTestHook. openStation now also opens phone apps.
+- Test account: Gain, 70B cells, Cashier "Shift Lead", castle path unlocked, owns every secret invention.
+
 # Handoff (Dec 3, 2026 late): 1.9.6 PUBLISHED with the full 3D UI
 
 - 1.9.6 "Brain Looks" is LIVE (published Dec 3 ~11:15 PM over the public Lose/Gain a Brain Cell, commit 24f3a97).

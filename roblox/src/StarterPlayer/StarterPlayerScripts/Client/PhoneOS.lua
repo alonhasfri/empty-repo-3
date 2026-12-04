@@ -545,6 +545,7 @@ function PhoneOS.items()
 		local c = UI.new("TextButton", { Text = "", AutoButtonColor = true, BackgroundColor3 = item.locked and Color3.fromRGB(80, 60, 45) or Color3.fromRGB(255, 244, 220), LayoutOrder = n, Parent = shelf })
 		UI.corner(c, 12)
 		UI.stroke(c, item.locked and Color3.fromRGB(60, 40, 30) or Color3.fromRGB(230, 180, 90), 2, 0)
+		UI.addLip(c, c.BackgroundColor3:Lerp(Color3.new(0, 0, 0), 0.35), 4) -- the batch 2 3D block edge
 		-- the wooden plank under each card (the shelf board)
 		UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(70, 45, 25), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.new(1.06, 0, 0, 8), Parent = c })
 		UI.icon(c, (not item.locked) and item.key or nil, item.locked and "❔" or item.icon, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(56, 56) })
