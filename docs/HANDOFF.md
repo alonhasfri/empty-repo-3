@@ -1,3 +1,11 @@
+# Handoff (Dec 4, 2026, later): batch 4 gameplay is DONE (1.9.8 "Brain Road", pushed, NOT published)
+
+- After batch 3, at the user's request: realistic neutral town for the regular + smart looks (no warm colours) and Client/MapSync.lua (the ~19,000 old-map parts follow every look). CLAUDE.md art rules updated.
+- Batch 4 (user picked from Gemini's ideas via the coordinator): 🛣 Brain Road app + unlock celebrations (PhoneOS.road, Cutscenes3.milestone); the Inventions Lab far off-map (Services/InventionLab.lua + Client/InventionLab.lua; one minigame per invention, Config.InventionLab); 🎡 free Daily Spin + wardrobe + 🌠 Meteor Shower every hour at :30 (Services/CosmeticService.lua, Client/MeteorHud.lua); equal endings, trophies and Prestige (Services/EndgameService.lua, Cutscenes3.party). Screens in docs/screens/batch4/.
+- Not picked yet from Gemini's list (the "quick wins"): Vs Mode open to everyone, secret animal routes (doggy doors, vents, dirt tunnels), funnier/softer dumb effects on phones. Co-op doors also not done.
+- New save fields (all nil-safe): cosmetics {owned, hat, trail}, spinDay, endings, prestige (+ konami from batch 3). New staff commands: meteors, freespin.
+- Test account: Gain 70B, Lead Scientist, owns the Sparkle Trail and the Chaos Crown, Prestige 2 or so.
+
 # Handoff (Dec 4, 2026): batch 3 is DONE except 2 items (1.9.7 "Ride the Bus", pushed, NOT published)
 
 - Live game is still 1.9.6. Everything below is pushed on ccr-1a024e9a-2cwl5b, Config.Version = "1.9.7" with its What's new entry.

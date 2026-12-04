@@ -669,20 +669,20 @@ function PhoneOS.road()
 		if isNext then
 			nextShown = true
 		end
-		local card = UI.new("Frame", { BackgroundColor3 = isNext and Color3.fromRGB(255, 248, 225) or (it.done and Color3.fromRGB(225, 245, 230) or Color3.fromRGB(232, 234, 240)), Size = UDim2.new(1, 0, 0, isNext and 104 or 58), LayoutOrder = 10 + i, Parent = m.content })
+		local card = UI.new("Frame", { BackgroundColor3 = isNext and Color3.fromRGB(255, 248, 225) or (it.done and Color3.fromRGB(225, 245, 230) or Color3.fromRGB(232, 234, 240)), Size = UDim2.new(1, 0, 0, isNext and 116 or 70), LayoutOrder = 10 + i, Parent = m.content })
 		UI.corner(card, 12)
 		UI.stroke(card, isNext and Color3.fromRGB(240, 180, 40) or Color3.fromRGB(0, 0, 0), isNext and 3 or 1, isNext and 0 or 0.8)
 		local dark = isNext or it.done
 		local txt = dark and Color3.fromRGB(40, 40, 50) or Color3.fromRGB(105, 110, 125)
 		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(44, 44), TextScaled = true, Text = it.done and TR.Done or it.icon, Parent = card })
 		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 6), Size = UDim2.new(1, -66, 0, 20), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = txt, Text = (isNext and TR.Now .. "  " or (it.done and "" or TR.Later .. " ")) .. it.name, Parent = card })
-		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 28), Size = UDim2.new(1, -66, 0, 26), TextWrapped = true, TextSize = UI.textSize(12), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.Gotham, TextColor3 = txt, Text = it.gives, Parent = card })
+		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 28), Size = UDim2.new(1, -66, 0, 38), TextWrapped = true, TextScaled = true, TextSize = UI.textSize(12), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.Gotham, TextColor3 = txt, Text = it.gives, Parent = card }, { UI.new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8 }) })
 		if isNext then
-			local bar = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(220, 215, 200), Position = UDim2.new(0, 10, 0, 64), Size = UDim2.new(1, -120, 0, 12), Parent = card })
+			local bar = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(220, 215, 200), Position = UDim2.new(0, 10, 0, 74), Size = UDim2.new(1, -120, 0, 12), Parent = card })
 			UI.corner(bar, 6)
 			local fill = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(60, 190, 110), Size = UDim2.fromScale(math.clamp(it.share, 0.03, 1), 1), Parent = bar })
 			UI.corner(fill, 6)
-			UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, 78), Size = UDim2.new(1, -120, 0, 18), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(60, 120, 80), Text = string.format(TR.Percent, math.floor(it.share * 100)), Parent = card })
+			UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, 90), Size = UDim2.new(1, -120, 0, 18), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(60, 120, 80), Text = string.format(TR.Percent, math.floor(it.share * 100)), Parent = card })
 			UI.button(card, TR.Go, function()
 				m.close()
 				local target = "scroller"
