@@ -60,6 +60,18 @@ Config.Rates = {
 	MinLoss = 1, -- the smallest loss per point (so you can actually reach 0)
 }
 
+-- Vacation checks (Dec 12): balance switches. The LIVE values below keep the game exactly as it was.
+-- The "proposed" values come from docs/vacation/balance_sim.py (see docs/vacation/BALANCE_2.md); copy them in
+-- and play-test to try the new balance.
+Config.Balance = {
+	LibraryCooldown = 0, -- proposed 15: seconds between Library books (only 8 facts + no wait = smart ending in 12 min)
+	LibraryRepeatFactor = 1, -- proposed 0.5: points for a fact you already answered right this session
+	TheaterCooldown = 0, -- proposed 15: the same for the Jack B Movies theater
+	LoseJobMult = 1, -- proposed 3: Lose joke jobs paid 1-1.5 points (scrolling gives ~20x more)
+	AnimalLose = {}, -- proposed { { below = 1e6, mult = 2 }, { below = 2e9, mult = 1.5 } }: faster Lose below Dog
+	ComebackStartCells = 1, -- proposed 50e9: "come back smart" start (1 cell = ~2 h back to IQ 200)
+}
+
 -- Multipliers shrink as you climb. Applied to each gain, never to your total.
 Config.GainMultipliers = {
 	{ below = 1e6, mult = 999, label = "🔥🔥 MEGA ULTRA ×999 BRAIN BOOST 🔥🔥" },
@@ -515,6 +527,20 @@ Config.ComebackMakeoverIQ = 145 -- Comeback players who reach this get Complete 
 ---------------------------------------------------------------------
 -- SAVING
 ---------------------------------------------------------------------
+-- vacation checks: SMOOTH RESTYLE. When the brain look changes (join, brain thresholds, Low detail), the restyle
+-- work (Styled parts, building tops, decor, auto textures, map assets) is spread over many frames with a small
+-- time budget per frame, one job after another, instead of freezing a phone for ~1 s. A newer look cancels an
+-- older one that is still running. OFF = exactly the old behaviour. See docs/vacation/SMOOTH_RESTYLE.md.
+Config.SmoothRestyle = {
+	Enabled = false, -- turn on to test in Studio (phone emulator + MicroProfiler)
+	BudgetMs = 4, -- milliseconds of restyle work per frame on PC / tablet
+	PhoneBudgetMs = 2, -- milliseconds per frame on phones (UI.isPhone)
+	MapSyncPerFrame = 400, -- at most this many map asset parts per frame (on top of the time budget)
+	NearFirstRadius = 250, -- studs: Styled parts this close to the camera are restyled first (0 = off)
+	MapSyncPavementOnly = true, -- switching between two realistic looks only repaints the "Pavement" parts
+	LowGraphicsChunk = true, -- Low detail's whole-world scan is spread over frames too
+	ProbeWaitMax = 30, -- seconds: the auto Low detail FPS test waits at most this long for the restyle to finish
+}
 Config.DataStoreName = "BrainCellData_v1"
 Config.AutosaveSeconds = 60
 

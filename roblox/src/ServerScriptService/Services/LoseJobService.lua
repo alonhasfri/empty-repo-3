@@ -60,7 +60,7 @@ MinigameService.handlers.losejob = function(player, round, score, passed)
 		return {}
 	end
 	data.coins = (data.coins or 0) + job.coins
-	BrainService.lose(player, job.lose, "losejob")
+	BrainService.lose(player, job.lose * (Config.Balance and Config.Balance.LoseJobMult or 1), "losejob") -- vacation checks: LoseJobMult (live: 1)
 	BrainService.toast(player, string.format(TJ.Paid, TJ.Jobs[id].icon, job.coins), "CartoonBoing")
 	BrainService.push(player)
 	return { coins = job.coins }

@@ -33,6 +33,11 @@ JOBS = [  # id, minIQ, coinsPerMinute  (Content.Jobs, the Gain path)
     ("lawyer", 125, 15), ("scientist", 135, 20),
 ]
 COMEBACK_JOBS = [("janitor", -999, 2), ("sweeper", -999, 3)]  # comebackOnly jobs
+# Config.Balance switches (vacation checks). LIVE = today's game, PROPOSED = the suggested new numbers.
+LIVE = dict(LibraryCooldown=0, LibraryRepeatFactor=1, LibraryFacts=8, LoseJobMult=1, AnimalLose=[], ComebackStartCells=1)
+PROPOSED = dict(LibraryCooldown=15, LibraryRepeatFactor=0.5, LibraryFacts=52, LoseJobMult=3,
+                AnimalLose=[(1e6, 2), (2e9, 1.5)], ComebackStartCells=50e9)
+BAL = dict(LIVE)
 STAGES = [  # Lose path milestones (Brain.Stages max cells)
     ("Barely Human (45B)", 45e9), ("Dog", 2e9), ("Octopus", 500e6), ("Mouse", 70e6),
     ("Honeybee", 1e6), ("Fruit Fly", 140000), ("Worm", 302), ("Rock = chaos ending", 0),
@@ -61,7 +66,12 @@ def gain(c, pts):  # BrainService.gain on the Gain path
 
 
 def lose(c, pts):  # BrainService.lose on the Lose path
-    return max(0.0, c - min(c, max(c * LOSE_RATE * pts, MIN_LOSS * pts)))
+    amt = max(c * LOSE_RATE * pts, MIN_LOSS * pts)
+    for below, m in BAL["AnimalLose"]:
+        if c < below:
+            amt *= m
+            break
+    return max(0.0, c - min(c, amt))
 
 
 def level_iq(min_iq, lvl):
@@ -77,6 +87,7 @@ def sim_gain(name, start, library_share, job_cycle, active=1.0, success=0.85, li
     hits = {}
     job, lvl, xp, coins = None, 1, 0, 0
     next_golden, next_event = 75, 120
+    seen = set()
     ms = [(f"IQ {q}", cells_for_iq(q)) for q in (100, 120, 140)] + [
         ("Astronaut (IQ 160)", cells_for_iq(160)), ("World's Smartest = smart ending (IQ 200)", cells_for_iq(200))]
 
@@ -95,9 +106,11 @@ def sim_gain(name, start, library_share, job_cycle, active=1.0, success=0.85, li
         if rnd.random() > active:  # idle / walking / chatting
             t += 10
         elif rnd.random() < library_share:
-            t += LIBRARY_READ + 2
+            t += max(LIBRARY_READ + 2, BAL["LibraryCooldown"])
             if rnd.random() < 0.95:
-                c = gain(c, LIBRARY_POINTS)
+                fact = rnd.randrange(BAL["LibraryFacts"])
+                c = gain(c, LIBRARY_POINTS * (BAL["LibraryRepeatFactor"] if fact in seen else 1))
+                seen.add(fact)
         elif job:
             t += job_cycle
             if rnd.random() < success:
@@ -150,11 +163,11 @@ def sim_lose(name, mode, limit_min=600, seed=2):
                 emb += 40  # viral
         elif mode == "lose_jobs":  # only the Lose joke jobs (1-1.5 pts per ~35 s round)
             dt = 35
-            c = lose(c, 1.2)
+            c = lose(c, 1.2 * BAL["LoseJobMult"])
         elif mode == "mixed":  # a normal kid: jobs, apps, clickbait, a bit of scrolling
             r = rnd.random()
             if r < 0.3:
-                dt = 35; c = lose(c, 1.2)
+                dt = 35; c = lose(c, 1.2 * BAL["LoseJobMult"])
             elif r < 0.55:
                 dt = 15; c = lose(c, 3); emb += 8  # clickbait
             elif r < 0.75:
@@ -182,18 +195,34 @@ def show(name, hits):
         print(f"   {k:<52} {v:>8.1f}" if isinstance(v, float) else f"   {k:<52} {v:>8}")
 
 
+def run_all():
+    out = []
+    out.append(sim_gain("GAIN - Library spammer (only the Library)", GAIN_START, 1.0, 30))
+    out.append(sim_gain("GAIN - Worker (only job shifts, ~30 s per shift)", GAIN_START, 0.0, 30))
+    out.append(sim_gain("GAIN - Normal kid (jobs + some Library, 70% active)", GAIN_START, 0.25, 32, active=0.7))
+    out.append(sim_gain("GAIN - Come back smart after dying (normal kid)", BAL["ComebackStartCells"], 0.25, 32, active=0.7, comeback=True))
+    out.append(sim_lose("LOSE - Fast scroller", "scroll"))
+    out.append(sim_lose("LOSE - Dumb comment poster", "comments"))
+    out.append(sim_lose("LOSE - Normal kid (mixed)", "mixed"))
+    out.append(sim_lose("LOSE - Only the Lose joke jobs", "lose_jobs"))
+    return out
+
+
 if __name__ == "__main__":
-    print("Minutes of play to reach each milestone (first time).")
-    show(*sim_gain("GAIN - Library spammer (only the Library)", GAIN_START, 1.0, 30))
-    show(*sim_gain("GAIN - Worker (only job shifts, ~30 s per shift)", GAIN_START, 0.0, 30))
-    show(*sim_gain("GAIN - Normal kid (jobs + some Library, 70% active)", GAIN_START, 0.25, 32, active=0.7))
-    show(*sim_gain("GAIN - Come back smart after dying (starts at 1 cell, normal kid)", 1, 0.25, 32, active=0.7, comeback=True))
-    show(*sim_lose("LOSE - Fast scroller", "scroll"))
-    show(*sim_lose("LOSE - Dumb comment poster", "comments"))
-    show(*sim_lose("LOSE - Normal kid (mixed)", "mixed"))
-    show(*sim_lose("LOSE - Only the Lose joke jobs", "lose_jobs"))
-    # per-point numbers that explain the table
-    print("\nOne point at the start: Gain +%.2f%%  Lose -%.1f%%" % (GAIN_RATE * 2 * 100, LOSE_RATE * 100))
-    print("Points needed: Gain 78B -> IQ200: %d   Lose 86B -> 0: %d" % (
-        sum(1 for _ in iter(lambda s=[GAIN_START]: (s.__setitem__(0, gain(s[0], 1)) or s[0]) < cells_for_iq(200), False)) + 1,
-        sum(1 for _ in iter(lambda s=[LOSE_START]: (s.__setitem__(0, lose(s[0], 1)) or s[0]) > 0, False)) + 1))
+    import sys
+    BAL.update(LIVE)
+    before = run_all()
+    BAL.update(PROPOSED)
+    after = run_all()
+    if "--table" in sys.argv:  # markdown before/after table
+        for (name, b), (_, a) in zip(before, after):
+            print(f"\n**{name}**\n\n| Milestone | Now (min) | Proposed (min) |\n|---|---|---|")
+            for k in list(dict.fromkeys(list(b) + list(a))):
+                f = lambda v: "-" if v is None else (f"{v:.0f}" if isinstance(v, int) else f"{v:.1f}")
+                print(f"| {k} | {f(b.get(k))} | {f(a.get(k))} |")
+    else:
+        print("Minutes of play to reach each milestone (first time). NOW = live numbers, NEW = proposed.")
+        for (name, b), (_, a) in zip(before, after):
+            print(f"\n== {name}")
+            for k in list(dict.fromkeys(list(b) + list(a))):
+                print(f"   {k:<52} now {str(round(b[k], 1)) if k in b else '-':>7}   new {str(round(a[k], 1)) if k in a else '-':>7}")

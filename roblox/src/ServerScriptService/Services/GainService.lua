@@ -63,6 +63,11 @@ Net.on("library_get", function(player)
 	if bad then
 		return bad
 	end
+	local CB = Config.Balance
+	local sx = s(player)
+	if CB and CB.LibraryCooldown > 0 and (sx.libraryNext or 0) > os.clock() then -- vacation checks: optional cooldown (live: 0 = off)
+		return { ok = false, msg = string.format("📚 Next book in %d s. Try a job shift meanwhile!", math.ceil(sx.libraryNext - os.clock())) }
+	end
 	local item = pick(Content.Library)
 	s(player).library = { item = item, issued = os.clock() }
 	return { ok = true, text = item.text, q = item.q, options = item.options, wait = Config.LibraryReadSeconds }
@@ -77,10 +82,20 @@ Net.on("library_answer", function(player, d)
 		return { ok = false, msg = "Read it first! (10 seconds)" }
 	end
 	s(player).library = nil
+	local CB = Config.Balance
+	if CB and CB.LibraryCooldown > 0 then
+		s(player).libraryNext = os.clock() + CB.LibraryCooldown
+	end
 	local correct = tonumber(d.choice) == sess.item.answer
 	if correct then
 		local data = DataService.get(player)
 		local points = 2
+		local seen = s(player).librarySeen or {}
+		s(player).librarySeen = seen
+		if seen[sess.item.q] and CB then
+			points *= CB.LibraryRepeatFactor -- vacation checks: a fact you already knew counts less (live: 1 = same)
+		end
+		seen[sess.item.q] = true
 		if data.focusCharges and data.focusCharges > 0 then
 			data.focusCharges -= 1
 			points = 4 -- 1.9.3: Focus Goggles = 2x (was 1.5x)
@@ -98,6 +113,14 @@ Net.on("theater_get", function(player)
 	local bad = guard(player, "Theater")
 	if bad then
 		return bad
+	end
+	local CB = Config.Balance
+	local sx = s(player)
+	if CB and CB.TheaterCooldown > 0 and (sx.theaterNext or 0) > os.clock() then -- vacation checks: optional cooldown (live: 0 = off)
+		return { ok = false, msg = string.format("🎬 Next video in %d s.", math.ceil(sx.theaterNext - os.clock())) }
+	end
+	if CB and CB.TheaterCooldown > 0 then
+		sx.theaterNext = os.clock() + CB.TheaterCooldown
 	end
 	local item = pick(Content.Theater)
 	s(player).theater = { item = item, issued = os.clock() }

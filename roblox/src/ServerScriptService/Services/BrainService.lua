@@ -632,6 +632,13 @@ function BrainService.lose(player, points: number, reason: string?)
 	local amount
 	if data.path == "Lose" then
 		amount = math.max(data.cells * Config.Rates.LoseRate * points, Config.Rates.MinLoss * points) * BrainService.boost.Lose * castleMult(data)
+		-- vacation checks: optional faster Lose in the animal stages (Config.Balance.AnimalLose; live: {} = off)
+		for _, step in ipairs(Config.Balance and Config.Balance.AnimalLose or {}) do
+			if data.cells < step.below then
+				amount *= step.mult
+				break
+			end
+		end
 	else
 		amount = data.cells * 0.002 * points
 	end
@@ -688,7 +695,7 @@ function BrainService.startPath(player, path: string, comeback: boolean?)
 	if path == "Lose" then
 		data.cells = Config.LoseStartCells
 	elseif comeback then
-		data.cells = 1
+		data.cells = Config.Balance and Config.Balance.ComebackStartCells or 1 -- vacation checks (live: 1)
 	else
 		data.cells = Config.GainStartCells
 	end
