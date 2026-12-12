@@ -1254,7 +1254,7 @@ Content.Life = {
 		OnShiftFor = "🟢 On shift: %d min %d s",
 		Payslip = "🧾 PAYSLIP\nJob: %s\nTime: %s min • Tasks done: %d\nWages: 💰 %d\nOn-time bonus: 💰 %d\nTOTAL: 💰 %d\n💳 Paid into your Brain Bank checking.",
 		Tip = "Tip: shifts start every 5 minutes. Walking is free, but it can make you late.",
-		BonusInfo = "On-time bonus: 💰 %d if you clock in within %d s of the start and do at least one task. Wages are only paid while youre clocked in at work.",
+		BonusInfo = "On-time bonus: 💰 %d if you clock in within %d s of the start and do at least one task. Wages are only paid while you're clocked in at work.",
 	},
 	Bank = {
 		Title = "🏦 Brain Bank",
@@ -1288,7 +1288,7 @@ Content.Life = {
 		Warn = { "uh oh…", "wait… 🥴", "brain buffering…", "hmm?" },
 		Ads = {
 			{ title = "🎉 YOU WON!!!", text = "a FREE nothing! tap X to claim (nothing)" },
-			{ title = "🔥 HOT SOCKS", text = "lonely odd SOCKS near you 🧦🧦" },
+			{ title = "🧦 SOCK ALERT", text = "odd SOCKS looking for their pair near you 🧦🧦" },
 			{ title = "💎 1 WEIRD TRICK", text = "doctors HATE this banana 🍌" },
 			{ title = "📢 BRAIN SALE", text = "buy 0 brain cells, get 0 FREE" },
 			{ title = "🎰 SPIN!!!", text = "(just kidding, there's no wheel) 🙃" },
@@ -1534,9 +1534,9 @@ Content.Fun = {
 	},
 	kindergarten = {
 		Title = "🧸 Kindergarten",
-		Lose = "🖍 Eat a crayon (the red one)",
+		Lose = "🖍 Colour on the table (not the paper)",
 		Gain = "🧱 Build the tallest block tower",
-		LoseDone = { "🖍 Tastes like… red. Brain cells drop.", "🎨 You finger-painted your own face." },
+		LoseDone = { "🖍 The table is now art. Brain cells drop.", "🎨 You finger-painted your own face." },
 		GainDone = { "🧱 Your tower is 12 blocks tall! Balance and planning. Brain cells up.", "📖 Show-and-tell: you explained how magnets work!" },
 	},
 	daycare = {
@@ -1622,7 +1622,7 @@ Content.PhoneShop = {
 	ShowTooLoud = "😵 Your case is way too loud to be relaxing. (Try a calm one.)",
 	ScamPitch = "\"Brainzo 99 MEGA. Brand new. Totally real. No box, no charger, no questions!!! 👍👍\"",
 	ScamPrice = "Price: 💰 %d",
-	ScamEffect = "What it does: the seller won't say.",
+	ScamEffect = "What it does: the seller won't say. (Game note: it's a calculator with a sticker. Using it costs a little brain.)",
 	ScamBuy = "Buy it • 💰 %d",
 	ScamUse = "📱 Use my Brainzo 99 MEGA",
 	ScamBought = "📦 You got… a calculator with a sticker on it. 🤡",

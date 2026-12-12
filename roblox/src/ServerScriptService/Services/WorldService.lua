@@ -242,10 +242,12 @@ local function building(o)
 	surfaceSign(board, o.sign or o.name)
 	-- interior light
 	local lamp = p(CFrame.new(0, h - 0.6, 0), Vector3.new(4, 0.4, 4), Color3.fromRGB(255, 250, 230), nil, { Material = Enum.Material.Neon })
-	local light = Instance.new("PointLight")
-	light.Range = math.min(60, math.max(w, d))
-	light.Brightness = 1.2
-	light.Parent = lamp
+	if not o.closed then -- vacation checks: no light inside the ~110 closed buildings nobody can enter (saves phone GPU)
+		local light = Instance.new("PointLight")
+		light.Range = math.min(60, math.max(w, d))
+		light.Brightness = 1.2
+		light.Parent = lamp
+	end
 	return cf, o.size, model
 end
 

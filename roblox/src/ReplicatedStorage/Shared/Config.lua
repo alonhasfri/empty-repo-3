@@ -821,8 +821,8 @@ Config.Commands = {
 	smsg = { min = 2, cat = "Server", label = "Server Message", arg = "text" },
 	secretanimals = { min = 2, cat = "Game", label = "Toggle Secret Animals" },
 	rubberduck = { min = 2, cat = "Game", label = "Secret Invention: Rubber Duck" },
-	schoolbell = { min = 1, cat = "Game", label = "🔔 Ring the School Bell (1.6)", target = true },
-	golden = { min = 1, cat = "Game", label = "✨ Spawn a Golden Brain (1.9.1)", target = true },
+	schoolbell = { min = 1, cat = "Game", label = "🔔 Ring the School Bell (1.6)", target = true, selfBelow = 3 },
+	golden = { min = 1, cat = "Game", label = "✨ Spawn a Golden Brain (1.9.1)", target = true, selfBelow = 3 },
 	lifepack = { min = 4, cat = "Players", label = "👶 Give Life Pack (testing, owner only)", target = true },
 
 	-- Head Moderator

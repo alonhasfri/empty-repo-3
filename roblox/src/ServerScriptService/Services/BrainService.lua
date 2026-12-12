@@ -681,6 +681,7 @@ function BrainService.startPath(player, path: string, comeback: boolean?)
 	data.job = nil
 	data.astroNotified = nil
 	data.worldsSmartest = nil
+	data.smartestTitle = nil -- vacation checks: walking through the other door after the smart ending used to block every later smart ending
 	data.retired = nil
 	data.elephantJoke = nil
 	data.astroTrained = nil
@@ -844,8 +845,11 @@ function BrainService.start()
 				local r = runtime[player]
 				if data and r then
 					if data.path == "Lose" and data.embarrass > 0 then
+						local before = math.ceil(data.embarrass)
 						data.embarrass = math.max(0, data.embarrass - Config.Embarrassment.DecayPerSecond * 0.5)
-						r.dirty = true
+						if math.ceil(data.embarrass) ~= before then -- vacation checks: resend the state once per whole point, not every 0.5 s
+							r.dirty = true
+						end
 					end
 					if r.dirty then
 						flush(player)

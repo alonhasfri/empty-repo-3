@@ -62,6 +62,11 @@ function LowGraphics.set(enabled: boolean)
 	on = enabled
 	if on then
 		remember(Lighting, "GlobalShadows", false)
+		for _, fx in ipairs(Lighting:GetChildren()) do -- vacation checks: glow effects are expensive on weak phones
+			if fx:IsA("BloomEffect") or fx:IsA("SunRaysEffect") or fx:IsA("DepthOfFieldEffect") then
+				remember(fx, "Enabled", false)
+			end
+		end
 		for _, d in ipairs(workspace:GetDescendants()) do
 			dim(d)
 		end

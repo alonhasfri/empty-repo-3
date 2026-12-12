@@ -139,6 +139,9 @@ function DataService.load(player: Player)
 	local function finite(v)
 		return typeof(v) == "number" and v == v and math.abs(v) < 1e15
 	end
+	if not finite(loaded.cells) then -- vacation checks: an old broken (NaN) brain-cell count is repaired too
+		loaded.cells = loaded.path == "Gain" and Config.GainStartCells or Config.LoseStartCells
+	end
 	if not finite(loaded.coins) then
 		loaded.coins = 0
 	end
@@ -182,6 +185,10 @@ function DataService.save(player: Player, release: boolean?)
 	for attempt = 1, tries do
 		local ok, err = pcall(function()
 			store:UpdateAsync(key(player.UserId), function(old)
+				-- vacation checks: a late autosave after a reset / wipe / leave must never write old data back
+				if noSave[player] or (not release and profiles[player] ~= data) then
+					return nil
+				end
 				if old and old.lock and old.lock.job ~= game.JobId then
 					-- another server took over; don't overwrite their newer data
 					return nil

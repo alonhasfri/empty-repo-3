@@ -208,6 +208,11 @@ end)
 
 Net.on("clickbait_close", function(player)
 	local sess = s(player)
+	local now = os.clock() -- vacation checks: one Lose action every 2 s (a script reached 0 cells in 30 s and farmed the 1,000-coin ending)
+	if now - (sess.lastAct or 0) < 2 then
+		return { ok = false }
+	end
+	sess.lastAct = now
 	local cb = sess.clickbait
 	if not cb or not cb.open then
 		return { ok = false }
@@ -295,6 +300,11 @@ end)
 
 Net.on("steal_choose", function(player, d)
 	local sess = s(player)
+	local now = os.clock() -- vacation checks: one Lose action every 2 s (a script reached 0 cells in 30 s and farmed the 1,000-coin ending)
+	if now - (sess.lastAct or 0) < 2 then
+		return { ok = false }
+	end
+	sess.lastAct = now
 	local st = sess.steal
 	if not st or not st.options[d.id] then
 		return { ok = false }
@@ -337,6 +347,11 @@ end)
 
 Net.on("comments_post", function(player, d)
 	local sess = s(player)
+	local now = os.clock() -- vacation checks: one Lose action every 2 s (a script reached 0 cells in 30 s and farmed the 1,000-coin ending)
+	if now - (sess.lastAct or 0) < 2 then
+		return { ok = false }
+	end
+	sess.lastAct = now
 	if not sess.comment then
 		return { ok = false }
 	end

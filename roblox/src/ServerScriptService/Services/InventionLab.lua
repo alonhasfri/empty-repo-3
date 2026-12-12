@@ -215,12 +215,17 @@ Net.on("invlab_build", function(player, d)
 	return MinigameService.begin(player, CL.Games[p.key], "invbuild", CL.Level, { key = p.key, client = { skin = "inv_" .. p.key } })
 end)
 
+local lastBuilt = {} -- vacation checks: at most one finished invention per 30 s per player (a script looped it for brain cells and flooded the shared invention save)
 MinigameService.handlers.invbuild = function(player, round, _score, passed)
 	local key = round.extra and round.extra.key
 	local p = key and projectOf(key)
 	if not passed or not p or not inHall(player) then
 		return {}
 	end
+	if os.clock() - (lastBuilt[player] or -999) < 30 then
+		return {}
+	end
+	lastBuilt[player] = os.clock()
 	local data = DataService.get(player)
 	if data and data.project and data.project.key == p.key then
 		data.project = nil -- an old phase-by-phase project of the same invention is finished too

@@ -289,14 +289,16 @@ H.refreshrank = function(actor)
 end
 
 H.kick = function(actor, target, arg)
-	target:Kick("You were kicked by staff. " .. (arg or ""))
+	-- vacation checks: typed staff reasons go through Roblox's text filter before a player sees them
+	target:Kick("You were kicked by staff. " .. (filterBroadcast(arg or "", actor.UserId) or ""))
 	return target.Name .. " was kicked."
 end
 
 H.warn = function(actor, target, arg)
 	local data = DataService.get(target)
 	table.insert(data.warnings, { by = actor.Name, reason = arg or "", time = os.time() })
-	Net.send(target, "warning", { reason = arg ~= "" and arg or "Please follow the rules." })
+	local shown = arg and arg ~= "" and filterBroadcast(arg, actor.UserId) or nil
+	Net.send(target, "warning", { reason = (shown and shown ~= "") and shown or "Please follow the rules." })
 	return target.Name .. " was warned (" .. #data.warnings .. " total)."
 end
 
@@ -925,6 +927,11 @@ Net.on("quiz_answer", function(player, d)
 	if quiz.winner then
 		return { ok = false, msg = quiz.winner .. " already won!" }
 	end
+	quiz.tried = quiz.tried or {} -- vacation checks: one try per quiz (a script tried all 4 answers)
+	if quiz.tried[player] then
+		return { ok = false, msg = "One try per quiz!" }
+	end
+	quiz.tried[player] = true
 	if tonumber(d.choice) ~= quiz.answer then
 		return { ok = true, msg = "❌ Wrong!" }
 	end

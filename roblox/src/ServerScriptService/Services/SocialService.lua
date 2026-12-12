@@ -62,7 +62,7 @@ local TRICK_QUESTIONS = Content.SocialText.TrickQuestions
 
 local CASES = {
 	"left a banana peel in the hallway",
-	"microwaved a fork",
+	"wore their shoes on their hands",
 	"drove a shopping cart into the fountain",
 	"tried to pay for pizza with a leaf",
 	"walked into the mayor. Twice.",
@@ -70,7 +70,7 @@ local CASES = {
 
 local STATEMENTS = {
 	{ text = "The banana told me to do it.", kind = "dumb", dumb = 3 },
-	{ text = "I thought the fork was a spoon.", kind = "dumb", dumb = 2 },
+	{ text = "I thought the shoes were gloves.", kind = "dumb", dumb = 2 },
 	{ text = "I wasn't even there. I was a rock that day.", kind = "deny", dumb = 2 },
 	{ text = "That wasn't me, that was my twin, Me 2.", kind = "deny", dumb = 3 },
 	{ text = "Here is my evidence: a sock.", kind = "weird", dumb = 3 },
@@ -771,9 +771,13 @@ Net.on("journal_parts", function(player)
 	return { ok = true, parts = HEADLINE_PARTS }
 end)
 
+local journalNext = {} -- vacation checks: one headline a minute (a script could publish 12 a second for free brain cells)
 Net.on("journal_publish", function(player, d)
 	if pathOf(player) ~= "Gain" or iqOf(player) < 100 then
 		return { ok = false }
+	end
+	if (journalNext[player] or 0) > os.clock() then
+		return { ok = false, msg = "📰 The editor needs a minute. Try again soon." }
 	end
 	local s = HEADLINE_PARTS.starts[tonumber(d.s) or 0]
 	local m = HEADLINE_PARTS.subjects[tonumber(d.m) or 0]
@@ -782,6 +786,7 @@ Net.on("journal_publish", function(player, d)
 		return { ok = false, msg = "Pick all three parts." }
 	end
 	local headline = s .. " " .. m .. " " .. e
+	journalNext[player] = os.clock() + 60
 	LoseService.addJournalistHeadline(headline, player.UserId)
 	BrainService.gain(player, 0.5, "journal")
 	return { ok = true, msg = "📰 Published: \"" .. headline .. "\". You'll get brain cells every time a dumb player clicks it." }
@@ -965,6 +970,7 @@ function SocialService.start()
 	Players.PlayerRemoving:Connect(function(p)
 		removeFromQueues(p)
 		inSession[p] = nil
+		journalNext[p] = nil
 	end)
 	task.spawn(function()
 		while true do
