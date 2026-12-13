@@ -17,7 +17,7 @@ Severity: **URGENT** = breaks the game, loses progress or lets cheaters farm; **
 
 How: 4 read-only reviewers in parallel + my own checks; selene (with a Roblox globals list) finds no unknown names; every changed file compiles with `luau-compile`.
 
-### Fixed (14 bugs, one commit each)
+### Fixed (15 bugs, one commit each)
 | # | Where | What broke for the player | Severity |
 |---|---|---|---|
 | 1 | GainService.lua `GainService.reset` | Switching path wiped gadget recharges, so the Pigeon Launcher gave endless coins. Timers now survive a path switch. | URGENT (cheat) |
