@@ -16,6 +16,7 @@ local UI = require(script.Parent.UI)
 local Remote = require(script.Parent.Remote)
 local Minigames = require(script.Parent.Minigames) -- 1.9 job minigames
 local FeedScenes = require(script.Parent.FeedScenes) -- batch 3: drawn scenes in the feeds
+local Rush = require(script.Parent.Rush) -- vacation feature #1: Brainrot / Focus Rush rounds
 
 local player = Players.LocalPlayer
 local C = UI.Colors
@@ -26,6 +27,26 @@ local function event(name: string)
 	if Stations.onEvent then
 		pcall(Stations.onEvent, name)
 	end
+end
+Rush.onEvent = function(name: string)
+	event(name)
+	if name == "rush" then
+		event("scroller") -- a finished round also ticks the tutorial's BrainTok step
+	end
+end
+Rush.route = function(key)
+	if Stations.route then
+		Stations.route(key)
+	end
+end
+
+-- vacation feature #1: the big Rush button on top of a feed (only when the server says Rush is on for you)
+local function rushButton(parent, order: number, mode: string?)
+	local TR = Content.Rush
+	local text = mode == "gain" and TR.GainButton or (mode == "animal" and "⚡ ▶" or TR.LoseButton)
+	return UI.button(parent, text, function()
+		Rush.open()
+	end, { LayoutOrder = order, Size = UDim2.new(1, 0, 0, math.max(UI.minTouch(), 52)), TextSize = UI.textSize(20), BackgroundColor3 = mode == "gain" and Color3.fromRGB(40, 140, 230) or Color3.fromRGB(255, 40, 120) })
 end
 
 local function resultToast(r)
@@ -436,7 +457,11 @@ SCENES.rocket = function(canvas, alive)
 end
 
 function Stations.scroller()
+	local rushOn, rushInfo = Rush.available() -- vacation feature #1
 	local m = UI.modal("📱 BrainTok", phoneOpts(Color3.fromRGB(255, 40, 120)))
+	if rushOn then
+		rushButton(m.content, 0, rushInfo.mode)
+	end
 	local phone = UI.new("Frame", {
 		BackgroundColor3 = Color3.fromRGB(10, 10, 14),
 		Size = UDim2.new(1, 0, 0, 380),
@@ -448,12 +473,15 @@ function Stations.scroller()
 	-- fill the phone screen, whatever the device
 	task.defer(function()
 		local h = m.content.AbsoluteSize.Y / math.max(0.1, UI.D)
-		phone.Size = UDim2.new(1, 0, 0, math.max(220, h - 92))
+		phone.Size = UDim2.new(1, 0, 0, math.max(220, h - 92 - (rushOn and 62 or 0) - 30))
 	end)
 	local swipes = 0
+	local ended = false
 	local current = nil
 	local token = 0
 	local stats = UI.label(m.content, "", { TextColor3 = Color3.fromRGB(180, 180, 195), TextXAlignment = Enum.TextXAlignment.Center, TextSize = UI.textSize(12), LayoutOrder = 3 })
+	-- vacation feature #1: honest line, the feed pays nothing (Roblox Aug 2026 rule)
+	UI.label(m.content, Content.Rush.FreeFeed, { TextColor3 = Color3.fromRGB(255, 200, 90), TextXAlignment = Enum.TextXAlignment.Center, TextSize = UI.textSize(13), LayoutOrder = 4 })
 
 	local function showVideo()
 		token += 1
@@ -534,12 +562,33 @@ function Stations.scroller()
 		end
 	end
 
+	-- vacation feature #1: a natural stop. After FeedEndAfter swipes the feed shows an end card.
+	local function endCard()
+		ended = true
+		token += 1
+		local card = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(20, 20, 28), Size = UDim2.fromScale(1, 1), ZIndex = 40, Parent = phone })
+		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.08, 0.2), Size = UDim2.fromScale(0.84, 0.4), TextScaled = true, TextWrapped = true, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1), Text = rushOn and Content.Rush.FeedEndRush or Content.Rush.FeedEnd, ZIndex = 41, Parent = card })
+		if rushOn then
+			local b = UI.button(card, Content.Rush.LoseButton, function()
+				Rush.open()
+			end, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.new(0.84, 0, 0, math.max(UI.minTouch(), 52)), BackgroundColor3 = Color3.fromRGB(255, 40, 120) })
+			b.ZIndex = 42
+		end
+	end
+
 	local function swipe()
+		if ended then
+			return
+		end
 		local r = Remote.call("scroll_swipe")
 		if r.ok then
 			event("scroller")
 			swipes += 1
 			stats.Text = "Swipes: " .. swipes .. "  •  attention span: " .. math.max(0, 100 - swipes * 3) .. "%"
+			if swipes >= (Config.Rush and Config.Rush.FeedEndAfter or 25) then
+				endCard()
+				return
+			end
 			showVideo()
 		elseif r.msg then
 			resultToast(r)
@@ -572,7 +621,12 @@ function Stations.braintalks()
 		return
 	end
 	event("braintalks")
+	local rushOn, rushInfo = Rush.available() -- vacation feature #1
 	local m = UI.modal(T.Title, phoneOpts(Color3.fromRGB(60, 140, 230)))
+	if rushOn then
+		rushButton(m.content, 0, rushInfo.mode)
+	end
+	UI.label(m.content, Content.Rush.FreeTalks, { TextColor3 = Color3.fromRGB(255, 200, 90), TextXAlignment = Enum.TextXAlignment.Center, TextSize = UI.textSize(13), LayoutOrder = 1 })
 	-- batch 2: the intro bar sat on top of the clip picture; it is now a toast, once per visit to the game
 	if not talksIntroShown then
 		talksIntroShown = true
@@ -598,7 +652,7 @@ function Stations.braintalks()
 	local sceneToken = 0
 	task.defer(function()
 		local h = m.content.AbsoluteSize.Y / math.max(0.1, UI.D)
-		card.Size = UDim2.new(1, 0, 0, math.clamp(h - 78, 120, 260)) -- batch 3: the post fills the phone
+		card.Size = UDim2.new(1, 0, 0, math.clamp(h - 78 - (rushOn and 62 or 0) - 30, 120, 260)) -- batch 3: the post fills the phone (vacation #1: minus the Rush button + line)
 	end)
 	local bar = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(90, 200, 255), BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -5), Size = UDim2.new(0, 0, 0, 5), Parent = card })
 	local streak = UI.label(m.content, "", { TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Color3.fromRGB(255, 200, 90), LayoutOrder = 3 })
@@ -635,8 +689,9 @@ function Stations.braintalks()
 	end
 
 	local watchBtn
+	local acts, talksEnded = 0, false -- vacation feature #1: the free feed has a natural end
 	local function act(action: string)
-		if busy or not clip or not m.alive() then
+		if busy or talksEnded or not clip or not m.alive() then
 			return
 		end
 		busy = true
@@ -662,6 +717,19 @@ function Stations.braintalks()
 		local good = r.kind == "learned" or r.kind == "dodged"
 		UI.toast(r.msg, good and C.good or (r.kind == "warned" and C.gold or C.bad), 3)
 		UI.sound(good and "NotificationPing" or "SadTrombone", 0.35)
+		acts += 1
+		if acts >= (Config.Rush and Config.Rush.FeedEndAfter or 25) then
+			talksEnded = true
+			title.Text = Content.Rush.TalksEnd
+			sceneToken += 1
+			for _, ch in ipairs(sceneBox:GetChildren()) do
+				if ch ~= icon and not ch:IsA("UICorner") then
+					ch:Destroy()
+				end
+			end
+			icon.Text = "📚"
+			return
+		end
 		show(r.clip, r.streak)
 	end
 	UI.button(row, T.Skip, function()

@@ -479,6 +479,8 @@ Content.Rush = {
 		worm = { good = { "🍂", "🍃", "🥬", "🍄" }, bad = { "🧱", "🔩", "🪨", "🔧", "⚙" } },
 	},
 	AnimalUse = { octopus = "dog", mouse = "dog", bee = "fly", tardigrade = "worm", microbe = "worm" }, -- other animals use the nearest set
+	TutorialTitle = "BRAINROT RUSH!",
+	TutorialDesc = "Open 📱 Phone → BrainTok → ⚡ Rush. Tap the dumbest clip for 30 seconds.",
 	AnimalHow = "👆 🎾",
 	AnimalPay = "🧠💧💧💧",
 	Updates = "Brainrot Rush: BrainTok swipes are just for fun now. Play 30-second Rush rounds instead (Focus Rush on the Gain path).",

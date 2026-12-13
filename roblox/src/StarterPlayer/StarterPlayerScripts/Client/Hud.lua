@@ -620,7 +620,8 @@ local TUTORIAL = {
 		{ event = "clickbait", title = "CLICK THE CLICKBAIT!", desc = "Open 📱 Phone → ClickNews and fall for the dumbest headline." },
 		{ event = "steal", title = "PLAY A COPYCAT GAME!", desc = "Open 📱 Phone → Steal A and pick the dumbest game." },
 		{ event = "comments", title = "POST A DUMB COMMENT!", desc = "Open 📱 Phone → Comments. Dumber = more cells lost." },
-		{ event = "scroller", title = "DOOMSCROLL!", desc = "Open 📱 Phone → BrainTok and swipe through videos." },
+		-- vacation feature #1: with Brainrot Rush on, the step points at a Rush round (a round also counts as "scroller")
+		Config.Features.BrainrotRush == true and { event = "scroller", title = Content.Rush.TutorialTitle, desc = Content.Rush.TutorialDesc } or { event = "scroller", title = "DOOMSCROLL!", desc = "Open 📱 Phone → BrainTok and swipe through videos." },
 	},
 	Gain = {
 		{ event = "library", title = "READ A BOOK!", desc = "Tap 📚 Library, read for 10 seconds, then answer." },
