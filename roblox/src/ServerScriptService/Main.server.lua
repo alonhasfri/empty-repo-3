@@ -330,6 +330,7 @@ local function onPlayerAdded(player: Player)
 	task.spawn(function()
 		pcall(GainService.giveGadgetTools, player)
 		pcall(require(Services.CosmeticService).wear, player)
+		pcall(require(Services.MachineService).refresh, player) -- machines you invented, same problem
 	end)
 
 	local firstSpawn = true
