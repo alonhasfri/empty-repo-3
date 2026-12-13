@@ -889,9 +889,12 @@ function Rooms.furnish(key: string, rcf: CFrame, half: Vector3, outsideKey: stri
 	-- With the room pass on, the lamps go up later with the inner walls, sized to the smaller room.
 	if not compact then
 		lampGrid(rcf, -half.X, half.X, -half.Z, half.Z, Config.Rooms.LampHeight)
+		Rooms.Buildings[key].lit = true
+	elseif Rooms.shellLater and Rooms.shellsStarted() then
+		Rooms.shellLater(key) -- furnished after the town was built (the shell pass already ran)
 	end
 	-- Exit door: a lit EXIT sign above the doorway (inside) and a Leave prompt by the door
-	local exitY = compact and math.min(14.6, RP.CeilingHeight - 0.9) or 14.6 -- stays under the lower ceiling
+	local exitY = compact and math.min(14.6, RP.CeilingHeight - 0.35) or 14.6 -- stays under the lower ceiling
 	local exitSign = box(folder, rcf * CFrame.new(0, exitY, -half.Z + 0.9) * CFrame.Angles(0, PI, 0), Vector3.new(6, 1.6, 0.3), Color3.fromRGB(40, 200, 90), Enum.Material.Neon)
 	exitSign.Name = "ExitSign_" .. key
 	CollectionService:RemoveTag(exitSign, "Styled")
@@ -955,6 +958,337 @@ local function markPrompt(pp: Instance)
 	CollectionService:AddTag(parent, "RoomSpot")
 end
 
+---------------------------------------------------------------------
+-- Dec 13 room pass: inner walls, a lower ceiling, lamps and a little decor. Built once the whole town is
+-- up, and sized so every prompt, seat and conversation spot (ours AND other services' stations) stays
+-- inside with room to spare. Furniture that pokes into the smaller room makes it grow; things far
+-- outside it are simply left behind the new walls. The outside of the building does not change.
+---------------------------------------------------------------------
+local shellsStarted = false
+function Rooms.shellsStarted(): boolean
+	return shellsStarted
+end
+
+local function promptPos(pp: Instance): (Vector3?, Instance?)
+	local parent = pp.Parent
+	if not parent then
+		return nil, nil
+	end
+	if parent:IsA("BasePart") then
+		return parent.Position, parent
+	elseif parent:IsA("Attachment") then
+		return parent.WorldPosition, parent.Parent
+	elseif parent:IsA("Model") then
+		return parent:GetPivot().Position, parent
+	end
+	return nil, nil
+end
+
+-- A part's box in the building's own space: x0, x1, y1 (top), z0, z1
+local function localBounds(rcf: CFrame, p: BasePart)
+	local rel = rcf:ToObjectSpace(p.CFrame)
+	local h = p.Size / 2
+	local X, Y, Z = rel.XVector, rel.YVector, rel.ZVector
+	local ex = math.abs(X.X) * h.X + math.abs(Y.X) * h.Y + math.abs(Z.X) * h.Z
+	local ey = math.abs(X.Y) * h.X + math.abs(Y.Y) * h.Y + math.abs(Z.Y) * h.Z
+	local ez = math.abs(X.Z) * h.X + math.abs(Y.Z) * h.Y + math.abs(Z.Z) * h.Z
+	local c = rel.Position
+	return c.X - ex, c.X + ex, c.Y + ey, c.Z - ez, c.Z + ez
+end
+
+local function inCharacter(p: Instance): boolean
+	local m = p:FindFirstAncestorWhichIsA("Model")
+	return m ~= nil and Players:GetPlayerFromCharacter(m) ~= nil
+end
+
+-- Anchored parts inside a box of the building's own space (x0..x1, y0..y1, z0..z1), ignoring floors and walls
+local function partsIn(b, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, ignore)
+	local size = Vector3.new(math.max(0.2, x1 - x0), math.max(0.2, y1 - y0), math.max(0.2, z1 - z0))
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore or { zoneFolder }
+	local found = workspace:GetPartBoundsInBox(b.cf * CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), size, params)
+	local list = {}
+	for _, p in ipairs(found) do
+		if p.Anchored and p.Size.X < b.half.X * 1.6 and p.Size.Z < b.half.Z * 1.6 and not inCharacter(p) then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+local function noShadow(m)
+	if typeof(m) == "Instance" then
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.CastShadow = false
+			end
+		end
+	end
+	return m
+end
+
+local DECOR_COLORS = { Color3.fromRGB(86, 120, 160), Color3.fromRGB(70, 140, 130), Color3.fromRGB(120, 130, 150), Color3.fromRGB(96, 150, 104), Color3.fromRGB(150, 160, 175) }
+
+-- A few cheap props per room: a waiting corner by the door, a low partition, corner plants, wall posters
+local function decorate(key: string, b, must, shell: Model)
+	local rcf, inner = b.cf, b.inner
+	local X, front, back = inner.x, inner.front, inner.back
+	local budget = RP.MaxDecorParts or 25
+	local used = 0
+	local function at(x: number, z: number, yaw: number?): CFrame
+		return rcf * CFrame.new(x, 0.5, z) * CFrame.Angles(0, yaw or 0, 0)
+	end
+	-- is this floor area inside the room, away from every prompt and empty up to height y1?
+	local function free(x0: number, x1: number, z0: number, z1: number, y1: number, wallMounted: boolean?): boolean
+		if x0 < -X - 0.5 or x1 > X + 0.5 or z0 < front or z1 > back + 0.5 then
+			return false
+		end
+		if not wallMounted then
+			for _, m in ipairs(must) do
+				if m[2] > x0 and m[1] < x1 and m[4] > z0 and m[3] < z1 then
+					return false
+				end
+			end
+		end
+		return #partsIn(b, x0, x1, wallMounted and 4 or 0.6, y1, z0, z1, { zoneFolder, shell }) == 0
+	end
+	local function spend(n: number): boolean
+		if used + n > budget then
+			return false
+		end
+		used += n
+		return true
+	end
+	local sides = { 1, -1 }
+	if key:len() % 2 == 0 then -- not every room has its waiting corner on the same side
+		sides = { -1, 1 }
+	end
+	-- 1) waiting corner near the door: rug + two sofas facing each other + a coffee table (12 parts)
+	local clusterSide = nil
+	if X >= 20 then
+		for _, sx in ipairs(sides) do
+			local cx, cz = sx * (X - 5.5), front + 6.5
+			if free(cx - 4.6, cx + 4.6, cz - 5, cz + 5, 5) and spend(12) then
+				K.rug(at(cx, cz), 9, 10, DECOR_COLORS[(key:len() % #DECOR_COLORS) + 1])
+				local sofa = Color3.fromRGB(110, 118, 132)
+				noShadow(K.couch(at(cx, cz - 2.8, PI), sofa))
+				noShadow(K.couch(at(cx, cz + 2.8, 0), sofa))
+				local t = box(folder, at(cx, cz) * CFrame.new(0, 0.8, 0), Vector3.new(4, 1.6, 1.8), DARKWOOD, Enum.Material.Wood, { CastShadow = false })
+				t.Name = "CoffeeTable"
+				clusterSide = sx
+				break
+			end
+		end
+	end
+	-- 2) a low partition with a plant on the other front side (3 parts)
+	if X >= 16 then
+		for _, sx in ipairs(sides) do
+			if sx ~= clusterSide then
+				local px, zc = sx * (X - 7), front + 7
+				local lo, hi = math.min(px, sx * (X - 1)), math.max(px, sx * (X - 1))
+				if free(lo - 0.6, hi + 0.6, zc - 5.5, zc + 4.5, 5) and spend(3) then
+					local part = box(folder, at(px, zc) * CFrame.new(0, 2.25, 0), Vector3.new(1, 4.5, 8), Color3.fromRGB(150, 158, 170), Enum.Material.Fabric, { CastShadow = false })
+					part.Name = "Partition"
+					noShadow(K.plant(at(sx * (X - 2.5), front + 3)))
+				end
+				break
+			end
+		end
+	end
+	-- 3) plants in the back corners (2 parts each)
+	for _, sx in ipairs({ -1, 1 }) do
+		local x, z = sx * (X - 2), back - 2
+		if free(x - 1.6, x + 1.6, z - 1.6, z + 1.6, 4) and spend(2) then
+			noShadow(K.plant(at(x, z)))
+		end
+	end
+	-- 4) posters on the side walls, then the back wall (1 part each)
+	local sideFace = inner.sideWalls and X or (b.half.X - 1.05)
+	local backFace = inner.backWall and back or (b.half.Z - 1.05)
+	local depth = back - front
+	local n = 0
+	for _, f in ipairs({ 0.45, 0.75 }) do
+		for _, sx in ipairs({ -1, 1 }) do
+			local z = front + depth * f
+			local x = sx * (sideFace - 0.1)
+			if free(math.min(x, sx * (sideFace - 0.7)), math.max(x, sx * (sideFace - 0.7)), z - 1.8, z + 1.8, 9, true) and spend(1) then
+				n += 1
+				local p = box(folder, at(x, z) * CFrame.new(0, 6, 0), Vector3.new(0.15, 4, 3), DECOR_COLORS[(n % #DECOR_COLORS) + 1], Enum.Material.SmoothPlastic, { CastShadow = false, CanCollide = false })
+				p.Name = "Poster"
+			end
+		end
+	end
+	for _, sx in ipairs({ -1, 1 }) do
+		local x, z = sx * X * 0.5, backFace - 0.1
+		if free(x - 2, x + 2, z - 0.6, z + 0.1, 9, true) and spend(1) then
+			n += 1
+			local p = box(folder, at(x, z) * CFrame.new(0, 6, 0), Vector3.new(3, 4, 0.15), DECOR_COLORS[(n % #DECOR_COLORS) + 1], Enum.Material.SmoothPlastic, { CastShadow = false, CanCollide = false })
+			p.Name = "Poster"
+		end
+	end
+end
+
+local function buildShell(key: string)
+	local b = Rooms.Buildings[key]
+	if not b or b.shell or not roomPassOn(key) then
+		return
+	end
+	local rcf, half = b.cf, b.half
+	local T = RP.WallThickness or 1
+	local edgeX, edgeZ = half.X - 1.1, half.Z - 1.1 -- just inside the outer walls
+	local front = -edgeZ
+	local minH = math.min(RP.MinHalfWidth or 12, edgeX)
+	local M = RP.Margin or 3
+	-- start small: single things were pulled to x*k and z*k - (1-k)*half.Z/2, so the old far wall lands at half.Z*(1.5k - 0.5)
+	local X = math.clamp(half.X * RP.Scale, minH, edgeX)
+	local back = math.clamp(half.Z * (1.5 * RP.Scale - 0.5), math.min(front + minH * 2, edgeZ), edgeZ)
+	local roomTop = math.max(half.Y - 1.5, RP.CeilingHeight + 1)
+	-- what must stay inside: every prompt (room spots and other services' stations), seat and conversation spot
+	local must = {} -- { x0, x1, z0, z1, top }
+	for _, sp in ipairs(CollectionService:GetTagged("RoomSpot")) do
+		if sp:GetAttribute("GuideBuilding") == key then
+			local pos = (sp:IsA("BasePart") and sp.Position) or (sp:IsA("Model") and sp:GetPivot().Position) or nil
+			if pos then
+				local r = rcf:PointToObjectSpace(pos)
+				table.insert(must, { r.X - M, r.X + M, r.Z - M, r.Z + M, 0 })
+			end
+		end
+	end
+	for _, c in pairs(Rooms.ConvSpots) do
+		for _, cf in ipairs({ c.stand, c.npc }) do
+			if Rooms.buildingAt(cf.Position) == key then
+				local r = rcf:PointToObjectSpace(cf.Position)
+				table.insert(must, { r.X - M, r.X + M, r.Z - M, r.Z + M, 0 })
+			end
+		end
+	end
+	local opt = {}
+	for _, p in ipairs(partsIn(b, -edgeX + 0.5, edgeX - 0.5, 0.55, roomTop, -edgeZ + 0.5, edgeZ - 0.5)) do
+		local x0, x1, y1, z0, z1 = localBounds(rcf, p)
+		if p:IsA("Seat") or p:FindFirstChildWhichIsA("ProximityPrompt") or p:FindFirstChildWhichIsA("ClickDetector") then
+			table.insert(must, { x0 - M, x1 + M, z0 - M, z1 + M, y1 })
+		else
+			table.insert(opt, { x0, x1, z0, z1, y1 })
+		end
+	end
+	local ceilY = 0.5 + RP.CeilingHeight
+	for _, m in ipairs(must) do
+		X = math.max(X, -m[1], m[2])
+		back = math.max(back, m[4])
+		ceilY = math.max(ceilY, m[5] + 0.3)
+	end
+	-- furniture that pokes into the room makes it grow (a few passes, since growing can catch more)
+	local taken = {}
+	for _ = 1, 6 do
+		local grew = false
+		for i, o in ipairs(opt) do
+			if not taken[i] and o[2] > -X and o[1] < X and o[3] < back then
+				taken[i] = true
+				grew = true
+				X = math.max(X, -o[1] + 1, o[2] + 1)
+				back = math.max(back, o[4] + 1)
+				ceilY = math.max(ceilY, o[5] + 0.3)
+			end
+		end
+		if not grew then
+			break
+		end
+	end
+	X = math.min(X, edgeX)
+	back = math.min(back, edgeZ)
+	local sideWalls = X < edgeX - 0.5
+	local backWall = back < edgeZ - 0.5
+	local hasCeiling = ceilY < half.Y - 1
+	local wallTop = hasCeiling and ceilY or half.Y
+	-- the new walls copy the building's own wall colour (a ray to its back wall)
+	local wallColor, wallMat = Color3.fromRGB(226, 226, 222), Enum.Material.Plaster
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = { folder, zoneFolder }
+	local hit = workspace:Raycast((rcf * CFrame.new(0, 5, 0)).Position, rcf.LookVector * -(half.Z + 2), rp)
+	if hit and hit.Instance:GetAttribute("Role") == "wall" then
+		wallColor, wallMat = hit.Instance.Color, hit.Instance.Material
+	end
+	local shell = Instance.new("Model")
+	shell.Name = "RoomShell_" .. key
+	shell.Parent = folder
+	local depth = back - front
+	local H = wallTop - 0.5
+	local function wall(cf: CFrame, size: Vector3)
+		local w = box(shell, rcf * cf, size, wallColor, wallMat, { CastShadow = false })
+		w.Name = "ShellWall"
+		w:SetAttribute("Role", "wall")
+		return w
+	end
+	if sideWalls then
+		for _, sx in ipairs({ -1, 1 }) do
+			wall(CFrame.new(sx * (X + T / 2), 0.5 + H / 2, front + depth / 2), Vector3.new(T, H, depth))
+		end
+	end
+	if backWall then
+		wall(CFrame.new(0, 0.5 + H / 2, back + T / 2), Vector3.new(2 * X + 2 * T, H, T))
+	end
+	if hasCeiling then
+		local c = box(shell, rcf * CFrame.new(0, ceilY + 0.25, front + (depth + T) / 2), Vector3.new(2 * X + 2 * T, 0.5, depth + T), Color3.fromRGB(236, 236, 232), Enum.Material.SmoothPlastic, { CastShadow = false })
+		c.Name = "ShellCeiling"
+	end
+	b.shell = shell
+	b.inner = { x = X, front = front, back = back, ceil = ceilY, sideWalls = sideWalls, backWall = backWall }
+	lampGrid(rcf, -X, X, front, back, hasCeiling and (ceilY - 0.2) or Config.Rooms.LampHeight)
+	b.lit = true
+	if RP.ExtraDecor then
+		local ok, err = pcall(decorate, key, b, must, shell)
+		if not ok then
+			warn("[Rooms] decor " .. key .. ": " .. tostring(err))
+		end
+	end
+end
+
+local function shellSafe(key: string)
+	local ok, err = pcall(buildShell, key)
+	if not ok then
+		warn("[Rooms] shell " .. key .. ": " .. tostring(err))
+	end
+	local b = Rooms.Buildings[key]
+	if b and not b.lit and roomPassOn(key) then -- whatever happened, the room still gets its lamps
+		b.lit = true
+		lampGrid(b.cf, -b.half.X, b.half.X, -b.half.Z, b.half.Z, Config.Rooms.LampHeight)
+	end
+end
+Rooms.shellLater = function(key: string)
+	task.delay(RP.ShellDelay or 3, shellSafe, key)
+end
+
+-- A prompt that shows up later outside a finished smaller room: take that room's inner walls away so it stays reachable
+local function checkShell(pp: Instance)
+	if not RP.Enabled or not pp:IsA("ProximityPrompt") then
+		return
+	end
+	local pos, holder = promptPos(pp)
+	if not pos or not holder or inCharacter(holder) then
+		return
+	end
+	if holder:IsA("BasePart") and not holder.Anchored then -- walking NPCs don't count
+		return
+	end
+	local key = Rooms.buildingAt(pos)
+	local b = key and Rooms.Buildings[key]
+	if not (b and b.shell and b.inner) then
+		return
+	end
+	local r = b.cf:PointToObjectSpace(pos)
+	if math.abs(r.X) > b.inner.x - 1 or r.Z > b.inner.back - 1 then
+		for _, w in ipairs(b.shell:GetChildren()) do
+			if w.Name == "ShellWall" then
+				w:Destroy()
+			end
+		end
+		b.inner.sideWalls, b.inner.backWall = false, false
+		warn("[Rooms] " .. key .. ": a prompt was added outside the smaller room, so its inner walls were removed (" .. pp:GetFullName() .. ")")
+	end
+end
+
 function Rooms.startGuide()
 	for _, d in ipairs(workspace:GetDescendants()) do
 		markPrompt(d)
@@ -962,8 +1296,18 @@ function Rooms.startGuide()
 	workspace.DescendantAdded:Connect(function(d)
 		if d:IsA("ProximityPrompt") then
 			task.defer(markPrompt, d)
+			task.defer(checkShell, d)
 		end
 	end)
+	-- Dec 13 room pass: the smaller rooms go up once every service has placed its stations
+	if RP.Enabled then
+		shellsStarted = true
+		task.delay(RP.ShellDelay or 3, function()
+			for key in pairs(Rooms.Buildings) do
+				shellSafe(key)
+			end
+		end)
+	end
 end
 
 -- Which furnished building is this position in? (nil = outside)
