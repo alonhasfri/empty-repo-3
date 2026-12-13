@@ -1084,8 +1084,8 @@ Config.UIPass = {
 	-- 5: the "Brainville Times" papers in the World's Smartest scene: small, to one side, one at a time, with an X
 	SmallNewspaper = true,
 	NewspaperScale = 0.34, -- share of the screen (was 0.62, dead centre)
-	NewspaperX = 0.7, -- where it sits across the screen (0.5 = centre)
-	NewspaperY = 0.36,
+	NewspaperX = 0.68, -- where it sits across the screen (0.5 = centre): upper right, clear of the jump button
+	NewspaperY = 0.3,
 	-- 9: photo mode buttons
 	PhotoButtonH = 56,
 	PhotoStickerSize = 56,

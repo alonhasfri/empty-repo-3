@@ -678,11 +678,14 @@ function PhoneOS.road()
 		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 6), Size = UDim2.new(1, -66, 0, 20), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = txt, Text = (isNext and TR.Now .. "  " or (it.done and "" or TR.Later .. " ")) .. it.name, Parent = card })
 		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 28), Size = UDim2.new(1, -66, 0, 38), TextWrapped = true, TextScaled = true, TextSize = UI.textSize(12), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.Gotham, TextColor3 = txt, Text = it.gives, Parent = card }, { UI.new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8 }) })
 		if isNext then
-			local bar = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(220, 215, 200), Position = UDim2.new(0, 10, 0, 74), Size = UDim2.new(1, -120, 0, 12), Parent = card })
+			-- UI pass (Dec 13) #11: a slimmer GO, and the bar and "% there" stop well before it (they crowded it)
+			local goSize = (Config.UIPass and Config.UIPass.RoadGoSize) or Vector2.new(96, 44)
+			local barW = -(goSize.X + 28)
+			local bar = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(220, 215, 200), Position = UDim2.new(0, 10, 0, 74), Size = UDim2.new(1, barW, 0, 12), Parent = card })
 			UI.corner(bar, 6)
 			local fill = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(60, 190, 110), Size = UDim2.fromScale(math.clamp(it.share, 0.03, 1), 1), Parent = bar })
 			UI.corner(fill, 6)
-			UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, 90), Size = UDim2.new(1, -120, 0, 18), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(60, 120, 80), Text = string.format(TR.Percent, math.floor(it.share * 100)), Parent = card })
+			UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, 90), Size = UDim2.new(1, barW, 0, 18), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(60, 120, 80), Text = string.format(TR.Percent, math.floor(it.share * 100)), Parent = card })
 			UI.button(card, TR.Go, function()
 				m.close()
 				local target = "scroller"
@@ -694,7 +697,7 @@ function PhoneOS.road()
 					return -- animals: the 🐾 menu is the way (the strip's GO handles it)
 				end
 				PhoneOS.stations.open(target)
-			end, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(96, 44), BackgroundColor3 = UI.Colors.good })
+			end, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(goSize.X, math.max(44, goSize.Y)), BackgroundColor3 = UI.Colors.good })
 		end
 	end
 	m.focus()

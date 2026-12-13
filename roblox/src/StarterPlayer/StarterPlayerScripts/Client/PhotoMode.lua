@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local Content = require(ReplicatedStorage.Shared.Content)
+local Config = require(ReplicatedStorage.Shared.Config)
 local UI = require(script.Parent.UI)
 
 local PhotoMode = {}
@@ -174,20 +175,26 @@ function PhotoMode.open()
 	frameLayer = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = g })
 	stickerLayer = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = g })
 	controls = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = g })
+	-- UI pass (Dec 13) #9: thumb-sized buttons (were 50 px) and, on touch screens, the bar at the top, away from
+	-- the thumbstick and the jump button
+	local UP = Config.UIPass or {}
+	local BH = math.max(48, UP.PhotoButtonH or 50)
+	local SS = math.max(48, UP.PhotoStickerSize or 52)
+	local barTop = UP.PhotoBarTopOnTouch == true and UserInputService.TouchEnabled
 	-- sticker tray (left)
-	local tray = UI.new("ScrollingFrame", { Position = UDim2.new(0, 10, 0.12, 0), Size = UDim2.new(0, 64, 0.7, 0), BackgroundColor3 = UI.T.panel, BackgroundTransparency = 0.2, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = controls }, {
+	local tray = UI.new("ScrollingFrame", { Position = UDim2.new(0, 10, 0.12, 0), Size = UDim2.new(0, SS + 12, 0.7, 0), BackgroundColor3 = UI.T.panel, BackgroundTransparency = 0.2, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = controls }, {
 		UI.new("UIListLayout", { Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 		UI.new("UIPadding", { PaddingTop = UDim.new(0, 4) }),
 	})
 	UI.corner(tray, 12)
 	for i, icon in ipairs(TP.Stickers) do
-		local b = UI.new("TextButton", { Size = UDim2.fromOffset(52, 52), BackgroundTransparency = 1, TextScaled = true, Text = icon, LayoutOrder = i, Parent = tray })
+		local b = UI.new("TextButton", { Size = UDim2.fromOffset(SS, SS), BackgroundTransparency = 1, TextScaled = true, Text = icon, LayoutOrder = i, Parent = tray })
 		b.Activated:Connect(function()
 			addSticker(icon)
 		end)
 	end
 	-- bottom bar: frame, clear, snap, close
-	local bar = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -20), Size = UDim2.fromOffset(440, 56), BackgroundTransparency = 1, Parent = controls }, {
+	local bar = UI.new("Frame", { AnchorPoint = barTop and Vector2.new(0.5, 0) or Vector2.new(0.5, 1), Position = barTop and UDim2.new(0.5, 0, 0, 48) or UDim2.new(0.5, 0, 1, -20), Size = UDim2.fromOffset(480, BH + 6), BackgroundTransparency = 1, Parent = controls }, {
 		UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	local frameBtn
@@ -195,18 +202,18 @@ function PhotoMode.open()
 		frameIndex = frameIndex % #TP.Frames + 1
 		frameBtn.Text = TP.Frames[frameIndex].name
 		drawFrame()
-	end, { Size = UDim2.fromOffset(120, 50), LayoutOrder = 1 })
+	end, { Size = UDim2.fromOffset(128, BH), LayoutOrder = 1 })
 	UI.button(bar, TP.Clear, function()
 		if stickerLayer then
 			stickerLayer:ClearAllChildren()
 		end
-	end, { Size = UDim2.fromOffset(90, 50), LayoutOrder = 2 })
+	end, { Size = UDim2.fromOffset(96, BH), LayoutOrder = 2 })
 	UI.button(bar, TP.Snap, function()
 		task.spawn(snap)
-	end, { Size = UDim2.fromOffset(110, 50), LayoutOrder = 3, BackgroundColor3 = UI.Colors.good })
+	end, { Size = UDim2.fromOffset(120, BH), LayoutOrder = 3, BackgroundColor3 = UI.Colors.good })
 	UI.button(bar, TP.Close, function()
 		close()
-	end, { Size = UDim2.fromOffset(80, 50), LayoutOrder = 4 })
+	end, { Size = UDim2.fromOffset(96, BH), LayoutOrder = 4 })
 	local hint = UI.label(controls, TP.Hint, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(380, 26), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center })
 	-- batch 2: the camera screen in the brain look (like the mockup): the hint is a pill like the goal line,
 	-- the sticker tray a look card, the buttons chunky with raised edges

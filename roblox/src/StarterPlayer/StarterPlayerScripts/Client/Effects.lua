@@ -809,17 +809,57 @@ function Effects.worldsSmartest(d)
 	end
 	caption.Text = ""
 	local papers = {}
+	-- UI pass (Dec 13) #5: the papers were stacked dead centre at 62% of the screen, hiding everything. Now (switch:
+	-- Config.UIPass.SmallNewspaper) each one is small, off to one side, replaces the one before, and an X skips them.
+	local UP = Config.UIPass
+	local small = UP ~= nil and UP.SmallNewspaper == true
+	local skipPapers = false
+	local skipBtn = nil
+	if small then
+		skipBtn = UI.new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 16), Size = UDim2.fromOffset(UI.minTouch(), UI.minTouch()), BackgroundColor3 = Color3.fromRGB(238, 51, 80), TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBlack, TextSize = 22, Text = (Content.UIPass and Content.UIPass.Close) or "X", ZIndex = 99, Parent = o })
+		UI.corner(skipBtn, UI.minTouch() / 2)
+		UI.stroke(skipBtn, Color3.fromRGB(90, 10, 25), 2, 0)
+		UI.autoScale(skipBtn)
+		skipBtn.Activated:Connect(function()
+			skipPapers = true
+			for _, p in ipairs(papers) do
+				p:Destroy()
+			end
+			papers = {}
+			skipBtn:Destroy()
+		end)
+	end
 	for i, h in ipairs(d.headlines or {}) do
-		local paper = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.05, 0.05), BackgroundColor3 = Color3.fromRGB(245, 240, 225), Rotation = 720, ZIndex = 82 + i, Parent = o }, {
+		if skipPapers then
+			break
+		end
+		if small then
+			for _, p in ipairs(papers) do
+				p:Destroy() -- (one paper at a time)
+			end
+			papers = {}
+		end
+		local paper = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = small and UDim2.fromScale(UP.NewspaperX or 0.7, UP.NewspaperY or 0.36) or UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.05, 0.05), BackgroundColor3 = Color3.fromRGB(245, 240, 225), Rotation = 720, ZIndex = 82 + i, Parent = o }, {
 			UI.new("UIAspectRatioConstraint", { AspectRatio = 1.5 }),
 		})
 		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.05, 0.04), Size = UDim2.fromScale(0.9, 0.14), Text = "THE BRAINVILLE TIMES", Font = Enum.Font.Garamond, TextScaled = true, TextColor3 = Color3.fromRGB(30, 30, 30), ZIndex = 83 + i, Parent = paper })
 		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.05, 0.22), Size = UDim2.fromScale(0.9, 0.36), Text = tostring(h), Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = Color3.fromRGB(20, 20, 20), ZIndex = 83 + i, Parent = paper })
 		UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.05, 0.62), Size = UDim2.fromScale(0.9, 0.3), Text = "📸 " .. tostring(d.name), Font = Enum.Font.Garamond, TextScaled = true, TextColor3 = Color3.fromRGB(60, 60, 60), ZIndex = 83 + i, Parent = paper })
-		TweenService:Create(paper, TweenInfo.new(0.7, Enum.EasingStyle.Back), { Size = UDim2.fromScale(0.62, 0.62), Rotation = (i % 2 == 0) and 4 or -4, Position = UDim2.fromScale(0.5 + (i - 2.5) * 0.03, 0.45 + (i - 2.5) * 0.02) }):Play()
+		if small then
+			local k = UP.NewspaperScale or 0.34
+			TweenService:Create(paper, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Size = UDim2.fromScale(k, k), Rotation = (i % 2 == 0) and 3 or -3 }):Play()
+		else
+			TweenService:Create(paper, TweenInfo.new(0.7, Enum.EasingStyle.Back), { Size = UDim2.fromScale(0.62, 0.62), Rotation = (i % 2 == 0) and 4 or -4, Position = UDim2.fromScale(0.5 + (i - 2.5) * 0.03, 0.45 + (i - 2.5) * 0.02) }):Play()
+		end
 		table.insert(papers, paper)
 		UI.sound("RecordScratch", 0.3)
-		task.wait(1.6)
+		local t0 = os.clock()
+		while os.clock() - t0 < 1.6 and not skipPapers do
+			task.wait(0.1)
+		end
+	end
+	if skipBtn and skipBtn.Parent then
+		skipBtn:Destroy()
 	end
 	local tv = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.7, 0.5), BackgroundColor3 = Color3.fromRGB(20, 20, 30), ZIndex = 95, Parent = o })
 	UI.corner(tv, 12)

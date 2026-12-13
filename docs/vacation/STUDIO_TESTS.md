@@ -115,3 +115,39 @@ People walking on the sidewalks (`Client/StreetWalkers.lua`) and extra street pr
   - [ ] Both paths and as an animal (`setcells 1000000000`): walkers look the same and nothing errors.
 - [ ] iPhone emulator plus MicroProfiler (Ctrl+F6): frame time with both ON is close to both OFF.
 - [ ] Output clean (no red errors) with both ON.
+
+## UI pass (Dec 13)
+Switches are in `Config.UIPass` (all ON by default; set one to `false` to get the old behaviour). Test on the iPhone emulator (844x390 landscape) and on PC.
+- [ ] **1. Phone clear of the controls.** iPhone emulator, open the 📱 phone, then Brain Road, Daily Spin and BrainTok (Lose path). The phone stands between the thumbstick and the jump button; nothing covers the jump button or the bottom-left stick. You can still walk and jump with it open.
+  - [ ] Try a 16:9 phone (e.g. iPhone SE, 667x375) and an iPad: the phone still fits between them (a bit shorter if needed) and its Home button and X are reachable.
+  - [ ] On PC (no touch) the phone is still on the right like before.
+  - [ ] Rotate / resize the emulator with the phone open: it re-centres.
+- [ ] **2. HUD hides behind menus.** Open the phone, any pop-up (Settings, a shop card) and a minigame (Job Center shift): the player card, goal line, objective banner, Quick Play column and stress bar disappear. Close it: they all come back within a quarter second, exactly as before (an objective that was showing shows again; one that was empty stays hidden).
+  - [ ] Open one pop-up right after another (e.g. a shift report after a minigame): no flicker of the HUD in between.
+  - [ ] During the 10 s calm start the Quick Play column still waits, and the lobby title still shows only before you pick a path.
+- [ ] **4. Goal distance off the map.** Go to the Inventions Lab, the castle and the Moon: the goal line shows only the goal (no "• 3554 m") and the yellow ground arrows are gone. Back in town the metres and arrows come back. Your home (pocket room) also hides them.
+- [ ] **5. Brainville Times.** Gain path, admin set IQ to 200 (World's Smartest scene): each paper is small, upper right, one at a time (no stack in the middle), and the red X (top right, 48 px) skips the rest. The TV "Breaking news" and the title picker still follow.
+- [ ] **9. Photo mode.** Phone → Camera: Frame / Clear / Snap / Close are 56 px tall; on touch they sit at the top, clear of the stick and jump button; stickers in the tray are 56 px. Snap still hides the controls.
+- [ ] **11. 3D buttons and cards.** In each look (toy start, cash grab `setcells 60000000000`, washed `setcells 40000000000`, glass IQ 100+, fancy IQ 135+): buttons and cards have a darker lip under them, a lighter top, and a darker outline; pressing a button makes it sink (the lip gets thinner, the shine goes) and it pops back up when you let go, even if your finger slides off. Washed stays flat on purpose.
+  - [ ] Glass and fancy pop-ups (e.g. an Inventions Lab card: BUILD IT / Back to town) now look 3D; text on buttons is still readable and never covered.
+  - [ ] Phone Brain Road: the NEXT card's GO is slimmer and the bar / "% there" end before it. The phone Home button is 140x48.
+  - [ ] Big buttons (Ignore all headlines, the World's Smartest picker, Steal A word) are at most 60 px tall on a phone and their words still fit.
+  - [ ] Scroll a long list (Settings, Items) and open/close pop-ups quickly: no layout jumps, no stray lips left on screen, Output has no red errors.
+
+## Rooms smaller and fuller (Dec 13)
+Files: `Services/Rooms.lua` only, numbers in `Config.RoomPass` (OFF by default). Map review item 6.
+- [ ] With `Config.RoomPass.Enabled = false`: press Play, walk into the Mall, School, Café and a restaurant. Everything looks and works exactly as before (same lamps, EXIT sign, furniture spots).
+- [ ] Set `Enabled = true` and press Play. No red errors in Output mentioning Rooms. A yellow "[Rooms] ... inner walls were removed" warning is OK but write down which building it names.
+- [ ] Walk into every furnished building (Mall, Diner, Supermarket, School, University, Cinema, Café, Hospital, Office, Job Center, Courthouse, Lab, the restaurants, the Brainrot Café). Each one is a smaller room with inner walls that match the building's wall colour and a ceiling about 14 studs up, with lamps under it. Nothing pokes through the ceiling or a wall.
+- [ ] In every room, use every prompt you see: station "Open", workplace "Work", "Talk" spots, room actions (arcade, plushie, cereal, sleep, paper, board, fridge, mystery drink, Eat here, Beg for scraps), the counselor, and Sit on a chair and a sofa. None is inside or behind a wall.
+- [ ] The green EXIT sign hangs over the door, under the ceiling, and "Leave" by the door works.
+- [ ] The tables keep their chairs around them (restaurants, café, diner), the classroom still has the teacher in front of the desks, the debate stage, therapy corner, election podium and mouse maze still have their person next to the Talk spot.
+- [ ] Decor: in the bigger rooms there is a waiting corner near the door (rug, two grey sofas facing each other, a coffee table), a low partition with a plant on the other side, plants in the back corners and a few plain posters on the walls. None of it blocks a prompt or the doorway, and you can sit on the sofas.
+- [ ] Conversations (School teacher, Hospital, Courthouse, Cinema debate): the camera cuts don't end up inside an inner wall.
+- [ ] Lose-path school bell (admin `schoolbell`): you are moved to the classroom and land inside the room.
+- [ ] Unstuck (🆘) inside a smaller room still puts you outside the front door.
+- [ ] Room guide (RoomGuide): the rings and the path line still point at the spots, and the path doesn't try to go through an inner wall.
+- [ ] Inventions Lab hall (Science Lab, the exhibits along the back): all exhibits are reachable. If the Lab looks wrong, add `lab = true` to `Config.RoomPass.Skip`.
+- [ ] As a dog (admin `setcells` 1000000000): you fit through the room and can still "Beg for scraps" in a restaurant. Put cells back afterwards (70000000000).
+- [ ] Phone size (iPhone 17 Pro emulator): rooms feel less empty, prompts are tappable, and the frame rate is no worse than before (each room adds at most ~4 walls/ceiling + 25 decor parts, no shadows).
+- [ ] Try `Scale = 0.6` and `0.8` to see which looks best; keep the one you like.
