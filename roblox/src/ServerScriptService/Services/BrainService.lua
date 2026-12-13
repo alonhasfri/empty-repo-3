@@ -301,6 +301,9 @@ function BrainService.applyCharacter(player)
 	local stage = Brain.stage(data.cells, BrainService.secretAnimals)
 	if data.cells > 0 and humanoid.Health > 0 then
 		humanoid.WalkSpeed = (rt(player).frozen and Config.Stress.FrozenWalk) or (stage.walk + BrainService.extraSpeed()) -- 1.8.8: slow, never 0
+		if BrainService.hooks.lifeWalk then -- vacation fixes: Life Pack babies/grandparents keep their slower walk
+			pcall(BrainService.hooks.lifeWalk, player, data, humanoid)
+		end
 	end
 
 	-- scale (animals are smaller)

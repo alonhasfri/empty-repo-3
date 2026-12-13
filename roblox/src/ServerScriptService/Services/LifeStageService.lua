@@ -75,6 +75,13 @@ local function applyBody(player, data)
 	end
 end
 LifeStageService.applyBody = applyBody
+-- vacation fixes: BrainService resets WalkSpeed on every brain change, which undid the Life Pack speed cap
+BrainService.hooks.lifeWalk = function(_player, data, hum)
+	local s = LifeStageService.info(data) and LifeStageService.stage(data)
+	if s and s.walk and hum.WalkSpeed > s.walk then
+		hum.WalkSpeed = s.walk
+	end
+end
 
 -- Doors: little kids in a Life Pack life use the Crossroads Ceremony instead
 function LifeStageService.doorBlocked(player): string?
