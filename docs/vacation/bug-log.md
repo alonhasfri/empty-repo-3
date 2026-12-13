@@ -12,6 +12,7 @@ Severity: **URGENT** = breaks the game, loses progress or lets cheaters farm; **
 | 1 | Dec 13 | Batch 3-4: Ride (bus), minigames, Konami, Cutscenes3 / Cine / Cutscene, BuildingShapes, MapSync, Inventions Lab, CosmeticService (wardrobe, Daily Spin, meteors), EndgameService / Prestige, Brain Road. Plus the list from the earlier lost run. |
 | 2 | Dec 13 | Every server service: jobs/shifts/school/bank, brain cells + animals + Golden Brains, social/shops/homes/pets/quests/events/boards, castle/space/horror/machines/conversations/Life Pack/weather/genius. |
 | 3 | Dec 13 | Client (phone side): HUD + UI kit + ClientMain (layout maths at 844x390), PhoneOS + Stations (every screen vs its server handler), Tutorial / Conversation / Effects / BrainEnding / scenes, every other client module, and a whole-project remote-name cross-check (no mismatches). |
+| 4 | Dec 13 | Saves / DataStore (every store, lock, shutdown, boards), Config/Content consistency (2,457 references and 233 text formats checked by script), and a full review of every fix from runs 1-3. |
 
 ---
 
@@ -130,3 +131,31 @@ How: 4 read-only reviewers in parallel + my own checks; selene (with a Roblox gl
 | NpcReact.lua, DumbSigns.lua | `workspace:GetDescendants()` every 20-30 s: hitches on phones. | small | CollectionService tags. |
 | Style.lua:409/420, TownMood.lua:150-174 | Warm colours (red/yellow/pink flowers, red banners, warm lamp) in the regular/smart looks break the Dec 4 "no warm colours" rule. | design | Swap to neutral colours. |
 | SelfTest.lua | A throwing check leaves the self-test stuck "running" (staff only). | small | pcall. |
+
+---
+
+## Run 4 (Dec 13): saves, Config/Content, and a review of my own fixes
+
+3 reviewers. The Config/Content check loaded the real Config/Content/Badges tables and resolved all 2,457 references: no missing keys, no text-format crashes. The review of runs 1-3 found **no crashes** in my fixes, only 5 small polish points (fixed below).
+
+### Fixed (3 commits)
+| # | Where | What broke for the player | Severity |
+|---|---|---|---|
+| 1 | DataService.lua `save` | **A staff data wipe was undone** if the player was in another server (its next autosave wrote the whole save back). A save is now never written over a deleted key. | URGENT (Roblox rules) |
+| 2 | DataService.lua `release` / `load` / BindToClose | Leaving and quickly rejoining the same server could load an older copy (up to 1-2 min of progress lost). Load now waits for your leave-save (max 20 s); shutdown waits for leave-saves too (CHECKS #4). | normal |
+| 3 | DataService.lua `load` | A save lock was taken over after ~15 s while the old server could still be saving (CHECKS #3). Now only after 70 s; before that the player is asked to rejoin in a minute. | normal |
+| 4 | BoardService.lua `flush` / `submitBest` | A failed leaderboard write dropped that player's weekly pay / best time for good (now retried next flush); the speedrun board could show 0:00. | small |
+| 5 | ProjectService.lua `claimWorldFirst` | A failed write still awarded the world-first badge and statue (and a 2nd player could claim it later). | small |
+| 6 | Content.lua:1679, :1613 | **Kid-safety text:** a grown-up calculator joke ("58008") and a real brand name ("LEGO"). Replaced. | normal |
+| 7 | Content.lua:388 + GainService.lua:626 | The scientist quiz list was silently replaced by the animal-experiment text (same overwrite bug as Content.Inventions once had). It only works today because the Scientist job uses a minigame; renamed to `Content.LabQuiz`. | small (latent crash) |
+| 8 | TownBoardService.lua | Town board IQ cut off decimals instead of rounding. | small |
+| 9 | Review polish (my own fixes) | Meteor coin pickups were slowed for everyone by my run-1 change (back to 3 s; only the Lose speed bounce waits now); Reduce flashing showed stray ✨ instead of lightning; sprint check now tolerant of decimal speeds; "try again" / "take a break" messages instead of a silent nothing or a wrong "already spun today". | small |
+
+### Written up only
+| Where | What happens | Severity | Suggested |
+|---|---|---|---|
+| Badges.lua:38 `FooledYou` | "Find the April Fools rubber chicken" can't be earned: the chicken (WorldService.spawnChicken) has no prompt and nothing awards it, so the badge counter can never be completed. | small | Add a "Find" prompt on the chicken that awards it, or hide event badges from the count. |
+| AdminService (wipedata) | The wipe now can't be undone (fix 1), but the player isn't kicked from the other server. | small | Publish a "BrainWipe" message so every server forgets + kicks them. |
+| AdminService shutdown commands | Save twice per player during shutdown (harmless now). | small | — |
+| LowGraphics.lua | My run-1 change skips everything under the camera in Low detail (also Vs stage / Konami effects, which then aren't dimmed). | small | Use a weak-key table for `saved` instead. |
+| CLAUDE.md | Still says Roblox 1.7; the game is 1.9.8. | doc | Update when you're back (I don't edit it from here). |
