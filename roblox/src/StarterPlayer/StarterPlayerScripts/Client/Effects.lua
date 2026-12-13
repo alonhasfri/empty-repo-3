@@ -228,7 +228,7 @@ function Effects.banCutscene(d)
 					g.Rotation += (gi == 1 and 12 or -12)
 				end
 			end
-			for li, l in ipairs(lights) do
+			for li, l in ipairs(UI.settings.reduceFlashing and {} or lights) do -- vacation fixes: ~7 Hz blinking
 				l.BackgroundColor3 = ((t + li) % 3 == 0) and Color3.fromRGB(255, 230, 60) or Color3.fromRGB(255, 60, 60)
 			end
 			task.wait(0.05)
@@ -802,7 +802,7 @@ function Effects.worldsSmartest(d)
 	caption.Text = "…and opens. Your name is written in every single one."
 	task.wait(3)
 	-- 2) newspapers + TV
-	camera.CameraType = oldType
+	camera.CameraType = (oldType == Enum.CameraType.Scriptable) and Enum.CameraType.Custom or oldType -- vacation fixes
 	camera.CFrame = oldCF
 	for _, b in ipairs(books) do
 		b:Destroy()

@@ -347,9 +347,11 @@ local function close()
 	end
 	ContextActionService:UnbindAction("ConvLeave")
 	hideChoices()
-	task.spawn(function()
-		Remote.call("conv_close")
-	end)
+	if not c.vs then -- vacation fixes: closing a Vs scene used to also delete a brand-new conversation on the server
+		task.spawn(function()
+			Remote.call("conv_close")
+		end)
+	end
 	TweenService:Create(c.r.top, TweenInfo.new(0.3), { Position = UDim2.new(0, 0, -0.09, 0) }):Play()
 	TweenService:Create(c.r.bottom, TweenInfo.new(0.3), { Position = UDim2.new(0, 0, 1.09, 0) }):Play()
 	local cam = workspace.CurrentCamera
@@ -749,6 +751,7 @@ end
 function Conversation.isOpen(): boolean
 	return cur ~= nil
 end
+Conversation.close = close -- vacation fixes: the death ending closes an open scene first
 
 ---------------------------------------------------------------------
 -- Prompt text per path ("Get checked" on Lose, "See a patient" on Gain...)

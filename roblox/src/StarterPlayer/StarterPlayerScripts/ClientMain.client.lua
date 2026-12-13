@@ -384,6 +384,9 @@ Remote.on("hide", Stations.hide)
 
 Remote.on("death", function(d)
 	UI.closeModal()
+	if Conversation.isOpen() then -- vacation fixes: a conversation still open fought the ending's camera
+		Conversation.close()
+	end
 	AdminPanel.close() -- morning test fix: the 🧪 replay is started from the staff panel, which hid the POOF and shredder
 	-- 1.9.3 (user: real cutscenes, not emojis): the 3D brain-explodes ending; the old 2D one is the fallback
 	local ok = pcall(function()
@@ -541,7 +544,15 @@ Remote.on("launch", function(d)
 	task.spawn(Effects.launch, d)
 end)
 Remote.on("worldsSmartest", function(d)
-	task.spawn(Effects.worldsSmartest, d)
+	task.spawn(function()
+		-- vacation fixes: wait for a conversation/cutscene to end (it hid the title picker and fought the camera)
+		local t = 0
+		while Watchdog.isLocked() and t < 60 do
+			task.wait(0.5)
+			t += 0.5
+		end
+		Effects.worldsSmartest(d)
+	end)
 end)
 Remote.on("retiredQuestion", Stations.retiredQuestion)
 Remote.on("voidFall", function()

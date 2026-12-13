@@ -830,7 +830,9 @@ function Tutorial.event(name: string)
 	end
 end
 
+local momentBusy = false -- vacation fixes: declared here so stop() can reset it
 function Tutorial.stop()
+	momentBusy = false -- vacation fixes: a note cut off by stop() blocked every later moment note
 	clearDo()
 	if root then
 		root:Destroy()
@@ -856,7 +858,7 @@ function Tutorial.onState(st)
 		if state.running and not state.replay then
 			Tutorial.stop()
 		end
-		state.path = st.path
+		state.path = nil -- vacation fixes: so an unfinished tutorial resumes when you're alive again (it never came back)
 		return
 	end
 	if st.path ~= state.path then
@@ -883,7 +885,6 @@ function Tutorial.onState(st)
 end
 
 -- Play one note on its own (moment notes)
-local momentBusy = false
 function Tutorial.moment(key: string)
 	local note = NOTES[key]
 	if not note or momentBusy or root then
