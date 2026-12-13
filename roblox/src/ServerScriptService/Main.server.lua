@@ -324,6 +324,12 @@ local function onPlayerAdded(player: Player)
 		player:SetAttribute("DuckPet", true)
 	end
 	ShopService.checkOwned(player)
+	-- vacation fixes: the character often spawns before the save has loaded, so the hat/trail and the
+	-- gadget hotbar were skipped until the first respawn. Give them again now that the save is here.
+	task.spawn(function()
+		pcall(GainService.giveGadgetTools, player)
+		pcall(require(Services.CosmeticService).wear, player)
+	end)
 
 	local firstSpawn = true
 	local function onCharacter(char)

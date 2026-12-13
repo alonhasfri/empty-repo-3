@@ -257,10 +257,19 @@ Net.on("cosmetic_wear", function(player, d)
 	elseif d.key == "none_trail" then
 		c.trail = nil
 	elseif it and c.owned[it.key] then
+		-- vacation fixes: "x and nil or y" always gave y, so tapping again never took the item off
 		if it.kind == "hat" then
-			c.hat = (c.hat == it.key) and nil or it.key
+			if c.hat == it.key then
+				c.hat = nil
+			else
+				c.hat = it.key
+			end
 		else
-			c.trail = (c.trail == it.key) and nil or it.key
+			if c.trail == it.key then
+				c.trail = nil
+			else
+				c.trail = it.key
+			end
 		end
 	else
 		return { ok = false }
@@ -369,14 +378,18 @@ function CosmeticService.forceShower(seconds: number)
 end
 
 function CosmeticService.start()
-	Players.PlayerAdded:Connect(function(player)
+	-- vacation fixes: players who joined before this ran (start waits on the network) never got the
+	-- respawn hook, so their hat and trail vanished after the first death
+	local function hook(player)
 		player.CharacterAppearanceLoaded:Connect(function()
 			task.wait(0.5)
 			wear(player)
 		end)
-	end)
-	for _, player in ipairs(Players:GetPlayers()) do
 		task.spawn(wear, player)
+	end
+	Players.PlayerAdded:Connect(hook)
+	for _, player in ipairs(Players:GetPlayers()) do
+		hook(player)
 	end
 	-- the meteor shower clock
 	task.spawn(function()
