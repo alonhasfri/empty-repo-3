@@ -58,7 +58,7 @@ li{margin:5px 0}
   <div class="wrap">
     <div class="sides"><span>🧠 Gain a brain cell</span><span>Lose a brain cell 🫠</span></div>
     <h1>Big ideas for the brain game</h1>
-    <p>What the biggest Roblox games of 2025-2026 do, what Roblox's own rules reward, and 10 ideas that would make "Lose/Gain a Brain Cell" bigger. Research from Dec 12, 2026, version 1.9.8. Nothing here is built yet.</p>
+    <p>What the biggest Roblox games of 2025-2026 do, what Roblox's own rules reward, and 10 ideas that would make "Lose/Gain a Brain Cell" bigger. Research from Dec 12-13, 2026, version 1.9.8. Round 2 adds ready-to-build designs for the top 5 and 15 more ideas. Nothing here is built yet.</p>
   </div>
 </header>
 
@@ -81,6 +81,21 @@ li{margin:5px 0}
 
 <section class="band" style="padding-top:0">
   <div class="wrap cards" id="cards"></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Round 2: ready-to-build designs</h2>
+    <p class="legend" style="margin:0 0 12px">Each design covers what the player sees, the exact numbers, files, save fields, safety checks and a Studio-testable build order. They are in docs/vacation/designs/.</p>
+    <div class="cards" id="designs"></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Round 2: 15 more big ideas</h2>
+    <div class="cards" id="more"></div>
+  </div>
 </section>
 
 <section class="band" style="background:var(--card)">
@@ -149,6 +164,32 @@ const ideas=[
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 document.getElementById("ladder").innerHTML=ideas.map((d,i)=>`<a class="row" href="#idea-${i+1}"><span class="num">${i+1}</span><span class="nm">${esc(d[0])}</span><span class="bar"><i style="width:${S[d[1]][0]}%"></i><b>${S[d[1]][2]}</b></span></a>`).join("");
+const designs=[
+["1 · Brainrot Rush","Found 7 feed rewards in the code; 2 are high risk: BrainTok swipes and BrainTalks clips on the Gain path too. Swipes and clips stop paying; 30-second rounds pay instead (Focus Rush on Gain, picture rounds for animals), with a \"Go outside?\" card every 4 rounds. The Dog still comes at about 3 minutes."],
+["2 · Play in 10 seconds","A second-by-second plan for the first 3 minutes on both doors. The 9 cards become one-line hints that show up when needed, plus a 4-minute learning boost. Measured with Roblox's onboarding funnel."],
+["3 · Brain Buddy","Invites live in a new Buddies phone app, the animal menu and a short pop-up after big moments (the phone screen is full). Both friends get the same cap after 5 minutes of playing together. Animals get coins, never cells."],
+["4 · Server Brain","A shared meter that a small group can't swamp, Genius Hour and Brainrot Storm events, and a weekly score across servers within Roblox's limits. Respects Low detail and reduced motion."],
+["5 · Weekly Brain Storm","Saturdays at 18:00 UTC in every server. Earn the prize by doing things, not by idling. Missed prizes come back with Storm Stamps. No \"last chance\" pressure. A Friday checklist for the weekly update."]
+];
+const more=[
+["11","Who stole the 86 billionth brain cell?","M-B","A mystery whose clues are split between Gain, Lose and animals. Only combined halves open the ending.","Doors passed 3B visits; lore channels market lore games for free."],
+["12","A weekly secret","S","A poster or radio code that changes every Saturday fills a Clue Board slot.","Fresh material for lore videos every week."],
+["13","Seasons through the look system","M","Average Files week (scares only if Full horror is on), Snow-Brained winter, summer school vs summer job.","Players on Roblox rose 31% in one Halloween week (2025)."],
+["14","Science Fair vs Mud Fest","M","Drone races for Gain, mud cannons for Lose, mud treasure for animals.","Both paths get their own big fun at once."],
+["15","Body follows brain, on your own avatar","M","Forehead and glow, or a propeller hat and wobble. A Mirror setting with 3 levels for animals.","Players hate games overriding their avatars; Roblox limits body scale."],
+["16","Sounds follow brain","S","Chimes when smart, slide whistles when dumb, barks with picture captions.","Cheap, funny, and changes how being dumb feels."],
+["17","A pet whose brain follows yours","M","It reads with you, or gets distracted by shiny things. As a Dog, your pet walks you.","Adopt Me hit 1.9M players at once on a pet update."],
+["18","Brain Room","M","Snap decorating, a style that follows your brain, auto trophy shelves, preset-sticker ratings.","Home items sell best; Bloxburg's grind drove players away."],
+["19","A theme song that changes with your brain","S-M","One tune with layers: strings and piano, kazoo and speed, a hummed animal version.","Roblox's licensed library makes it free and legal."],
+["20","Sound trails to secrets","S","Radar pings, a squeaky \"over here!\" or a whistle, with a picture hint too.","A bonus only: many phone players play muted."],
+["21","Read it to me + plain text","S-M","A 🔊 button using Roblox Text-to-Speech; plain font also turns off scrambling.","Helps young and dyslexic readers; English only for now."],
+["22","Colour-blind safe and gentle mode","S","Shapes next to colours, reduced motion respected, auto-walk to your goal.","Roblox has no colour-blind filter; games must add one."],
+["23","Brain Report + break reminder","S","Real quiz facts, a report card for parents, \"snack break\" after about 50 minutes.","47% of parents haven't set controls; wholesome earns trust."],
+["24","Three-player vault","M-B","Needs one Gain, one Lose and one animal player to open.","A teen challenge that counts as co-play."],
+["25","Five languages","M","Auto-translation now, then hand-translate Portuguese, Spanish, Indonesian, Japanese, Hindi.","Asia-Pacific players +108% in a year; translation adds playtime."]
+];
+document.getElementById("designs").innerHTML=designs.map(d=>`<article class="card"><h3>${esc(d[0])}</h3><p>${esc(d[1])}</p></article>`).join("");
+document.getElementById("more").innerHTML=more.map(d=>`<article class="card"><div class="top"><span>${esc(d[0])}</span><h3>${esc(d[1])}</h3></div><p><span class="lab">For players: </span>${esc(d[3])}</p><p><span class="lab">Why: </span>${esc(d[4])}</p><span class="chip">${esc({S:"Small",M:"Medium",B:"Big","S-M":"Small-medium","M-B":"Medium-big"}[d[2]])} job</span></article>`).join("");
 document.getElementById("cards").innerHTML=ideas.map((d,i)=>`<article class="card" id="idea-${i+1}"><div class="top"><span>${i+1}</span><h3>${esc(d[0])}</h3></div><p class="bl">${esc(d[2])}</p><p><span class="lab">For players: </span>${esc(d[3])}</p><p><span class="lab">Why it works: </span>${esc(d[4])}</p><span class="chip">${S[d[1]][1]} job</span></article>`).join("");
 }
 </script>
