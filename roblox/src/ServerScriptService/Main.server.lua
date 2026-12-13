@@ -331,6 +331,13 @@ local function onPlayerAdded(player: Player)
 		pcall(GainService.giveGadgetTools, player)
 		pcall(require(Services.CosmeticService).wear, player)
 		pcall(require(Services.MachineService).refresh, player) -- machines you invented, same problem
+		-- vacation fixes: left before picking your World's Smartest title? It used to be lost forever
+		-- (no title, reward or party). Offer the title picker again a few seconds after joining.
+		task.wait(8)
+		local d = DataService.get(player)
+		if player.Parent and d and d.path == "Gain" and not d.dead and d.worldsSmartest and not d.smartestTitle and BrainService.hooks.onSmartest then
+			BrainService.hooks.onSmartest(player)
+		end
 	end)
 
 	local firstSpawn = true
