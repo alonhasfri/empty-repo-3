@@ -193,3 +193,18 @@ Fire the test hook from the client: `game.Players.LocalPlayer.PlayerScripts.Clie
 - [ ] Press Skip halfway through: the cards vanish with the scene, no cards left on screen, no red Output errors.
 - [ ] Set `Config.UIPassEnding.RewardCards = false`: the old caption line comes back on the black bar.
 - [ ] Output has no red errors.
+
+## UI review B: HUD (Dec 13)
+Flags: `Config.UIPassHud` (all ON). Files: `Client/Hud.lua`, `Client/Guide.lua`. Test on the phone emulator (784x360 or iPhone 17 Pro sideways) and PC.
+- [ ] Gain path, IQ < 75: the card's next-step line reads in full ("Library: IQ 75 = your first job") with the Library icon in front, no "…". Short lines use 1 line, long ones wrap to 2 and the card grows; the progress bar and GO sit in a row under the text.
+- [ ] Gain path with a job (`setcells` to IQ ~90, take a job): "Work shifts: x/y → ..." shows the Work icon and fits in 2 lines; the chip under the card shows the Jobs icon + job title (no 💼).
+- [ ] Lose path: "🐶 Next form: ..." keeps its animal emoji (no icon), wraps to 2 lines if needed.
+- [ ] Tap the card text: the Brain Road opens. Tap GO: it goes to the right place. GO is ~56x44 px on screen; the tutorial "Tap GO" arrow still points at it.
+- [ ] Goal pill (top centre): text is at least 14 px on screen; on the Gain path it shows the Library / Jobs / Work icon instead of 📚 / 💼 / ⏰; on the Lose path the ClickBait icon instead of 📰; animals keep their emoji. The pill never overlaps the player card on a small phone.
+- [ ] Corner buttons (🆘 unstuck, 🛠 staff for admins) are at least 44 px on screen; the 📱 Phone button is ~56 px tall with a 14 px "Phone" label; it still dodges the jump button.
+- [ ] IQ / coin chips on the card and the status chips under it are at least 14 px and not clipped.
+- [ ] Stress (Gain) / embarrassment (Lose) bar is now a small dark box just UNDER the player card (under the chips row when chips show), label >= 14 px, nothing at the bottom middle any more. It fills as stress rises; "TOO STRESSED" shows when frozen.
+- [ ] Open the phone / any pop-up / a minigame: the card AND the stress box hide; close it: both come back.
+- [ ] Settings → counter position (top centre / top right / bottom right / big counter): the stress box follows the card and stays on screen.
+- [ ] With a gadget in the hotbar: nothing jumps at the bottom (the old hotbar lift no longer moves the stress bar).
+- [ ] Output has no red errors. Turning `UIPassHud.CardGoalTwoLines` / `StressUnderCard` / `UseIcons` to false brings back the old layout.

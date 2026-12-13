@@ -249,6 +249,24 @@ Config.Minigames = {
 		server = { "dishes", "serve", "serve", "serve" }, -- 1.9.1: a list = one minigame per career level
 	},
 }
+-- UI review C (Dec 13): every minigame fits a landscape phone (784x360) with no scrolling (Client/Minigames.lua)
+Config.UIPassMinigames = {
+	FitPhone = true, -- false = the old play-area sizes (the bottom buttons could be cut off on short phones)
+	ModalChrome = 94, -- the pop-up's header + paddings above/below its content list (UI.modal: 66 + 12 + 16)
+	ContentPad = 12, -- the content list's own top + bottom padding (2 + 10)
+	ListGap = 10, -- the content list's gap between rows
+	ModalShare = 0.8, -- a pop-up is at most this share of the screen tall (UI.modal fit())
+	Safety = 4, -- spare pixels so rounding never adds a scroll bar
+	TopRow = 30, -- timer / score row with the time bar inside it (was a 40 px row + an 8 px bar + a gap)
+	TopText = 20, -- its biggest text size (TextScaled, never under MinText)
+	MinArea = 120, -- the play area is never shorter than this
+	MaxArea = 260, -- ...nor taller than the old PC size
+	Gap = 8, -- space between rows inside a game
+	Button = 48, -- shortest answer button (mockup px)
+	QuoteMax = 28, -- biggest quote / card text (the lawyer quote was ~44)
+	MinText = 14, -- smallest text in a game
+	StartButton = 48, -- START / Again / Break height on a phone (was 56)
+}
 -- 1.9 Big life events (EventService): invites arrive in the phone from a shuffle bag
 Config.Events = {
 	FirstAfter = 120, -- 1.9.1 fun fixes: the first big moment in 2 minutes (was 10, exactly when testers quit)
@@ -1114,10 +1132,59 @@ Config.UIPass = {
 	RoadGoSize = Vector2.new(84, 44), -- the GO button on a Brain Road card (was 96x44 and crowded the progress bar)
 }
 
+-- UI review A (Dec 13): phone, Daily Spin, BrainTok and one 3D recipe. Sizes are mockup pixels unless they say
+-- "real" (real screen pixels). Set a switch to false to get the earlier behaviour.
+Config.UIPassPhone = {
+	-- 1: on touch screens the phone keeps this many REAL pixels clear of the jump button and the thumbstick zone
+	-- (it shrinks down to PhoneMinHeight of the screen height to keep the gap)
+	ControlClearance = 100,
+	JoystickZone = 160, -- the thumbstick zone (bottom-left), mockup px from the left edge (a visible classic stick is measured)
+	PhoneMinHeight = 0.5,
+	-- 4: Daily Spin: the wheel fits the space left over, and the Spin button is pinned above the Home bar
+	SpinFitWheel = true,
+	SpinWheelMin = 110,
+	SpinWheelMax = 190,
+	PinnedButtonH = 56, -- a button pinned above the phone's Home bar (a main button: 56 px)
+	-- 5: BrainTok: author line, then the post text under it, and the like/comment/share counts in their own column
+	BrainTokLayout = true,
+	BrainTokCountsW = 60, -- width of the counts column beside the picture
+	BrainTokTextLines = 3, -- the post text wraps to at most this many lines (14 pt)
+	-- 7: ONE 3D recipe on every button and card in all 5 looks (washed too, in its own grey colours), the phone and
+	-- the HUD panels: a 2-3 px dark outline, a ~5 px darker lip, a soft light top half, pressed = 3 px down
+	OneRecipe = true,
+	LipPx = 5, -- the lip under buttons and cards (pop-ups and the phone keep their bigger edge)
+	OutlinePx = 2, -- the dark outline on the glass / fancy / washed looks (toy and cash grab keep their 3 px)
+	CardGlossT = 0.8, -- how see-through the soft light band on cards is at the top (1 = none)
+	-- 8: button sizes in the UI kit
+	MainButtonH = 56, -- a UI.button with no size of its own
+	SmallButtonMin = 44, -- no tappable button is shorter than this
+	-- 12: the fake phone has no notch and no clock / status bar, so there is more room for the app
+	NoNotch = true,
+}
+
 -- Which phone you get. IQ only matters on the Gain path; the Lose path always gets the toy phone.
 Config.PhoneTiers = {
 	CozyIQ = 95, -- clean 3x3 phone
 	RealIQ = 120, -- full phone OS: status bar, swipe pages, Hoppr, Brain Bank, Shifts
+}
+
+-- UI review B (Dec 13): the main HUD (Client/Hud.lua, Client/Guide.lua). Sizes in REAL screen pixels (after the
+-- device scale), so they hold on small phones too.
+Config.UIPassHud = {
+	MinTextReal = 14, -- every HUD text is at least this tall on screen (the goal pill was ~11 px)
+	-- 3: the player card's next-step line wraps to 2 lines over the full card width (it was cut off with "…")
+	CardGoalTwoLines = true,
+	CardGoalLines = 2,
+	-- 8: button sizes
+	CornerButtonMinReal = 44, -- the small 🛠 / 🆘 corner buttons (were ~36-40 px)
+	PhoneButtonReal = 56, -- the 📱 Phone button height (was ~63 px)
+	GoButtonReal = Vector2.new(56, 44), -- GO on the card (wide x tall)
+	-- 9: real icons (Config.Icons) on the card's next step, the goal pill and the job chip instead of emoji
+	UseIcons = true,
+	IconReal = 18, -- icon size beside a line of text
+	-- 10: the stress / embarrassment bar sits just under the player card (it competed with the thumbstick)
+	StressUnderCard = true,
+	StressBarH = 8,
 }
 
 Config.Life = {

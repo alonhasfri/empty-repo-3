@@ -3042,6 +3042,21 @@ Content.UIPassEnding = {
 }
 
 -- UI pass (Dec 13)
+-- UI review B (Dec 13): HUD labels (Client/Hud.lua)
+Content.UIPassHud = {
+	Stress = "😰 Stress",
+	TooStressed = "😵 TOO STRESSED: take a break!",
+	Embarrass = "😳 Embarrassment (stay under ½)",
+	Hiding = "🌳 HIDING BEHIND A BUSH",
+	NoShame = "🗿 Too dumb to be embarrassed",
+}
+
+-- UI review A (Dec 13): phone, Daily Spin and BrainTok
+Content.UIPassPhone = {
+	BrainTokShare = "Share", -- under the ↪️ in the BrainTok counts column
+	BrainTokComments = "%dK", -- the comment count (a number of thousands)
+}
+
 Content.UIPass = {
 	Close = "X", -- the close button on the Brainville Times papers (the ✕ symbol shows as a box in these fonts)
 }

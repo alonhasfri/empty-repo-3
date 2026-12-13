@@ -40,18 +40,34 @@ line = UI.new("TextLabel", {
 	Parent = UI.gui,
 })
 UI.corner(line, 15) -- (a full pill)
+-- UI review B (Dec 13, Config.UIPassHud): the pill text is >= 14 px on screen (it drew at ~11-13 px on phones) and
+-- shows the real icon of the place it points at (Config.Icons) instead of the line's first emoji (#8, #9)
+local UPH = Config.UIPassHud or {}
+local function pillText(): number
+	if not UPH.MinTextReal then
+		return 14
+	end
+	return math.max(14, math.ceil(UPH.MinTextReal / math.max(0.1, UI.D or 1)))
+end
+local function iconPx(): number
+	return math.max(16, math.ceil((UPH.IconReal or 18) / math.max(0.1, UI.D or 1)))
+end
+local pillIcon = UI.new("Frame", { Name = "GoalIcon", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -20, 0.5, 0), Size = UDim2.fromOffset(18, 18), Visible = false, Parent = line })
 -- as wide as its text (+16 px each side), never past 320 so it stays clear of the player card
 local TextService = game:GetService("TextService")
 local function fitLine()
-	local ok, size = pcall(TextService.GetTextSize, TextService, line.Text, 14, line.Font, Vector2.new(2000, 30))
+	local ts = pillText()
+	line.TextSize = ts
+	local ok, size = pcall(TextService.GetTextSize, TextService, line.Text, ts, line.Font, Vector2.new(2000, 60))
 	local w = ok and size.X or 220
 	-- (bug sweep) never wider than the room between the player card (ends ~258 px) and the screen centre, so
 	-- small phones get no overlap; rounded up to 16 px steps so the width does not wobble as the metres count down
 	local cam = workspace.CurrentCamera
 	local screenW = (cam and cam.ViewportSize.X or 844) / math.max(0.1, UI.D)
 	local room = math.max(120, 2 * (screenW / 2 - 262))
-	local want = math.ceil((w + 32) / 16) * 16
-	line.Size = UDim2.fromOffset(math.clamp(want, 120, math.min(320, room)), 24)
+	local extra = pillIcon.Visible and (iconPx() + 6) or 0
+	local want = math.ceil((w + 32 + extra) / 16) * 16
+	line.Size = UDim2.fromOffset(math.clamp(want, 120, math.min(320, room)), math.max(24, ts + 10))
 end
 line:GetPropertyChangedSignal("Text"):Connect(fitLine)
 line:GetPropertyChangedSignal("Font"):Connect(fitLine)
@@ -62,11 +78,12 @@ UI.onLook(function(L)
 	line.TextColor3 = L.pop.text
 	line.Font = L.font
 end)
-UI.new("UIPadding", { PaddingLeft = UDim.new(0, 13), PaddingRight = UDim.new(0, 13), Parent = line })
+local pillPad = UI.new("UIPadding", { PaddingLeft = UDim.new(0, 13), PaddingRight = UDim.new(0, 13), Parent = line })
 -- 1.8 (screenshot check): sit under the title banner, not on top of it
 UI.onScale(function(d)
 		line.Position = UDim2.new(0.5, 0, 0, UI.mockY(17)) -- batch 2 rebuild: the mockup spot (top centre, 14 px down)
 		local _ = d
+		pcall(fitLine) -- (UI review B: the text size follows the device scale)
 end)
 
 -- 1.9.3 (user: "the arrow should be BELOW you and clearly point where to go"): three glowing chevrons
@@ -150,12 +167,54 @@ local function bannerBusy(): boolean
 	return o ~= nil and o:IsA("TextLabel") and o.Text ~= ""
 end
 
+-- UI review B #9: which uploaded icon stands for the place the goal points at (nil = keep the emoji)
+local TARGET_ICON = { Station_library = "library", Station_jobs = "jobs", Station_clickbait = "clickbait", Station_gate = "gate" }
+local function iconFor(target: string?): string?
+	if not target or (state and isAnimal(state)) then
+		return nil -- (animal lines are fun content: their emoji stays)
+	end
+	if string.sub(target, 1, 5) == "Work_" then
+		return "work"
+	end
+	return TARGET_ICON[target]
+end
+local function setPillIcon(text: string?, target: string?): string?
+	local key = UPH.UseIcons and iconFor(target) or nil
+	local lead, rest = nil, nil
+	if text then
+		lead, rest = string.match(text, "^([\128-\255]+)%s+(.*)$")
+	end
+	if not (key and lead and UI.iconImage(key)) then
+		key = nil
+	end
+	if pillIcon:GetAttribute("IconKey") ~= (key or "") then
+		pillIcon:SetAttribute("IconKey", key or "")
+		for _, c in ipairs(pillIcon:GetChildren()) do
+			c:Destroy()
+		end
+		if key then
+			pcall(UI.icon, pillIcon, key, lead or "", { Size = UDim2.fromScale(1, 1) }, true)
+		end
+	end
+	local isz = iconPx()
+	pillIcon.Visible = key ~= nil
+	pillIcon.Size = UDim2.fromOffset(isz, isz)
+	pillIcon.Position = UDim2.new(0, -(isz + 4), 0.5, 0)
+	pillPad.PaddingLeft = UDim.new(0, key and (13 + isz + 6) or 13)
+	if key then
+		return rest
+	end
+	return text
+end
+
 local function refresh()
 	local text, target = pick(state)
+	text = setPillIcon(text, target)
 	targetName = target
 	local show = enabled() and text ~= nil and not bannerBusy()
 	currentText = text
 	line.Text = text or ""
+	pcall(fitLine) -- (UI review B: the icon changes the pill width too)
 	line.Visible = show and not (UI.hudHidden and UI.hudHidden()) -- UI pass #2: hidden behind the phone and menus
 	if arrow then
 		arrow.Parent = (show and target) and workspace.CurrentCamera or nil

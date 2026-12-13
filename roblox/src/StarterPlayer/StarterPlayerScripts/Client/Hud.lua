@@ -52,6 +52,43 @@ end
 -- 1.7.2: HUD buttons stay thumb-sized on small phones (48 px AFTER the device shrink)
 local MT = UI.minTouch()
 
+-- UI review B (Dec 13, Config.UIPassHud): sizes in REAL screen pixels -> mockup pixels (the HUD's UIScale shrinks
+-- everything by UI.D on phones, so a 14 px label drew at ~12 px)
+local UPH = Config.UIPassHud or {}
+local function realPx(real: number?, minMock: number?): number
+	return math.max(minMock or 0, math.ceil((tonumber(real) or 0) / math.max(0.1, UI.D or 1)))
+end
+local function hudText(): number
+	return realPx(UPH.MinTextReal or 14, 14)
+end
+-- the emoji at the start of a line ("💼 Pick a job" -> "💼", "Pick a job"), when an icon is drawn instead
+local function splitLeadEmoji(s: string?): (string?, string)
+	s = tostring(s or "")
+	local lead, rest = string.match(s, "^([\128-\255]+)%s+(.*)$")
+	if lead and rest then
+		return lead, rest
+	end
+	return nil, s
+end
+-- #9: a real icon (Config.Icons via UI.icon) in `holder`; hidden when there is no uploaded icon for `key`.
+-- Returns true when the icon is shown (the caller then drops the emoji from its text).
+local function setLineIcon(holder: Frame, key: string?, emoji: string?): boolean
+	if not (UPH.UseIcons and key and UI.iconImage(key)) then
+		key = nil
+	end
+	if holder:GetAttribute("IconKey") ~= (key or "") then
+		holder:SetAttribute("IconKey", key or "")
+		for _, c in ipairs(holder:GetChildren()) do
+			c:Destroy()
+		end
+		if key then
+			pcall(UI.icon, holder, key, emoji or "", { Size = UDim2.fromScale(1, 1) }, true)
+		end
+	end
+	holder.Visible = key ~= nil
+	return key ~= nil
+end
+
 -- UI pass (Dec 13) #2: HUD parts that hide while the phone, a pop-up or a minigame is open (UI.hudHidden).
 -- hudVis remembers what the game wants each part to show, so it comes back exactly as it should.
 local hudWant = setmetatable({}, { __mode = "k" })
@@ -196,7 +233,7 @@ local function updateChips(st)
 		table.insert(chips, { st.stageEmoji .. " " .. tostring(st.stageName or ""), UI.T.accent })
 	end
 	if st.job and st.path == "Gain" then
-		table.insert(chips, { string.format(P19.ChipJob, tostring((st.career and st.career.title) or st.job)), Color3.fromRGB(70, 160, 110) })
+		table.insert(chips, { string.format(P19.ChipJob, tostring((st.career and st.career.title) or st.job)), Color3.fromRGB(70, 160, 110), "jobs" })
 	end
 	if st.frozen then
 		table.insert(chips, { P19.ChipStress, UI.Colors.bad })
@@ -211,7 +248,27 @@ local function updateChips(st)
 		if i > 3 then
 			break -- never more than one tidy row
 		end
-		UI.chip(infoRow, c[1], c[2], { LayoutOrder = i, TextSize = UI.textSize(12), Size = UDim2.fromOffset(10, UI.textSize(12) + 8) })
+		local ts = UPH.MinTextReal and math.max(UI.textSize(12), hudText()) or UI.textSize(12) -- #8: >= 14 px on screen
+		local label = c[1]
+		local lead, rest = nil, label
+		if c[3] then
+			lead, rest = splitLeadEmoji(label)
+		end
+		local chip = UI.chip(infoRow, label, c[2], { LayoutOrder = i, TextSize = ts, Size = UDim2.fromOffset(10, ts + 8) })
+		-- #9: the job chip shows the real Jobs icon instead of 💼
+		if c[3] and lead then
+			local isz = realPx(UPH.IconReal or 18, 14)
+			local holder = UI.new("Frame", { Name = "ChipIcon", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -(isz + 3), 0.5, 0), Size = UDim2.fromOffset(isz, isz), Parent = chip })
+			if setLineIcon(holder, c[3], lead) then
+				chip.Text = rest
+				local pad = chip:FindFirstChildOfClass("UIPadding")
+				if pad then
+					pad.PaddingLeft = UDim.new(0, 8 + isz + 3)
+				end
+			else
+				holder:Destroy()
+			end
+		end
 	end
 	infoRow.Visible = #chips > 0 and not st.dead
 end
@@ -222,8 +279,15 @@ local stackH = 96 -- how tall the counter + chips (+ strip) column is; the activ
 local strip = UI.new("Frame", { Name = "PathStrip", Position = UDim2.fromOffset(11, 62), Size = UDim2.new(1, -22, 0, 58), Visible = false, Parent = top })
 UI.corner(strip, 13)
 -- batch 2 rebuild: the card grows with its inner row whenever that row appears (after the calm start too)
+local stripH = 58 -- (UI review B #3: taller when the next-step line wraps to 2 lines)
+local function cardHeight(): number
+	if not strip.Visible then
+		return 64
+	end
+	return UPH.CardGoalTwoLines and (62 + stripH + 10) or 132
+end
 strip:GetPropertyChangedSignal("Visible"):Connect(function()
-	top.Size = UDim2.fromOffset(230, strip.Visible and 132 or 64)
+	top.Size = UDim2.fromOffset(230, cardHeight())
 end) -- 1.9.6: an inner row of the card (the mockups), not a second box
 -- batch 2 #5: everything on the strip stops 82 px from the right, so it never runs under GO (64 px + margins)
 local stepsRow = UI.new("Frame", { BackgroundTransparency = 1, ClipsDescendants = true, Visible = false, Position = UDim2.fromOffset(8, 3), Size = UDim2.new(1, -82, 0, 16), Parent = strip }, { -- 1.9.6: hidden (the mockups show only the next step)
@@ -234,6 +298,8 @@ for i, name in ipairs(PS.Steps) do
 	stepLabels[i] = UI.new("TextLabel", { BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 16), Font = Enum.Font.GothamBold, TextSize = 10, Text = (i > 1 and "› " or "") .. name, LayoutOrder = i, Parent = stepsRow })
 end
 local stripText = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 13), Size = UDim2.new(1, -80, 0, 17), Font = Enum.Font.GothamMedium, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1), Text = "", Parent = strip }, { UI.new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8 }) }) -- 1.9.1: longer "next step" lines shrink to fit
+-- UI review B #9: the real icon of where GO takes you (Jobs, Library, Work...) instead of the line's emoji
+local stripIcon = UI.new("Frame", { Name = "GoalIcon", BackgroundTransparency = 1, Visible = false, Position = UDim2.fromOffset(10, 6), Size = UDim2.fromOffset(18, 18), Parent = strip })
 local stripBar = UI.new("Frame", { Position = UDim2.fromOffset(10, 35), Size = UDim2.new(1, -80, 0, 8), BackgroundColor3 = Color3.fromRGB(60, 66, 90), Parent = strip })
 UI.corner(stripBar, 4)
 local stripFill = UI.new("Frame", { Size = UDim2.fromScale(0, 1), Parent = stripBar })
@@ -275,6 +341,52 @@ stripTap.Activated:Connect(function()
 		Hud.onStation("road")
 	end
 end)
+-- UI review B #3 (Config.UIPassHud.CardGoalTwoLines): the next-step line used to be one 13 px line squeezed
+-- left of GO and always ended in "…". Now it runs across the whole card on up to 2 lines (>= 14 px on screen),
+-- with the progress bar and GO in a row under it. The card grows to fit.
+local function stripLayout()
+	if not UPH.CardGoalTwoLines then
+		return
+	end
+	local t = hudText()
+	local lineH = math.ceil(t * 1.25)
+	local go = typeof(UPH.GoButtonReal) == "Vector2" and UPH.GoButtonReal or Vector2.new(56, 44)
+	local goW, goH = realPx(go.X, 50), realPx(go.Y, 40)
+	local isz = realPx(UPH.IconReal or 18, 16)
+	stripIcon.Size = UDim2.fromOffset(isz, isz)
+	stripIcon.Position = UDim2.fromOffset(10, 5 + math.floor((lineH - isz) / 2))
+	local ix = stripIcon.Visible and (10 + isz + 5) or 10
+	-- one line when the text fits on one, else up to CardGoalLines (the card only grows when it must)
+	local maxLines = math.max(1, UPH.CardGoalLines or 2)
+	local lines = maxLines
+	local ok, size = pcall(function()
+		return game:GetService("TextService"):GetTextSize(stripText.Text, t, stripText.Font, Vector2.new(math.max(40, 230 - 22 - ix - 8), 1000))
+	end)
+	if ok and typeof(size) == "Vector2" then
+		lines = math.clamp(math.ceil(size.Y / lineH - 0.1), 1, maxLines)
+	end
+	local textH = lineH * lines
+	local c = stripText:FindFirstChildOfClass("UITextSizeConstraint")
+	if c then
+		c:Destroy() -- (it capped the line at 13 px and shrank it to 8)
+	end
+	stripText.TextScaled = false
+	stripText.TextSize = t
+	stripText.TextWrapped = true
+	stripText.TextTruncate = Enum.TextTruncate.AtEnd -- (only if even 2 lines are not enough)
+	stripText.TextYAlignment = Enum.TextYAlignment.Top
+	stripText.Position = UDim2.fromOffset(ix, 5)
+	stripText.Size = UDim2.new(1, -(ix + 8), 0, textH)
+	local rowY = 5 + textH + 3
+	stripGo.Size = UDim2.fromOffset(goW, goH)
+	stripGo.Position = UDim2.new(1, -9, 0, rowY)
+	stripBar.Position = UDim2.fromOffset(10, rowY + math.floor((goH - 8) / 2))
+	stripBar.Size = UDim2.new(1, -(10 + goW + 9 + 10), 0, 8)
+	stripTap.Size = UDim2.new(1, -(goW + 14), 1, 0)
+	stripH = rowY + goH + 6
+	strip.Size = UDim2.new(1, -22, 0, stripH)
+	top.Size = UDim2.fromOffset(230, cardHeight())
+end
 stripGo.Activated:Connect(function()
 	Hud.tutorialEvent("go") -- batch 2 #3: the tutorial's "Tap GO" step
 	if stripTarget and Hud.onStation then
@@ -331,6 +443,8 @@ local function updateStrip(st)
 		strip.Visible = not calm()
 		stackH = 150
 		pcall(updateLoseStrip, st)
+		setLineIcon(stripIcon, nil) -- (the Lose line starts with the next animal: fun content, its emoji stays)
+		stripLayout()
 		return
 	end
 	local show = st.path == "Gain" and not st.dead and human
@@ -372,7 +486,15 @@ local function updateStrip(st)
 		local L = UI.look()
 		l.TextColor3 = i == step and L.accent or (i < step and L.text or L.muted)
 	end
+	-- UI review B #9: the real icon of where GO goes replaces the line's first emoji (💼 ⭐ 📚 ☕ 🔬 ...)
+	local lead, rest = splitLeadEmoji(msg)
+	if lead and setLineIcon(stripIcon, go, lead) then
+		msg = rest
+	else
+		setLineIcon(stripIcon, nil)
+	end
 	stripText.Text = msg
+	stripLayout()
 	stripFill.Size = UDim2.fromScale(math.clamp(share, 0.02, 1), 1)
 	stripTarget = go
 end
@@ -464,6 +586,14 @@ local function iconButton(parent, item, order: number, onClick)
 		-- batch 2 rebuild: the mockup Phone label: 12 px white with a hard purple shadow
 		name.TextScaled = false
 		name.TextSize = 12
+		name.Name = "PhoneLabel"
+		if UPH.MinTextReal then
+			-- UI review B #8: >= 14 px on screen (it was 12 mockup px = ~11 real)
+			local t = hudText()
+			name.TextSize = t
+			name.Position = UDim2.new(0, 2, 1, -(t + 5))
+			name.Size = UDim2.new(1, -4, 0, t + 2)
+		end
 		UI.onLook(function(L, key)
 			if not name.Parent then
 				return -- (bug sweep: this phone button was rebuilt; the old label is gone)
@@ -783,6 +913,40 @@ local meterFill = UI.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColo
 UI.corner(meterFill, 4)
 local meterGrad = UI.gradient(meterFill, Color3.fromRGB(255, 200, 80), Color3.fromRGB(255, 60, 90), 0)
 local halfLine = UI.new("Frame", { Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), Parent = meterBack })
+
+-- UI review B #10 (Config.UIPassHud.StressUnderCard): the stress / embarrassment bar moves from the bottom middle
+-- (it fought the thumbstick on phones) to a small dark box just under the player card. It is a child of the
+-- card, so it follows the card (Settings position, big counter) and hides with it behind menus (hudVis).
+local stressBox = nil
+local function stressLayout()
+	if not stressBox then
+		return
+	end
+	local t = hudText()
+	local barH = UPH.StressBarH or 8
+	meterLabel.TextScaled = false
+	meterLabel.TextSize = t
+	meterLabel.TextXAlignment = Enum.TextXAlignment.Left
+	meterLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	meterLabel.Position = UDim2.fromOffset(9, 4)
+	meterLabel.Size = UDim2.new(1, -18, 0, t + 2)
+	meterBack.Position = UDim2.fromOffset(9, t + 9)
+	meterBack.Size = UDim2.new(1, -18, 0, barH)
+	stressBox.Size = UDim2.new(1, 0, 0, t + 9 + barH + 7)
+	-- under the chips row when it shows, else right under the card
+	local chipsOn = infoRow.Visible and #infoRow:GetChildren() > 1
+	stressBox.Position = UDim2.new(0, 0, 1, chipsOn and (4 + infoRow.Size.Y.Offset + 4) or 6)
+end
+if UPH.StressUnderCard then
+	stressBox = UI.new("Frame", { Name = "StressBox", BackgroundColor3 = Color3.fromRGB(14, 16, 28), BackgroundTransparency = 0.35, Visible = false, Parent = top })
+	UI.corner(stressBox, 10)
+	meterLabel.Parent = stressBox
+	meterBack.Parent = stressBox
+	pcall(stressLayout)
+	UI.onScale(function()
+		pcall(stressLayout)
+	end)
+end
 
 local bar = UI.new("Frame", { Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(20, 20, 30), BackgroundTransparency = 0.15, Parent = bottom })
 bar.Visible = false -- 1.9 (UI judge): IQ already shows on the counter card; this bar duplicated it
@@ -1211,14 +1375,56 @@ UI.onScale(function(d)
 	local mt = UI.minTouch()
 	-- small phones: GO grows a little too (it stays inside its 58 px row)
 	stripGo.Size = UDim2.fromOffset(math.max(50, math.min(60, mt + 6)), math.max(40, math.min(48, mt - 4)))
+	pcall(stripLayout) -- UI review B #3/#8: the 2-line card row (GO 56x44 on screen) when Config.UIPassHud is on
 	-- batch 2 rebuild: the mockup spots (12 px from the top, 14 from the right; phone 104 px down)
 	corner.Position = UDim2.new(1, -17 * d, 0, UI.mockY(15))
 	phoneSlot.Position = UDim2.new(1, -17 * d, 0, UI.mockY(107))
-	corner.Size = UDim2.fromOffset(5 * mt + 40, mt + 2)
+	-- UI review B #8: the small corner buttons (🛠 staff, 🆘 unstuck) are never under 44 real px
+	local cb = math.max(mt, realPx(UPH.CornerButtonMinReal or 0))
+	corner.Size = UDim2.fromOffset(5 * cb + 40, cb + 2)
 	for _, b in ipairs(corner:GetChildren()) do
 		if b:IsA("TextButton") then
-			b.Size = UDim2.fromOffset(mt, mt)
+			b.Size = UDim2.fromOffset(cb, cb)
 		end
+	end
+	-- UI review B #8: the Phone button ~56 real px tall (it was ~63), label >= 14 px
+	if UPH.PhoneButtonReal then
+		local h = realPx(UPH.PhoneButtonReal, 44)
+		phoneSlot.Size = UDim2.fromOffset(math.floor(h * 62 / 68 + 0.5), h)
+		local pb = phoneSlot:FindFirstChildWhichIsA("TextButton")
+		local lbl = pb and pb:FindFirstChild("PhoneLabel")
+		if lbl and lbl:IsA("TextLabel") and UPH.MinTextReal then
+			local t = hudText()
+			lbl.TextSize = t
+			lbl.Position = UDim2.new(0, 2, 1, -(t + 5))
+			lbl.Size = UDim2.new(1, -4, 0, t + 2)
+		end
+	end
+	-- UI review B #8: every HUD text >= 14 px on screen (the card's IQ / coin chips, the chips row, the objective
+	-- pill and the lobby subtitle were 11-13 px)
+	if UPH.MinTextReal then
+		local t = hudText()
+		for _, c in ipairs({ iqChip, coinChip }) do
+			c.TextSize = t
+			c.Size = UDim2.fromOffset(10, t + 3)
+		end
+		local cl = chipRow:FindFirstChildOfClass("UIListLayout")
+		if cl then
+			cl.Padding = UDim.new(0, math.max(2, 40 - 2 * (t + 3)))
+		end
+		chipRow.Size = UDim2.fromOffset(84, math.max(40, 2 * (t + 3) + 2))
+		chipRow.Position = UDim2.new(1, -14, 0, math.max(6, 13 - math.max(0, (2 * (t + 3) + 2) - 40) / 2))
+		infoRow.Size = UDim2.new(1, 60, 0, t + 8)
+		local cons = objectiveLabel:FindFirstChildOfClass("UITextSizeConstraint")
+		if cons then
+			cons.MinTextSize, cons.MaxTextSize = math.min(t, 100), math.max(16, t)
+		end
+		objectiveLabel.TextScaled = false
+		objectiveLabel.TextSize = t
+		objectiveLabel.TextTruncate = Enum.TextTruncate.AtEnd
+		objectiveLabel.Size = UDim2.fromOffset(330, t + 10)
+		bannerSub.Size = UDim2.new(1, 0, 0, t + 2)
+		banner.Size = UDim2.fromOffset(330, 36 + t + 4)
 	end
 	local cell = math.max(60, mt)
 	local gl = grid:FindFirstChildOfClass("UIGridLayout")
@@ -1259,7 +1465,7 @@ local function fitBottom()
 			end
 		end
 		local y = -6 - math.max(0, lowest - limit)
-		if lift > 0 then
+		if lift > 0 and meterBack:IsDescendantOf(bottom) then -- (UI review B #10: not when the bar sits under the card)
 			-- with gadgets: put the stress bar itself `lift` px above the bottom edge (over the hotbar)
 			local meterBottom = meterBack.AbsolutePosition.Y + meterBack.AbsoluteSize.Y
 			local want = UI.gui.AbsoluteSize.Y - lift
@@ -1443,18 +1649,23 @@ function Hud.update(st)
 		meterBack.Visible = not st.meterBroken
 		halfLine.Visible = true
 		meterGrad.Color = ColorSequence.new(Color3.fromRGB(255, 200, 80), Color3.fromRGB(255, 60, 90))
-		meterLabel.Text = st.meterBroken and "🗿 too dumb to be embarrassed" or (st.hiding and "🌳 HIDING BEHIND A BUSH" or "😳 embarrassment (stay under ½)")
+		local CH = Content.UIPassHud or {}
+		meterLabel.Text = st.meterBroken and (CH.NoShame or "🗿 too dumb to be embarrassed") or (st.hiding and (CH.Hiding or "🌳 HIDING BEHIND A BUSH") or (CH.Embarrass or "😳 embarrassment (stay under ½)"))
 		meterFill.Size = UDim2.fromScale(math.clamp(st.embarrass / 100, 0, 1), 1)
 	elseif st.path == "Gain" then
 		meterBack.Visible = true
 		halfLine.Visible = false
 		meterGrad.Color = ColorSequence.new(Color3.fromRGB(120, 220, 140), Color3.fromRGB(255, 140, 40))
 		-- 1.9 (UI judge): no more "Overflow ×999 (…)" joke text here, just the stress bar
-		meterLabel.Text = st.frozen and "😵 TOO STRESSED: take a break!" or "😰 stress"
+		local CH = Content.UIPassHud or {}
+		meterLabel.Text = st.frozen and (CH.TooStressed or "😵 TOO STRESSED: take a break!") or (CH.Stress or "😰 stress")
 		meterFill.Size = UDim2.fromScale(math.clamp(st.stress / 100, 0, 1), 1)
 	else
 		meterBack.Visible = false
 		meterLabel.Text = ""
+	end
+	if stressBox then
+		stressBox.Visible = meterLabel.Text ~= ""
 	end
 
 	-- 1.9: status and career moved to the chip row under the counter (updateChips)
@@ -1496,8 +1707,17 @@ function Hud.update(st)
 	settingsBtn.Visible = path == nil
 	updateChips(st)
 	updateStrip(st)
-	top.Size = UDim2.fromOffset(230, strip.Visible and 132 or 64) -- (mockup: 236 x 138 with its border) -- 1.9.6: one card (the next step sits inside it)
+	top.Size = UDim2.fromOffset(230, cardHeight()) -- (mockup: 236 x 138 with its border) -- 1.9.6: one card (the next step sits inside it)
 	pcall(Hud.refreshIcons) -- 1.9.1 brain-level icons
+	if UPH.CardGoalTwoLines or stressBox then
+		-- UI review B #3/#10: the left column under the card = the (taller) card + chips + the stress box
+		pcall(stressLayout)
+		local h = cardHeight() + (infoRow.Visible and (infoRow.Size.Y.Offset + 8) or 4)
+		if stressBox and stressBox.Visible then
+			h += stressBox.Size.Y.Offset + 6
+		end
+		stackH = math.max(stackH, h + 4)
+	end
 	grid.Position = UDim2.new(0, 8, 0, counterTopLeft and (6 + stackH * UI.D) or 8)
 end
 
