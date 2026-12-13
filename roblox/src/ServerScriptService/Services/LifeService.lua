@@ -322,6 +322,16 @@ Net.on("shift_in", function(player)
 	return { ok = true, onTime = onTime, msg = onTime and string.format(TL.Shift.OnTime, CL.Shift.OnTimeBonus) or TL.Shift.Late }
 end)
 
+-- vacation fixes: a new run / new life ends the old shift (you stayed clocked in, couldn't clock in at the
+-- new job, and the 60 s wage loop paid a new job without a clock-in). No pay, it just ends.
+function LifeService.endShift(player)
+	local s = sess(player)
+	if s.shift then
+		s.shift = nil
+		player:SetAttribute("OnShift", nil)
+	end
+end
+
 local function clockOut(player, quiet: boolean?)
 	local data = DataService.get(player)
 	local s = sess(player)

@@ -1285,6 +1285,7 @@ function GainService.reset(player)
 		keep.pigeons = old.pigeons
 		keep.gateCooldown = old.gateCooldown
 	end
+	Net.send(player, "workMarker", {}) -- vacation fixes: the old "WORK HERE" marker stayed up forever
 	task.defer(applyUniform, player) -- path changed: put the uniform on or take it off
 end
 

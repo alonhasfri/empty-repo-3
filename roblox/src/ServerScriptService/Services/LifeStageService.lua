@@ -114,6 +114,9 @@ Net.on("life_start", function(player, d)
 	if inherited then
 		data.coins += CL.LegacyCoins
 	end
+	if BrainService.hooks.onPathReset then -- vacation fixes: a new life also ends the old shift and job sessions
+		BrainService.hooks.onPathReset(player)
+	end
 	BrainService.applyCharacter(player)
 	BrainService.push(player)
 	WorldService.teleport(player, "lobby")

@@ -214,6 +214,7 @@ WorldService.onAverageGuy = GainService.averageGuy
 BrainService.hooks.onPathReset = function(player)
 	LoseService.reset(player)
 	GainService.reset(player)
+	LifeService.endShift(player) -- vacation fixes
 end
 
 -- a real, finite number (NaN and infinity from a cheating client are refused)
