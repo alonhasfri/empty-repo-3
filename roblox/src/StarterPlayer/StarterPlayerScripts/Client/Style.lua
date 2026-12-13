@@ -666,6 +666,35 @@ for _, l in ipairs(CollectionService:GetTagged("Sign")) do
 	end
 end
 
+-- vacation checks: STREAMING (Config.Streaming / Studio's StreamingEnabled). Far parts load later and can
+-- unload again, so the one-time look work above also has to happen for parts that arrive later. All no-ops
+-- while streaming is off. (Styled and Sign parts are already handled by the two listeners above.)
+do
+	local Streaming = require(Shared.Streaming)
+	if Streaming.enabled() then
+		setmetatable(originals, { __mode = "k" }) -- unloaded parts may be forgotten
+		-- cash-grab-only props and disclaimers that load later follow the current look
+		local cashAgain = Streaming.debounce(function()
+			if currentTier then
+				applyCashGrabParts(currentTier)
+			end
+		end, 0.5)
+		Streaming.onTagAdded("CashGrabOnly", cashAgain)
+		Streaming.onTagAdded("Disclaimer", cashAgain)
+		-- the toon outline list was found once; re-find it when new building walls load
+		Streaming.onTagAdded("Styled", function()
+			outlineModels = nil
+		end)
+		-- sign decorations are built from the signs that were loaded at the time: rebuild now and then
+		local decorAgain = Streaming.debounce(function()
+			if currentStyle then
+				applyDecor(currentStyle)
+			end
+		end, 6)
+		Streaming.onTagAdded("Sign", decorAgain)
+	end
+end
+
 ---------------------------------------------------------------------
 -- Brain weather over every player's head, and dumb pets
 ---------------------------------------------------------------------
