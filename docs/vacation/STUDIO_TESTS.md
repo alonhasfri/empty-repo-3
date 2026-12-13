@@ -37,6 +37,15 @@ How to start:
 - [ ] Night time: closed shops and houses no longer glow inside. Open buildings still have lights.
 - [ ] Settings → Low detail ON: bloom and sun rays go away. Low detail OFF: they come back.
 
+### Round 2 cheat and save fixes
+- [ ] **Career resets on a new run:** reach a job's top level, then switch path (or Prestige) and come back. Your ladder starts at level 1 again, and Genius jobs and the Inventions Lab are locked until you earn them again. *(This is a design change: if you'd rather keep careers across runs, remove the `data.career = nil` line in BrainService.startPath. Genius would then stay open with the old level.)*
+- [ ] **Daily quests:** finish quests on Gain, switch to Lose the same day. You get new quests, but they show no coins and give no bonus. The next day, both pay normally.
+- [ ] **Gadgets:** use the robot or pigeons, switch path and back. The cooldown is still running.
+- [ ] **Adopt:** a human with a pet can't adopt a second animal.
+- [ ] **Inventions:** build an invention someone already invented: no lag, and Output shows no DataStore throttling warnings.
+- [ ] **Weekly pay board:** an admin-boosted account (after `setcells`, etc.) doesn't appear on it.
+- [ ] **Meteors:** after dying (as a rock), meteors can't be caught.
+
 ## B. Balance switches (`Config.Balance`, all OFF by default)
 
 - [ ] With the live values: the Library and theater work as before (no cooldown message), and Lose jobs and comeback are unchanged.
