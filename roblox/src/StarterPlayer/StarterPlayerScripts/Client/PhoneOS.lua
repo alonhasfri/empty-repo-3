@@ -522,6 +522,10 @@ function PhoneOS.items()
 		if item.use then
 			local cd = (item.cooldown or 0) > 0
 			UI.button(detail, cd and string.format(TI.Wait, item.cooldown) or TI.Use, function()
+				if cd then -- vacation fixes: the greyed "Wait" button still fired and closed the backpack
+					UI.sound("Click", 0.2)
+					return
+				end
 				item.use()
 			end, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.fromOffset(120, 46), BackgroundColor3 = cd and Color3.fromRGB(150, 150, 150) or UI.Colors.good })
 		end
@@ -747,7 +751,9 @@ function PhoneOS.spin()
 		r.canSpin = false
 		local res = Remote.call("spin_go")
 		if not res or not res.ok then
-			r.canSpin = res == nil -- vacation fixes: a network hiccup shouldn't use up the button (the server still stops double spins)
+			-- vacation fixes: only "already spun today" uses up the button (a hiccup or the 2 s throttle doesn't);
+			-- the server still stops double spins
+			r.canSpin = not (res and res.msg == TC.ComeBack)
 			UI.toast(tostring(res and res.msg or TC.ComeBack))
 			return
 		end
@@ -813,7 +819,12 @@ function PhoneOS.spinWardrobe(m, r)
 			UI.corner(b, 10)
 			UI.stroke(b, Color3.fromRGB(120, 60, 140), 2, 0)
 			UI.addLip(b, Color3.fromRGB(120, 60, 140), 3)
+			local busy = false -- vacation fixes: a quick double tap put the hat on and straight off again
 			b.Activated:Connect(function()
+				if busy then
+					return
+				end
+				busy = true
 				Remote.call("cosmetic_wear", { key = it.key })
 				UI.sound("Pop", 0.3)
 				PhoneOS.spinWardrobe(m)

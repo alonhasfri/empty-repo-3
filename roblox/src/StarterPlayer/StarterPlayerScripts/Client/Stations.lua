@@ -195,6 +195,9 @@ local function copycatGame(word: string)
 	end, { Size = UDim2.new(1, 0, 0, 110), TextSize = 32, BackgroundColor3 = Color3.fromRGB(255, 170, 0), LayoutOrder = 3 })
 	m.focus()
 	task.delay(10, function()
+		if not m.alive() then
+			return -- vacation fixes: they already left; don't pull the phone back over another screen
+		end
 		UI.toast("You stole " .. count .. " " .. tostring(word) .. "s. The game was terrible. 10/10.")
 		Stations.phone()
 	end)
@@ -217,6 +220,10 @@ function Stations.steal()
 		local play = UI.new("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -10), Size = UDim2.fromOffset(70, 28), BackgroundColor3 = Color3.fromRGB(60, 200, 110), Text = "PLAY", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = Color3.new(1, 1, 1), Parent = b }, { UI.new("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5) }) })
 		UI.corner(play, 14)
 		b.Activated:Connect(function()
+			if m.stealBusy then -- vacation fixes: a double tap closed the copycat game the first tap opened
+				return
+			end
+			m.stealBusy = true
 			local res = Remote.call("steal_choose", { id = opt.id })
 			event("steal")
 			resultToast(res)
