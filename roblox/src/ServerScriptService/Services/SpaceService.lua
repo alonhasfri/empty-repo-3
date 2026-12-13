@@ -473,7 +473,7 @@ Net.on("smartest_title", function(player, d)
 	data.retired = true
 	BrainService.awardBadge(player, "WorldsSmartest")
 	if BrainService.hooks.onEnding then -- batch 4: the smart ending's party, coins, trophy and Prestige
-		task.delay(4, BrainService.hooks.onEnding, player, "smart")
+		BrainService.hooks.onEnding(player, "smart", 4) -- vacation checks: reward now (leaving in the next 4 s lost it forever), party in 4 s
 	end
 	BrainService.applyCharacter(player)
 	BrainService.push(player)

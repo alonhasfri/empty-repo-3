@@ -590,6 +590,7 @@ Config.SmoothRestyle = {
 }
 Config.DataStoreName = "BrainCellData_v1"
 Config.AutosaveSeconds = 60
+Config.SaveLockStaleSeconds = 70 -- vacation checks: another server may take over a save lock only once it is this old (> AutosaveSeconds)
 
 ---------------------------------------------------------------------
 -- SOUNDS AND MUSIC

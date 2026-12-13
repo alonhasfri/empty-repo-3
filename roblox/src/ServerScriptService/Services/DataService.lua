@@ -17,6 +17,7 @@ end)
 
 local profiles = {} -- [player] = data
 local noSave = {} -- [player] = true if saving isn't available (Studio without API access)
+local pending = 0 -- vacation checks: saves currently being written (BindToClose waits for 0)
 
 local function defaultData()
 	return {
@@ -86,7 +87,12 @@ function DataService.load(player: Player)
 
 	local loaded = nil
 	local attempts = 0
-	while attempts < 6 and player.Parent do
+	-- vacation checks: another server's lock is only taken over once it's old enough (it saves every
+	-- AutosaveSeconds, so a lock older than SaveLockStaleSeconds belongs to a crashed / stuck server).
+	-- Before, it was taken after ~15 s even when fresh, which could lose up to a minute of progress.
+	local stale = Config.SaveLockStaleSeconds or 70
+	local maxAttempts = math.max(6, math.ceil(stale / 3) + 3)
+	while attempts < maxAttempts and player.Parent do
 		attempts += 1
 		local locked = false
 		local candidate = nil -- 1.9.3 audit: only THIS try's copy counts (a copy from a failed try could be stale)
@@ -94,8 +100,8 @@ function DataService.load(player: Player)
 			store:UpdateAsync(key(player.UserId), function(old)
 				old = old or defaultData()
 				local lock = old.lock
-				local force = attempts >= 6
-				if lock and lock.job ~= game.JobId and os.time() - (lock.time or 0) < 120 and not force then
+				local force = attempts >= maxAttempts
+				if lock and lock.job ~= game.JobId and os.time() - (lock.time or 0) < stale and not force then
 					locked = true
 					candidate = nil
 					return nil -- cancel, another server still has it
@@ -180,6 +186,8 @@ function DataService.save(player: Player, release: boolean?)
 		return
 	end
 	snapshotPosition(player, data)
+	pending += 1 -- vacation checks: BindToClose waits until every save in flight has finished
+	local takenOver = false
 	-- 1.9.3 audit: the leave / shutdown save retries (a single throttle lost up to a minute of progress)
 	local tries = release and 3 or 1
 	for attempt = 1, tries do
@@ -191,6 +199,7 @@ function DataService.save(player: Player, release: boolean?)
 				end
 				if old and old.lock and old.lock.job ~= game.JobId then
 					-- another server took over; don't overwrite their newer data
+					takenOver = true
 					return nil
 				end
 				data.lock = (not release) and { job = game.JobId, time = os.time() } or nil
@@ -198,12 +207,19 @@ function DataService.save(player: Player, release: boolean?)
 			end)
 		end)
 		if ok then
-			return
+			break
 		end
 		warn("[DataService] Save failed (try " .. attempt .. "): " .. tostring(err))
 		if attempt < tries then
 			task.wait(attempt * 2)
 		end
+	end
+	pending -= 1
+	-- vacation checks: this server's copy is no longer the real one (the player is playing in another
+	-- server). Stop saving it and tell the player, instead of letting them play on a session that never saves.
+	if takenOver and not release and profiles[player] == data and player.Parent then
+		noSave[player] = true
+		player:Kick("You joined the game from another server. Your progress is saved there: please rejoin.")
 	end
 end
 
@@ -295,7 +311,7 @@ function DataService.start()
 			end)
 		end
 		local t = os.clock()
-		while threads > 0 and os.clock() - t < 25 do
+		while (threads > 0 or pending > 0) and os.clock() - t < 25 do -- vacation checks: also wait for leave-saves already running
 			task.wait(0.2)
 		end
 	end)

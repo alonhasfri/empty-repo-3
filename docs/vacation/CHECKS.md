@@ -113,9 +113,9 @@ Still open from the last audit: Robux prices come from Config instead of Roblox;
 |---|---|---|---|
 | 1 | An autosave that was already on its way could land **after** a "Reset my progress" or a staff data wipe and write the old data back. | The reset is silently undone (and the daily reset is used up). A data-deletion request could come back, which is a Roblox rules problem. | **FIXED**: a save is now skipped if the player was reset, wiped or has left (DataService.save). |
 | 2 | Old saves with a broken (NaN) brain-cell number were never repaired. | That player's counter stays broken. | **FIXED**: repaired on load (to the path's start number), like coins already were. |
-| 3 | When a player jumps to a new server, the new server takes their save after ~15 s even if the old server is still using it. | Up to 1 minute of progress lost in rare cases. | Suggested: only take over a lock that's 70+ s old, and tell the old server to stop saving. |
-| 4 | When the server shuts down it doesn't wait for saves started by players who just left. | Rare: the last minute of progress lost during an update. | Suggested: count the saves in progress and wait for all of them (max 25 s). |
-| 5 | The smart-ending reward is given 4 s after the title is chosen, but the title is saved at once. | Leaving within those 4 s loses the ending's coins, Prestige and trophy forever. | Suggested: give the reward at once and only delay the party screen. |
+| 3 | When a player jumps to a new server, the new server takes their save after ~15 s even if the old server is still using it. | Up to 1 minute of progress lost in rare cases. | **FIXED (Dec 13)**: the lock is only taken over once it's 70+ s old, and the old server stops saving and tells the player. |
+| 4 | When the server shuts down it doesn't wait for saves started by players who just left. | Rare: the last minute of progress lost during an update. | **FIXED (Dec 13)**: shutdown waits for every save in progress (max 25 s). |
+| 5 | The smart-ending reward is given 4 s after the title is chosen, but the title is saved at once. | Leaving within those 4 s loses the ending's coins, Prestige and trophy forever. | **FIXED (Dec 13)**: the reward is given at once; only the party screen waits. |
 | 6 | Some lists grow forever (events done, high-five friends, staff warnings). | Nothing yet (far below the size limit). | Suggested: cap them. |
 | 7 | A pass is granted straight from the purchase pop-up without re-checking ownership; the save "version" number is never used for upgrades. | Low risk. | Suggested for later. |
 

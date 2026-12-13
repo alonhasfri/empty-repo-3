@@ -400,8 +400,8 @@ ProjectService.start()
 require(Services.InventionLab).start() -- batch 4: the Inventions Lab, far outside town
 local CosmeticService = require(Services.CosmeticService) -- batch 4: Daily Spin, wardrobe, Meteor Shower
 local EndgameService = require(Services.EndgameService) -- batch 4: equal endings + Prestige
-BrainService.hooks.onEnding = function(player, kind)
-	EndgameService.reward(player, kind)
+BrainService.hooks.onEnding = function(player, kind, partyDelay)
+	EndgameService.reward(player, kind, partyDelay)
 	CosmeticService.wear(player)
 end
 CosmeticService.start()

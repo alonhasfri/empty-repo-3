@@ -154,3 +154,10 @@ Files: `Services/Rooms.lua` only, numbers in `Config.RoomPass` (OFF by default).
 
 ## Gemini extra: readable big titles (Dec 13)
 - [ ] Unlock a milestone (Brain Road), get PROMOTED and watch an ending party: the big title now sits on a soft dark rounded box, readable over bright buildings, and still pops in with its bounce.
+
+## Save safety, part 2 (Dec 13)
+- [ ] Join, play, leave and rejoin straight away: no waiting (a normal leave frees the save at once).
+- [ ] In a live test with 2 servers (or Studio Team Test), join server A, then join server B while still in A: B waits for A's save lock (up to about 70 s) instead of taking it after 15 s. If B does take over, A kicks you with "You joined the game from another server…" instead of letting you play on a save that never saves.
+- [ ] Shut down a server with players in it (admin `shutdown`): Output shows no "save failed" warnings and everyone's progress is there after rejoining.
+- [ ] Reach IQ 200 and pick a title, then leave within 2 seconds: when you rejoin, the 1,000 coins, +1 Prestige and the trophy are there. A normal play-through still shows the party about 4 s after the title.
+- [ ] `Config.SaveLockStaleSeconds` (70) must stay larger than `Config.AutosaveSeconds` (60).
