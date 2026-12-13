@@ -114,3 +114,40 @@ Setup: set `Config.Onboarding.Enabled = true` in `Config.lua` (client and server
 Files: `Services/OnboardingService.lua` (new), `Client/Hints.lua` (new), `BrainService.lua` (starter boost, wow delay, hooks),
 `GoldenBrainService.lua` (hint event), `Main.server.lua` (hintsSeen setting, facing the plaza, require), `ClientMain.client.lua`,
 `Client/Tutorial.lua`, `Config.lua` (`Config.Onboarding`), `Content.lua` (`Content.Hints`).
+
+---
+
+## 3. Bring a Brain Buddy (`Config.Buddy.Enabled`, default OFF)
+
+What it does when ON: a 🤝 Buddies phone app (on the "More" page) with Roblox's own INVITE prompt, an invite button
+on the Vs Mode screen and a wordless 🤝➕ button in the 🐾 animal menu. A friend who joins from your invite and plays
+5 minutes with you → you BOTH get the free Brain Buddies Cap, and you get 100 coins (first 3 friends only).
+Real Roblox friends in the server: +10 coins per friend every 5 minutes (max 150 a day) and "buddy days"
+(day 1 = cap, day 3 = 🤝 trail, day 7 = 🏅 gold cap). A Gain player standing near a Lose player (or an animal)
+for 1 minute: a blue-pink beam and a 🧠⚡ spark (Gain brain up, Lose brain down, animals get 20 coins, never cells).
+3 sparks a day, one per pair every 10 minutes.
+
+**Not built:** the 8-second "🤝 Invite a friend" pill after big moments. Before going live the owner must make the
+Notification asset (put its id in `Config.Buddy.InviteMessageId`) and the Referral Rewards banner in Creator
+Dashboard, with text that matches: "Both get the Brain Buddies Cap; the inviter gets 100 coins, up to 3 friends".
+
+Setup: `Config.Buddy.Enabled = true` (client and server read it at start). For 2 players: Studio → Test → Clients and
+Servers → Local Server with 2 players. Admin commands (Testing): `buddyfake` (the selected player counts as invited
+by you), `buddyfriend` (you two count as Roblox friends in this server), `buddyreset`.
+
+1. **App.** Phone → More → 🤝 Buddies on Gain (cozy and real phone) and Lose (toy phone). Screen shows the bar, INVITE, the free-reward line, the 3 rewards. Nothing is scrambled on the Lose phone.
+2. **Invite.** Tap INVITE. In Studio expect "Invites aren't available on this device." (or Roblox's picker) and NO red error. Tap it 6 times within 10 min: the 6th says "Give it a minute…".
+3. **Animal.** `setcells 1000000000` (dog), open 🐾 menu: a 🤝➕ tile. Tap: same prompt/toast. Put cells back.
+4. **Vs Mode.** The Vs Mode screen has the INVITE button.
+5. **Together cap.** 2 local players. Player 1 runs `buddyfake` on Player 2 → toasts "You joined…" / "… is here!". Both pick a door. Wait 5 min (or set `TogetherSeconds = 30` for the test): both get "🤝 Brain Buddies! You both got the cap.", Player 1 gets "+100 coins". Wardrobe (Daily Spin app) lists the cap; wearing it shows the blue-pink cap.
+6. **Referral limit.** `buddyreset` Player 2 and repeat with fake friends 2–4 (or the same one reset): Player 1 never gets coins for the same friend twice, and at most 3 friends ever pay.
+7. **Friend coins + days.** `buddyfriend` on Player 2. After 5 min (or `FriendTick = 30`, `DayNeedsSeconds = 30`): "+10 coins" toast; buddy day 1 → cap. Coins stop at 150 a day.
+8. **Split beam.** Player 1 Gain, Player 2 Lose, stand close (< 15 studs): a curved blue→pink beam between them. Walk apart: it goes. After 60 s close: both get "🧠⚡ Split brain!"; Gain brain up, Lose brain down. Try Lose as dog (`setcells 1000000000`): the dog gets coins, cells don't change. Fourth spark in a day: no reward.
+9. **Low detail:** the beam is a thin straight line.
+10. **Animal badge:** a worm (`setcells 250`) wearing the Buddy cap shows a small 🤝 over its head, no hat.
+11. **Daily Spin never gives buddy items** (spin a few times with the admin `freespin`).
+12. **Switch OFF:** no app, no 🤝➕ tile, no beams, no rewards.
+
+Files: `Services/BuddyService.lua` (new), `Client/Buddy.lua` (new), `CosmeticService.lua` (2 hats, animal badge),
+`AdminService.lua` (3 commands), `Main.server.lua`, `Client/PhoneOS.lua`, `Client/Stations.lua`, `Client/AnimalUI.lua`,
+`Config.lua` (`Config.Buddy`, 3 cosmetic items, phone app list, commands), `Content.lua` (`Content.Buddy`, names).

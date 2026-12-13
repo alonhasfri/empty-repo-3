@@ -17,6 +17,7 @@ local Remote = require(script.Parent.Remote)
 local Minigames = require(script.Parent.Minigames) -- 1.9 job minigames
 local FeedScenes = require(script.Parent.FeedScenes) -- batch 3: drawn scenes in the feeds
 local Rush = require(script.Parent.Rush) -- vacation feature #1: Brainrot / Focus Rush rounds
+local Buddy = require(script.Parent.Buddy) -- vacation feature #3: Brain Buddies
 
 local player = Players.LocalPlayer
 local C = UI.Colors
@@ -83,6 +84,8 @@ local function phoneOpts(color: Color3)
 	end }
 end
 Stations.phoneOpts = phoneOpts
+Buddy.phoneOpts = phoneOpts
+Stations.buddies = Buddy.open -- vacation feature #3 (the 🤝 Buddies phone app)
 
 local PHONE_APPS = {
 	Lose = {
@@ -1911,6 +1914,9 @@ function Stations.together()
 	end
 	local m = UI.modal("🎭 Smart vs Dumb", { color = Color3.fromRGB(255, 120, 60), maxSize = Vector2.new(620, 540) })
 	UI.label(m.content, "Team up with other players (or an NPC if nobody's around). Everyone wins their own goal: smart players gain, dumb players lose.", { TextColor3 = UI.T.muted, LayoutOrder = 1 })
+	if Config.Buddy and Config.Buddy.Enabled then -- vacation feature #3: bring a friend for the other side
+		UI.button(m.content, Content.Buddy.Invite, Buddy.invite, { LayoutOrder = 4, BackgroundColor3 = C.good })
+	end
 	if r.queued then
 		UI.label(m.content, "⏳ Waiting in: <b>" .. r.queued .. "</b>", { LayoutOrder = 2 })
 		UI.button(m.content, "Leave the queue", function()

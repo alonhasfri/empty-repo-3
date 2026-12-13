@@ -204,6 +204,13 @@ function AnimalUI.open()
 		end
 		AnimalUI.trail(0, 30) -- the plaza
 	end)
+	-- vacation feature #3: animals have no phone, so the wordless 🤝➕ button opens Roblox's invite prompt
+	if Config.Buddy and Config.Buddy.Enabled then
+		bigIcon(m.content, "🤝➕", 6, Color3.fromRGB(150, 200, 255), function()
+			m.close()
+			require(script.Parent.Buddy).invite()
+		end)
+	end
 	m.focus()
 end
 
