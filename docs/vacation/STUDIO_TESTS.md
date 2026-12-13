@@ -80,3 +80,18 @@ See `docs/vacation/STREAMING_PLAN.md` for how to turn it on and the full checkli
 - [ ] `cd roblox && selene src` → 0 errors that matter.
 - [ ] Output clean on both paths and as an animal.
 - [ ] Bump `Config.Version` and add a What's new entry if you publish these fixes.
+
+## Inventions Lab and Return pads (Dec 13)
+Files: `Services/InventionLab.lua` (labels, lights, guide strips, portal prompt), `Services/ReturnPad.lua` (new), `Services/CastleService.lua` (two pads). Numbers `Config.OffMap`, text `Content.OffMap`.
+- [ ] Press Play: no red errors in Output mentioning ReturnPad, InventionLab or CastleService.
+- [ ] Go to the Inventions Lab as a Scientist (Science Lab → pick an invention). The hall is clearly brighter (light ceiling, lighter walls), no dark corners near the exhibits.
+- [ ] Every name plate in front of a pedestal is readable from where you stand: cyan text with a black outline on a dark slate panel, not squashed, tilted up toward you. Same for the hall title and the portal sign.
+- [ ] Each machine has a coloured glow around its pedestal (PointLight 2.5 / range 14); no new shadows flicker.
+- [ ] A cyan neon strip runs on the floor from the portal to a ring in the middle; you don't trip on it (no collision).
+- [ ] Near the portal a "🏠 Return pad / Back to town" prompt shows. Holding it takes you to the Science Lab with "🏠 Back in town!". Walking into the portal still works as before (only one teleport, no double toast loop).
+- [ ] Low detail mode ON: the lab still looks fine without the lights (labels stay readable because they ignore lighting).
+- [ ] Castle white room (after the void fall): a green glowing pad with a "🏠 Back to town" sign is behind you on the left. Holding E takes you to the lobby.
+- [ ] Endless Hallway: a pad sits at the start, left side. Its prompt does NOT pop up where you land after a turn (reach 6). Using it takes you to the lobby; re-entering the hallway (from the castle hall door) starts at step 0.
+- [ ] Use a pad twice within 3 s: the second press does nothing (cooldown).
+- [ ] Phone size (iPhone 17 Pro): the pad sign is readable and the prompt is tappable.
+- [ ] Already had exits (just check they still work): Castle entrance hall "Back to Brainville" door, Moon "🌍 Back to Earth" rocket, ball pit exit door (DumbWorldService), home "Leave" door.

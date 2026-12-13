@@ -20,6 +20,7 @@ local BrainService = require(script.Parent.BrainService)
 local WorldService = require(script.Parent.WorldService)
 local MinigameService = require(script.Parent.MinigameService)
 local ProjectService = require(script.Parent.ProjectService)
+local ReturnPad = require(script.Parent.ReturnPad) -- Dec 13: the 🏠 Back to town prompt on the portal
 
 local InventionLab = {}
 local CL = Config.InventionLab
@@ -44,19 +45,31 @@ local function part(props)
 	return p
 end
 
+-- Dec 13 (map/UI review item 3): labels were dark on dark and squashed. Now: pixels-per-stud sizing (no
+-- stretching), not dimmed by the room's light, white/cyan text with a black stroke on a dark slate panel.
 local function surface(p: BasePart, text: string, face: Enum.NormalId, color: Color3?, font: Enum.Font?)
 	local g = Instance.new("SurfaceGui")
 	g.Face = face
+	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	g.PixelsPerStud = 40
+	g.LightInfluence = 0
 	g.Parent = p
 	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
+	t.BackgroundTransparency = 0
+	t.BackgroundColor3 = Color3.fromRGB(15, 20, 30)
+	t.BorderSizePixel = 0
 	t.Size = UDim2.fromScale(1, 1)
 	t.TextScaled = true
 	t.Font = font or Enum.Font.GothamBold
 	t.TextColor3 = color or Color3.new(1, 1, 1)
+	t.TextStrokeColor3 = Color3.new(0, 0, 0)
+	t.TextStrokeTransparency = 0
 	t.Text = text
 	t.Parent = g
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0.04, 0), UDim.new(0.04, 0)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0.1, 0), UDim.new(0.1, 0)
+	pad.Parent = t
 end
 
 local function townProjects()
@@ -74,17 +87,25 @@ local function build()
 	local R = CL.Radius
 	-- the hall: marble floor, dark walls, a ceiling with light strips
 	part({ Name = "Floor", Size = Vector3.new(R * 2 + 40, 1, R * 2 + 40), CFrame = CFrame.new(CENTER - Vector3.new(0, 0.5, 0)), Color = Color3.fromRGB(225, 228, 232), Material = Enum.Material.Marble })
-	part({ Name = "Ceiling", Size = Vector3.new(R * 2 + 40, 1, R * 2 + 40), CFrame = CFrame.new(CENTER + Vector3.new(0, CL.Height, 0)), Color = Color3.fromRGB(40, 44, 54), Material = Enum.Material.Metal })
+	part({ Name = "Ceiling", Size = Vector3.new(R * 2 + 40, 1, R * 2 + 40), CFrame = CFrame.new(CENTER + Vector3.new(0, CL.Height, 0)), Color = Color3.fromRGB(150, 158, 172), Material = Enum.Material.Metal }) -- Dec 13: lighter ceiling
 	for _, side in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
 		local off = Vector3.new(side[1], 0, side[2]) * (R + 20)
 		local size = side[1] ~= 0 and Vector3.new(1, CL.Height, R * 2 + 40) or Vector3.new(R * 2 + 40, CL.Height, 1)
-		part({ Name = "Wall", Size = size, CFrame = CFrame.new(CENTER + off + Vector3.new(0, CL.Height / 2, 0)), Color = Color3.fromRGB(52, 58, 72), Material = Enum.Material.Concrete })
+		part({ Name = "Wall", Size = size, CFrame = CFrame.new(CENTER + off + Vector3.new(0, CL.Height / 2, 0)), Color = Color3.fromRGB(96, 106, 124), Material = Enum.Material.Concrete }) -- Dec 13: lighter slate walls
 	end
 	for i = -2, 2 do
 		local strip = part({ Name = "LightStrip", Size = Vector3.new(R * 2, 0.3, 1.2), CFrame = CFrame.new(CENTER + Vector3.new(0, CL.Height - 0.7, i * R * 0.35)), Color = Color3.fromRGB(220, 240, 255), Material = Enum.Material.Neon, CanCollide = false })
+		-- Dec 13: brighter ceiling light that reaches the floor (34 studs down), plus a soft fill; no shadows
 		local l = Instance.new("SurfaceLight")
-		l.Face, l.Range, l.Brightness, l.Angle = Enum.NormalId.Bottom, 40, 1.5, 120
+		l.Face, l.Range, l.Brightness, l.Angle, l.Shadows = Enum.NormalId.Bottom, 60, 2.2, 120, false
+		l.Color = Color3.fromRGB(200, 228, 255)
 		l.Parent = strip
+		if i % 2 == 0 then
+			local fill = Instance.new("PointLight")
+			fill.Range, fill.Brightness, fill.Shadows = 60, 0.8, false
+			fill.Color = Color3.fromRGB(190, 220, 255)
+			fill.Parent = strip
+		end
 	end
 	-- the title on the north wall
 	local title = part({ Name = "Title", Size = Vector3.new(60, 8, 0.4), CFrame = CFrame.new(CENTER + Vector3.new(0, CL.Height - 8, -R - 19)), Color = Color3.fromRGB(20, 24, 34), Material = Enum.Material.SmoothPlastic })
@@ -108,10 +129,11 @@ local function build()
 		part({ Name = "Ring", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 7, 7), CFrame = face * CFrame.new(0, 9.4, 0) * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(math.rad(20), 0, 0), Color = Color3.fromRGB(200, 205, 215), Material = Enum.Material.Metal, CanCollide = false, Parent = model })
 		local screen = part({ Name = "Screen", Size = Vector3.new(3.6, 3, 0.3), CFrame = face * CFrame.new(0, 5.6, -2.4), Color = Color3.fromRGB(15, 18, 26), Material = Enum.Material.SmoothPlastic, Parent = model })
 		surface(screen, p.icon, Enum.NormalId.Front)
-		local plate = part({ Name = "Plate", Size = Vector3.new(9, 1.4, 0.3), CFrame = face * CFrame.new(0, 1.6, -5.7), Color = Color3.fromRGB(30, 34, 44), Material = Enum.Material.SmoothPlastic, Parent = model })
-		surface(plate, p.name, Enum.NormalId.Front)
+		-- Dec 13: a bigger name plate, tilted up so you can read it standing in front
+		local plate = part({ Name = "Plate", Size = Vector3.new(10, 2.2, 0.3), CFrame = face * CFrame.new(0, 2, -6.2) * CFrame.Angles(math.rad(25), 0, 0), Color = Color3.fromRGB(15, 20, 30), Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = model })
+		surface(plate, p.name, Enum.NormalId.Front, Color3.fromRGB(0, 235, 255))
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness = col, 14, 1.2
+		light.Color, light.Range, light.Brightness, light.Shadows = col, 14, 2.5, false
 		light.Parent = model:FindFirstChild("Core")
 		model.Parent = folder
 		CollectionService:AddTag(model, "InvExhibit")
@@ -138,6 +160,12 @@ local function build()
 			end)
 		end
 	end)
+	-- Dec 13 (item 10): a clear 🏠 Back to town prompt on the portal too (same place: the Science Lab)
+	ReturnPad.prompt(trigger, "lab", nil, { distance = 12 })
+	-- Dec 13 (item 3): neon guide strips on the floor, from the arrival spot to the middle, and a ring there
+	part({ Name = "GuideStrip", Size = Vector3.new(1, 0.1, R + 8), CFrame = CFrame.new(CENTER + Vector3.new(0, 0.06, (R + 8) / 2)), Color = Color3.fromRGB(0, 235, 255), Material = Enum.Material.Neon, Transparency = 0.3, CanCollide = false, CastShadow = false })
+	part({ Name = "GuideRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.12, 16, 16), CFrame = CFrame.new(CENTER + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(0, 235, 255), Material = Enum.Material.Neon, Transparency = 0.3, CanCollide = false, CastShadow = false })
+	part({ Name = "GuideRingInner", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.14, 14.6, 14.6), CFrame = CFrame.new(CENTER + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(225, 228, 232), Material = Enum.Material.Marble, CanCollide = false, CastShadow = false })
 	-- the arrival spot (in front of the portal, facing the hall)
 	InventionLab.Arrive = CFrame.lookAt(portalPos - Vector3.new(0, 0, 10) + Vector3.new(0, 3, 0), CENTER + Vector3.new(0, 3, 0))
 end

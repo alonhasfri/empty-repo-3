@@ -3008,4 +3008,28 @@ Content.Machines = {
 	Card = "🛠 MACHINE",
 }
 
+
+-- Dec 13 (map/UI review item 10): return pads in the far-away places (Services/ReturnPad.lua)
+Content.OffMap = {
+	PadAction = "Back to town",
+	PadObject = "🏠 Return pad",
+	PadSign = "🏠 Back to town",
+	Arrived = "🏠 Back in town!",
+}
+
+-- Dec 13 street life (Services/StreetLife.lua): parody names only, no real brands
+Content.StreetLife = {
+	Vending = { "🧃 Brain Juice", "🥤 Fizzy Thinks", "🍫 Snaccident", "🧊 Soda-ku", "🥨 Crunch Time" },
+	Posters = {
+		"📚 Read a book.\nYour brain says thanks.",
+		"🎬 Jack B Movies\nNow showing: Sharks vs. Lunch",
+		"🔬 Science Fair\nSaturday at the Lab",
+		"🐶 Lost: one braincell\nAnswers to \"Kevin\"",
+		"🧠 Gain a Brain Cell\nFree at the Library",
+		"🎨 Art Club\nThursdays after school",
+		"🍕 Pizza Day\nEvery Friday",
+	},
+	BusStop = "🚌 Bus stop",
+}
+
 return Content

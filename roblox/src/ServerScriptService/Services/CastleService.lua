@@ -24,6 +24,7 @@ local DataService = require(script.Parent.DataService)
 local BrainService = require(script.Parent.BrainService)
 local WorldService = require(script.Parent.WorldService)
 local FriendService = require(script.Parent.FriendService)
+local ReturnPad = require(script.Parent.ReturnPad) -- Dec 13: 🏠 Back to town pads (white room, Endless Hallway)
 
 local CastleService = {}
 
@@ -213,6 +214,8 @@ local function buildWhiteRoom()
 	local board = part({ Name = "PleaseSign", Size = Vector3.new(5, 2.4, 0.2), CFrame = CFrame.new(WHITE + Vector3.new(6, 5.6, 0)), Color = Color3.fromRGB(250, 250, 245), Material = Enum.Material.SmoothPlastic })
 	text(board, "please $1 more", Color3.fromRGB(40, 40, 40), Enum.Font.Cartoon, Enum.NormalId.Back)
 	text(board, "please $1 more", Color3.fromRGB(40, 40, 40), Enum.Font.Cartoon, Enum.NormalId.Front)
+	-- Dec 13 (item 10): the white room had no way out except the box; a glowing pad back to town
+	ReturnPad.pad(CFrame.new(WHITE + Vector3.new(-14, 0, 36)), "lobby", folder)
 	prompt(box, "Climb in", "📦 Cardboard Box", function(player)
 		Net.send(player, "castleEnter", {})
 		task.delay(1.2, function()
@@ -410,6 +413,10 @@ local function buildCastle()
 	part({ Name = "Wall", Size = Vector3.new(1, 16, 84), CFrame = CFrame.new(H + Vector3.new(7.5, 8, -40)), Color = STONE, Material = Enum.Material.Brick })
 	part({ Name = "Wall", Size = Vector3.new(1, 16, 84), CFrame = CFrame.new(H + Vector3.new(-7.5, 8, -40)), Color = STONE, Material = Enum.Material.Brick })
 	part({ Name = "Wall", Size = Vector3.new(14, 16, 1), CFrame = CFrame.new(H + Vector3.new(0, 8, 2.5)), Color = STONE, Material = Enum.Material.Brick })
+	-- Dec 13 (item 10): a way out at the start of the hallway (it never had one); leaving ends the run
+	ReturnPad.pad(CFrame.new(H + Vector3.new(-4, 0, -0.5)), "lobby", folder, function(player)
+		castleStep[player] = nil
+	end, { distance = 6 }) -- small reach: you arrive next to it after every turn
 	-- junction (cross piece from x=-34 to x=34)
 	local J = H + Vector3.new(0, 0, -90)
 	part({ Name = "Floor", Size = Vector3.new(70, 1, 14), CFrame = CFrame.new(J + Vector3.new(0, -0.5, 0)), Color = DARKSTONE, Material = Enum.Material.Cobblestone })

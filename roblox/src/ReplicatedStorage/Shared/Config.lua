@@ -507,6 +507,14 @@ Config.InventionLab = {
 	},
 }
 -- batch 3: one clean style for floating town labels (Client/WorldLabels.lua)
+-- Dec 13 (map/UI review item 10): "🏠 Back to town" return pads in the far-away places (Services/ReturnPad.lua)
+Config.OffMap = {
+	Cooldown = 3, -- seconds between uses (per player)
+	HoldDuration = 0.3,
+	PromptDistance = 10,
+	PadSize = 6,
+	PadColor = Color3.fromRGB(90, 230, 160),
+}
 Config.WorldLabels = {
 	MaxDistance = 40, -- studs: labels only show when you're close
 	NpcDistance = 30, -- townspeople's name tags
@@ -515,6 +523,33 @@ Config.WorldLabels = {
 	PillColor = Color3.fromRGB(18, 22, 34),
 	PillTransparency = 0.2,
 }
+-- Dec 13 street life (docs/vacation/GEMINI_MAP_UI.md (a) items 2 and 4): people walking on the sidewalks
+-- (client only, cheap blocky dummies) and extra street props (server, built once). Both OFF by default.
+-- Distances along the roads are design studs (squeezed by Config.Map.Scale like the rest of the town).
+Config.StreetLife = {
+	Walkers = false, -- 7. people walking on the sidewalks (Client/StreetWalkers.lua)
+	Props = false, -- 8. benches, bins, planters, vending machines, posters, bus stops (Services/StreetLife.lua)
+	-- walkers
+	WalkersMax = 8, -- normal detail
+	WalkersLow = 3, -- Low detail (0 with Effects at 0 or Reduced Motion)
+	UpdateRadius = 150, -- real studs: only walkers this close to the camera move; farther ones are moved near you
+	SpawnMinDist = 45, -- real studs: a recycled walker appears at least this far from the camera
+	Speed = { 4.5, 6.5 }, -- studs per second (random per walker)
+	LaneOffset = 15.5, -- design studs from the road centre (sidewalk is 14..20; the street dressing is at 19.5)
+	LaneMinLength = 40, -- design studs: shorter sidewalk pieces get no walkers
+	-- props
+	PropOffset = 19.5, -- design studs from the road centre (the outer sidewalk edge, like Config.Map.Street.Offset)
+	PropStep = 60, -- design studs between props (placed between the street lamps and the street dressing)
+	PropFirst = 30, -- first prop this far from the road segment start (lamps sit at 0, 60, 120...; dressing at 15, 45...)
+	PlazaStep = 18, -- design studs between props along the plaza edge
+	PlazaEdge = 64, -- design studs from the plaza centre
+	MaxProps = 150, -- budget
+	BuildDelay = 8, -- seconds after the town is built (after WorldService.declutter), so the overlap check sees other props
+	ClearRadius = 1.5, -- real studs of free space needed around a prop
+	PromptClear = 8, -- real studs away from any ProximityPrompt
+	DoorClear = 6, -- real studs beyond a building door's half-width
+}
+
 -- batch 3: the secret code that opens the castle path (8 moves within this many seconds)
 Config.Konami = {
 	Window = 5,
