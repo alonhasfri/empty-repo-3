@@ -489,6 +489,7 @@ function Stations.scroller()
 			local textH = lines * 16 + 2
 			local infoH = 6 + 18 + 2 + textH + 8 -- (padding, author, gap, text, room for the progress bar)
 			canvas.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+			canvas:SetAttribute("NoSkin", true) -- (white words on the dark card stay white in the light looks)
 			local grad = canvas:FindFirstChildOfClass("UIGradient")
 			if grad then
 				grad:Destroy()
@@ -501,6 +502,7 @@ function Stations.scroller()
 				ZIndex = 31,
 				Parent = canvas,
 			})
+			pic:SetAttribute("NoSkin", true)
 			UI.gradient(pic, Color3.new(1, 1, 1), Color3.fromRGB(120, 120, 140), 90)
 			UI.new("TextLabel", {
 				Name = "Author",
@@ -543,6 +545,7 @@ function Stations.scroller()
 			}, {
 				UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Vertical, VerticalAlignment = Enum.VerticalAlignment.Center, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
+			col:SetAttribute("NoSkin", true)
 			local comments = string.format(CP.BrainTokComments or "%dK", math.random(2, 90))
 			for i2, ic in ipairs({ { "❤️", v.likes or "" }, { "💬", comments }, { "↪️", CP.BrainTokShare or "Share" } }) do
 				UI.new("TextLabel", {
