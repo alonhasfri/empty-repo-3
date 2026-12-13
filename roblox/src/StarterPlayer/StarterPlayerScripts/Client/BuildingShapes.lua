@@ -130,8 +130,75 @@ function DRESS.lowpoly(f, cf: CFrame, s: Vector3, i: number)
 end
 
 local blinkThread = nil
+local buildId = 0
 
-function BuildingShapes.apply(styleName: string, low: boolean)
+local function startBlink(styleName: string)
+	if styleName == "future" and not blinkThread then
+		blinkThread = task.spawn(function()
+			while folder and current == "future" do
+				for _, b in ipairs(folder:GetChildren()) do
+					if b.Name == "Blink" then
+						b.Transparency = b.Transparency == 0 and 0.8 or 0
+					end
+				end
+				task.wait(0.8)
+			end
+			blinkThread = nil
+		end)
+	end
+end
+
+-- vacation checks (SmoothRestyle): the new tops are built a few buildings per frame in a hidden folder, then
+-- swapped in all at once (the old tops stay until then, so no bare roofs in between). A newer look (step()
+-- returns false, or another call) throws the half-built folder away.
+local function applySmooth(styleName: string, low: boolean, step: () -> boolean)
+	local key = low and "low" or styleName
+	buildId += 1
+	local my = buildId
+	if key == current then
+		return
+	end
+	local dress = not low and DRESS[styleName] or nil
+	local f = nil
+	if dress then
+		f = Instance.new("Folder")
+		f.Name = "BuildingShapes"
+		for i, m in ipairs(buildings()) do
+			if my ~= buildId or not step() then
+				f:Destroy()
+				return
+			end
+			if m.Parent then
+				local ok, err = pcall(dress, f, m:GetAttribute("BFrame"), m:GetAttribute("BSize"), i)
+				if not ok then
+					warn("[BuildingShapes] " .. m.Name .. ": " .. tostring(err))
+				end
+			end
+		end
+		if my ~= buildId then
+			f:Destroy()
+			return
+		end
+	end
+	current = key
+	if folder then
+		folder:Destroy()
+		folder = nil
+	end
+	showGables(dress == nil or styleName == "textured")
+	if f then
+		folder = f
+		f.Parent = workspace.CurrentCamera
+		startBlink(styleName)
+	end
+end
+
+function BuildingShapes.apply(styleName: string, low: boolean, step: (() -> boolean)?)
+	if step then
+		applySmooth(styleName, low, step)
+		return
+	end
+	buildId += 1 -- (an unfinished smooth build stops)
 	local key = low and "low" or styleName
 	if key == current then
 		return
@@ -155,19 +222,7 @@ function BuildingShapes.apply(styleName: string, low: boolean)
 		end
 	end
 	folder.Parent = workspace.CurrentCamera
-	if styleName == "future" and not blinkThread then
-		blinkThread = task.spawn(function()
-			while folder and current == "future" do
-				for _, b in ipairs(folder:GetChildren()) do
-					if b.Name == "Blink" then
-						b.Transparency = b.Transparency == 0 and 0.8 or 0
-					end
-				end
-				task.wait(0.8)
-			end
-			blinkThread = nil
-		end)
-	end
+	startBlink(styleName)
 end
 
 -- test hook for Studio: fire with a look name ("future", "toon", …) to preview it

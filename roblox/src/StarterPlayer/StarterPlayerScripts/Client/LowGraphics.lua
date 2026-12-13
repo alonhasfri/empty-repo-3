@@ -6,8 +6,11 @@ local Lighting = game:GetService("Lighting")
 local CollectionService = game:GetService("CollectionService")
 
 local LowGraphics = {}
+local RestyleQueue = require(script.Parent.RestyleQueue)
+local SR = require(game:GetService("ReplicatedStorage").Shared.Config).SmoothRestyle or {}
 
 local on = false
+local scanId = 0 -- vacation checks: a running chunked scan stops when Low detail is switched off
 local saved = {} -- [instance] = { prop = original value }
 local conn = nil
 
@@ -67,6 +70,32 @@ function LowGraphics.set(enabled: boolean)
 				remember(fx, "Enabled", false)
 			end
 		end
+		scanId += 1
+		if RestyleQueue.enabled() and SR.LowGraphicsChunk ~= false then
+			-- vacation checks (SmoothRestyle): watch first, then walk the world a few ms per frame
+			conn = workspace.DescendantAdded:Connect(function(d)
+				task.defer(dim, d)
+			end)
+			local my = scanId
+			task.spawn(function()
+				local step = RestyleQueue.ticker(nil)
+				local stack = { workspace }
+				while #stack > 0 do
+					local node = table.remove(stack)
+					for _, d in ipairs(node:GetChildren()) do
+						step()
+						if my ~= scanId or not on then
+							return -- switched off (or on again) meanwhile
+						end
+						if d.Parent then
+							dim(d)
+							table.insert(stack, d)
+						end
+					end
+				end
+			end)
+			return
+		end
 		for _, d in ipairs(workspace:GetDescendants()) do
 			dim(d)
 		end
@@ -75,6 +104,7 @@ function LowGraphics.set(enabled: boolean)
 			task.defer(dim, d)
 		end)
 	else
+		scanId += 1
 		if conn then
 			conn:Disconnect()
 			conn = nil
@@ -109,6 +139,15 @@ local function probe()
 		return
 	end
 	task.delay(Config.UI.AutoLowDelay, function()
+		-- vacation checks (SmoothRestyle): don't measure while the town is still being restyled (that slowness
+		-- is the restyle, not the phone); wait until the restyle job is idle, at most ProbeWaitMax seconds
+		if RestyleQueue.enabled() then
+			local waited = 0
+			while RestyleQueue.isBusy() and waited < (SR.ProbeWaitMax or 30) do
+				waited += task.wait(0.25)
+			end
+			task.wait(1) -- one more second for the last frames to settle
+		end
 		local frames, t0 = 0, os.clock()
 		local c = RunService.RenderStepped:Connect(function()
 			frames += 1

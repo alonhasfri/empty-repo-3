@@ -165,11 +165,32 @@ local function sweep()
 	end
 end
 
+-- vacation checks (SmoothRestyle): the same sweep, but it walks the tree itself (GetChildren per object, so
+-- no single workspace:GetDescendants() call of the whole world in one frame) and does a few ms per frame.
+-- step() returns false once a newer look started; that newer look sweeps everything again.
+local sweepId = 0
+local function sweepSmooth(step: () -> boolean)
+	sweepId += 1
+	local my = sweepId
+	local stack = { workspace }
+	while #stack > 0 do
+		local node = table.remove(stack)
+		for _, d in ipairs(node:GetChildren()) do
+			if my ~= sweepId or not step() then
+				return
+			end
+			if d.Parent then
+				one(d)
+				table.insert(stack, d)
+			end
+		end
+	end
+end
+
 -- called by Style.apply whenever the look (or Low detail) changes
-function AutoTexture.apply(styleName: string, lowDetail: boolean)
+function AutoTexture.apply(styleName: string, lowDetail: boolean, step: (() -> boolean)?)
 	-- (always re-run: Style puts props back to their own material when the look changes)
 	active = CA.Looks[styleName] == true and not lowDetail
-	task.spawn(sweep)
 	if not watching then
 		watching = true
 		workspace.DescendantAdded:Connect(function(d)
@@ -177,6 +198,11 @@ function AutoTexture.apply(styleName: string, lowDetail: boolean)
 				task.defer(one, d) -- (after its builder has set colour and size)
 			end
 		end)
+	end
+	if step then
+		sweepSmooth(step) -- (runs inside Style's restyle job, which waits for it)
+	else
+		task.spawn(sweep)
 	end
 end
 

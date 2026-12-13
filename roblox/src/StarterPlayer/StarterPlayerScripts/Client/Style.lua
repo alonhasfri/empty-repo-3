@@ -376,17 +376,33 @@ end)
 -- Little decorations outside every building, only on your screen:
 -- storybook = flower boxes and bushes, textured/realistic = planters with topiary + lamps, future = + cyan lamps
 local decorFolder = nil
-local function applyDecor(styleName: string)
-	if decorFolder then
-		decorFolder:Destroy()
-		decorFolder = nil
-	end
+local decorId = 0
+-- step (vacation checks, SmoothRestyle): optional; when given, the new decor is built a few signs per frame in
+-- a hidden folder and swapped in at the end (the old decor stays until then); step() = false -> thrown away.
+local function applyDecor(styleName: string, step: (() -> boolean)?)
+	decorId += 1
+	local my = decorId
 	local kind = (STYLES[styleName] or {}).decor
-	if not kind or lowDetail then
+	if not step then
+		if decorFolder then
+			decorFolder:Destroy()
+			decorFolder = nil
+		end
+		if not kind or lowDetail then
+			return
+		end
+	elseif not kind or lowDetail then
+		if decorFolder then
+			decorFolder:Destroy()
+			decorFolder = nil
+		end
 		return
 	end
-	decorFolder = Instance.new("Folder")
-	decorFolder.Name = "LocalDecor"
+	local folder = Instance.new("Folder")
+	folder.Name = "LocalDecor"
+	if not step then
+		decorFolder = folder
+	end
 	local function p(cf, size, color, material, shape)
 		local d = Instance.new("Part")
 		d.Name = "Decor"
@@ -401,10 +417,14 @@ local function applyDecor(styleName: string)
 		if shape then
 			d.Shape = shape
 		end
-		d.Parent = decorFolder
+		d.Parent = folder
 	end
 	local FLOWERS = { Color3.fromRGB(230, 70, 80), Color3.fromRGB(255, 200, 60), Color3.fromRGB(240, 130, 180), Color3.fromRGB(250, 250, 245) }
 	for _, label in ipairs(CollectionService:GetTagged("Sign")) do
+		if step and (my ~= decorId or not step()) then
+			folder:Destroy()
+			return
+		end
 		local gui = label.Parent
 		local board = gui and gui:IsA("SurfaceGui") and gui.Parent
 		if board and board:IsA("BasePart") and board.Size.X >= 6 and board.Position.Y > 8 then
@@ -427,7 +447,17 @@ local function applyDecor(styleName: string)
 			end
 		end
 	end
-	decorFolder.Parent = workspace
+	if step then
+		if my ~= decorId then
+			folder:Destroy()
+			return
+		end
+		if decorFolder then
+			decorFolder:Destroy()
+		end
+		decorFolder = folder
+	end
+	folder.Parent = workspace
 end
 
 ---------------------------------------------------------------------
@@ -466,6 +496,85 @@ function Style.kazoo(seconds: number)
 end
 
 ---------------------------------------------------------------------
+-- vacation checks: SMOOTH RESTYLE (Config.SmoothRestyle.Enabled). One job per look change, spread over
+-- frames (a few ms each), in order: Styled parts (near the camera first), building tops, decor, town mood,
+-- auto textures, map assets. A newer look change makes the older job stop at its next step and starts over,
+-- so the end state is always the newest look. Style.isBusy() = a job is still running.
+---------------------------------------------------------------------
+local RestyleQueue = require(script.Parent.RestyleQueue)
+local stylePending = false -- the look's style changed and its big stages (tops, decor, textures, map) aren't done yet
+
+local function restyleJob(tier: string, styleName: string, low: boolean, styleChanged: boolean)
+	local g = RestyleQueue.begin()
+	local SR = Config.SmoothRestyle
+	local step = RestyleQueue.ticker(g)
+	local function stale(): boolean
+		return not RestyleQueue.isCurrent(g)
+	end
+	-- 1. Styled parts: the ones near the camera first, then the rest
+	local all = CollectionService:GetTagged("Styled")
+	local done = {}
+	local radius = SR.NearFirstRadius or 0
+	local cam = workspace.CurrentCamera
+	if radius > 0 and cam then
+		local here = cam.CFrame.Position
+		for _, p in ipairs(all) do
+			if p:IsA("BasePart") and p.Parent and (p.Position - here).Magnitude < radius then
+				if not step() then
+					return
+				end
+				stylePart(p, tier, styleName)
+				done[p] = true
+			end
+		end
+	end
+	for _, p in ipairs(all) do
+		if not done[p] and p:IsA("BasePart") and p.Parent then
+			if not step() then
+				return
+			end
+			stylePart(p, tier, styleName)
+		end
+	end
+	if styleChanged then
+		-- 2. building tops
+		require(script.Parent.BuildingShapes).apply(styleName, low, RestyleQueue.ticker(g))
+		if stale() then
+			return
+		end
+		-- 3. decor outside buildings, 4. town mood (a few dozen parts: done in one go)
+		applyDecor(styleName, RestyleQueue.ticker(g))
+		if stale() then
+			return
+		end
+		local ok, TownMood = pcall(require, script.Parent.TownMood)
+		if ok then
+			TownMood.apply(styleName, low)
+		end
+		RunService.Heartbeat:Wait()
+		if stale() then
+			return
+		end
+		-- 5. auto textures (after the Styled parts, like before), 6. map asset parts
+		require(script.Parent.AutoTexture).apply(styleName, low, RestyleQueue.ticker(g))
+		if stale() then
+			return
+		end
+		require(script.Parent.MapSync).apply(styleName, RestyleQueue.ticker(g, SR.MapSyncPerFrame))
+		if stale() then
+			return
+		end
+		stylePending = false
+	end
+	RestyleQueue.finish(g)
+end
+
+-- true while a smooth restyle is still working through the town (LowGraphics waits for it)
+function Style.isBusy(): boolean
+	return RestyleQueue.isBusy()
+end
+
+---------------------------------------------------------------------
 -- Apply everything for a new tier / cell count
 ---------------------------------------------------------------------
 function Style.apply(state)
@@ -478,7 +587,20 @@ function Style.apply(state)
 	currentTier = tier
 	currentStyle = styleName
 	lowDetail = low
-	if changed then
+	if changed and RestyleQueue.enabled() then
+		-- (lighting, outlines, cash-grab bits and signs are cheap: they still switch at once)
+		if styleChanged then
+			applyLighting(styleName)
+		end
+		if styleChanged then
+			stylePending = true
+		end
+		-- (a tier-only change still finishes the big stages an interrupted style change left undone)
+		task.spawn(restyleJob, tier, styleName, low, stylePending)
+		applyCashGrabParts(tier)
+		outlineOn = (STYLES[styleName] or {}).outline == true and not lowDetail
+		refreshOutlines()
+	elseif changed then
 		for _, p in ipairs(CollectionService:GetTagged("Styled")) do
 			if p:IsA("BasePart") then
 				stylePart(p, tier, styleName)

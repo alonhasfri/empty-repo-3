@@ -56,9 +56,18 @@ local function washed(c: Color3): Color3
 	return c:Lerp(Color3.new(grey, grey, grey), 0.55):Lerp(Color3.new(1, 1, 1), 0.12)
 end
 
+-- vacation checks (SmoothRestyle): every part named "Pavement" we have seen (the only parts that differ
+-- between the storybook / textured / realistic / future looks, see apply below)
+local pavement = setmetatable({}, { __mode = "k" })
+local FLAT = { toon = true, lowpoly = true }
+local baseNonFlat = false -- true once a FULL pass in a non-flat look finished (non-Pavement parts are right)
+
 local function apply(p: BasePart, styleName: string)
 	if p.Transparency >= 0.5 or CollectionService:HasTag(p, "Styled") then
 		return
+	end
+	if p.Name == "Pavement" then
+		pavement[p] = true
 	end
 	local o = orig[p]
 	if not o then
@@ -91,13 +100,72 @@ local function apply(p: BasePart, styleName: string)
 	end
 end
 
-function MapSync.apply(styleName: string)
+-- vacation checks (SmoothRestyle): the same pass, time-budgeted. step() comes from RestyleQueue.ticker and
+-- returns false once a newer look started. Between two non-flat looks only "Pavement" parts change colour
+-- (every other part gets neutral(own colour) + own material + own texture in all four), so after one full
+-- non-flat pass a non-flat -> non-flat switch only repaints the pavement.
+local function applySmooth(styleName: string, step: () -> boolean, my: number)
+	local function stop()
+		if my == runId then
+			current = nil -- (half done: the next apply, even of this same look, must run again)
+		end
+	end
+	local SR = Config.SmoothRestyle
+	local flat = FLAT[styleName] == true
+	if not flat and baseNonFlat and SR.MapSyncPavementOnly ~= false then
+		local list = {}
+		for p in pairs(pavement) do
+			table.insert(list, p)
+		end
+		for _, p in ipairs(list) do
+			if my ~= runId or not step() then
+				return stop()
+			end
+			if p.Parent then
+				apply(p, styleName)
+			end
+		end
+		return
+	end
+	baseNonFlat = false
+	for _, g in ipairs(groups()) do
+		if g:IsA("BasePart") then
+			apply(g, styleName)
+		end
+		-- walk the tree ourselves (GetChildren per folder) so no single call lists ~19,000 parts in one frame
+		local stack = { g }
+		while #stack > 0 do
+			local node = table.remove(stack)
+			for _, p in ipairs(node:GetChildren()) do
+				if p:IsA("BasePart") then
+					if my ~= runId or not step() then
+						return stop() -- a newer look took over
+					end
+					if p.Parent then
+						apply(p, styleName)
+					end
+				end
+				table.insert(stack, p)
+			end
+		end
+	end
+	if my == runId then
+		baseNonFlat = not flat
+	end
+end
+
+function MapSync.apply(styleName: string, step: (() -> boolean)?)
 	if styleName == current then
 		return
 	end
 	current = styleName
 	runId += 1
 	local my = runId
+	if step then
+		applySmooth(styleName, step, my)
+		return
+	end
+	baseNonFlat = false -- (the old path never tracks this; the smooth path does one full pass first)
 	local n = 0
 	for _, g in ipairs(groups()) do
 		if g:IsA("BasePart") then
