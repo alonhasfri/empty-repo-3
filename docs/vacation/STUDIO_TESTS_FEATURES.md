@@ -132,7 +132,7 @@ Notification asset (put its id in `Config.Buddy.InviteMessageId`) and the Referr
 Dashboard, with text that matches: "Both get the Brain Buddies Cap; the inviter gets 100 coins, up to 3 friends".
 
 Setup: `Config.Buddy.Enabled = true` (client and server read it at start). For 2 players: Studio → Test → Clients and
-Servers → Local Server with 2 players. Admin commands (Testing): `buddyfake` (the selected player counts as invited
+Servers → Local Server with 2 players. Admin commands (Testing; `buddyfake` and `buddyfriend` need Head Moderator or higher so testers can't farm coins): `buddyfake` (the selected player counts as invited
 by you), `buddyfriend` (you two count as Roblox friends in this server), `buddyreset`.
 
 1. **App.** Phone → More → 🤝 Buddies on Gain (cozy and real phone) and Lose (toy phone). Screen shows the bar, INVITE, the free-reward line, the 3 rewards. Nothing is scrambled on the Lose phone.
