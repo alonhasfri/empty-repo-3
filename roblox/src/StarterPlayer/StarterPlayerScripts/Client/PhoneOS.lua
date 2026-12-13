@@ -747,6 +747,7 @@ function PhoneOS.spin()
 		r.canSpin = false
 		local res = Remote.call("spin_go")
 		if not res or not res.ok then
+			r.canSpin = res == nil -- vacation fixes: a network hiccup shouldn't use up the button (the server still stops double spins)
 			UI.toast(tostring(res and res.msg or TC.ComeBack))
 			return
 		end
@@ -771,7 +772,7 @@ function PhoneOS.spin()
 				result.Text = (TC.TierNames[res.tier] or "") .. "  " .. string.format(TC.Won, nm[1], nm[2])
 			end
 			UI.sound(res.tier == "legendary" and "Fanfare" or "LevelUp", 0.6)
-			spinBtn.Text = nextText(86400)
+			spinBtn.Text = nextText(res.nextIn or 86400) -- vacation fixes: was always "24h"
 			PhoneOS.spinWardrobe(m)
 		end)
 	end, { LayoutOrder = 6, BackgroundColor3 = r.canSpin and UI.Colors.good or Color3.fromRGB(150, 150, 160), Size = UDim2.new(1, 0, 0, 52) })

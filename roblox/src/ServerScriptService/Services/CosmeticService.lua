@@ -242,7 +242,7 @@ Net.on("spin_go", function(player)
 		c.owned[it.key] = true
 	end
 	BrainService.push(player)
-	return { ok = true, key = it.key, tier = tier, duplicate = dup, coins = coins }
+	return { ok = true, key = it.key, tier = tier, duplicate = dup, coins = coins, nextIn = (today() + 1) * 86400 - os.time() } -- vacation fixes: real time to the next spin
 end)
 
 Net.on("cosmetic_wear", function(player, d)
