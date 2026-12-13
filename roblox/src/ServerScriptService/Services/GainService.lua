@@ -623,7 +623,7 @@ local function makeTask(job)
 		t.options = dx.options
 		t.answer = dx.answer
 	elseif job.task == "scientist" then
-		local ex = pick(Content.LabExperiments)
+		local ex = pick(Content.LabQuiz)
 		t.title = "🔬 Run the experiment"
 		t.prompt = ex.q
 		t.options = ex.options

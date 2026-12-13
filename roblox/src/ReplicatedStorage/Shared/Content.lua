@@ -385,7 +385,8 @@ Content.Diagnoses = {
 	{ symptoms = "Fever, sore throat, tired, many classmates have it too.", options = { "Broken arm", "Flu or a cold", "Sunburn", "Allergic to homework" }, answer = 2 },
 }
 
-Content.LabExperiments = {
+-- vacation fixes: renamed (a later Content.LabExperiments for the animal experiments replaced this list)
+Content.LabQuiz = {
 	{ q = "You mix baking soda and vinegar. What gas makes the bubbles?", options = { "Oxygen", "Carbon dioxide", "Helium", "Hydrogen" }, answer = 2 },
 	{ q = "Which is the control in an experiment?", options = { "The group you change", "The group you don't change", "The result", "The hypothesis" }, answer = 2 },
 	{ q = "Water boils at 100°C at sea level. On a high mountain it boils at…", options = { "A higher temperature", "A lower temperature", "Exactly 100°C", "It can't boil" }, answer = 2 },
@@ -1610,7 +1611,7 @@ Content.Fun = {
 		Sign = "🔮 FORTUNE TELLER",
 		Desc = "Free fortunes (exact odds shown)",
 		Button = "🔮 Tell my fortune (free)",
-		silly = { "🔮 \"You will step on a LEGO. Twice.\"", "🔮 \"Your next sandwich will be… a sandwich.\"", "🔮 \"A pigeon will judge you today.\"" },
+		silly = { "🔮 \"You will step on a toy brick. Twice.\"", "🔮 \"Your next sandwich will be… a sandwich.\"", "🔮 \"A pigeon will judge you today.\"" },
 		wise = { "🔮 \"Read one page a day and you'll read a book a year.\"", "🔮 \"Asking questions is how smart people got smart.\"", "🔮 \"Sleep is brain food.\"" },
 		weird = { "🔮 \"…the crystal ball just shows a perfectly average man.\"", "🔮 \"The ball is buffering. 🌀\"" },
 	},
@@ -1676,7 +1677,7 @@ Content.PhoneShop = {
 	ScamUsed = {
 		"🔔🔔🔔 47 notifications: \"YOU WON A FREE BRAIN!\" (you didn't)",
 		"📱 The 'camera app' is a drawing of a camera.",
-		"🔢 You try to call someone. It says 58008.",
+		"🔢 You try to call someone. It just says 0.00.",
 		"📶 No signal. Ever. It's a calculator.",
 	},
 	ScamGainNo = "🧠 You notice the red flags. You don't buy it.",

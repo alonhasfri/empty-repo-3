@@ -38,7 +38,7 @@ function TownBoardService.rows()
 		if d and d.path then
 			local cells = d.cells or 0
 			if d.path == "Gain" then
-				local iq = Brain.iq(cells)
+				local iq = math.floor(Brain.iq(cells) + 0.5) -- vacation fixes: round like the rest of the game
 				consider("smartest", p, iq, string.format(TT.IQ, iq))
 			else
 				consider("dumbest", p, -cells, Brain.shortNumber(cells))
