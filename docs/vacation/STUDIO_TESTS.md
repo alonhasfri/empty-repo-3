@@ -95,3 +95,23 @@ Files: `Services/InventionLab.lua` (labels, lights, guide strips, portal prompt)
 - [ ] Use a pad twice within 3 s: the second press does nothing (cooldown).
 - [ ] Phone size (iPhone 17 Pro): the pad sign is readable and the prompt is tappable.
 - [ ] Already had exits (just check they still work): Castle entrance hall "Back to Brainville" door, Moon "🌍 Back to Earth" rocket, ball pit exit door (DumbWorldService), home "Leave" door.
+
+## Street life (Dec 13)
+
+People walking on the sidewalks (`Client/StreetWalkers.lua`) and extra street props (`Services/StreetLife.lua`). Both are OFF by default in `Config.StreetLife`. Built from the Gemini map review, section (a) items 2 and 4.
+- [ ] With both OFF: nothing changes. Output has no `[StreetLife]` or `[StreetWalkers]` lines, there is no `ReplicatedStorage.StreetLifeLanes` and no `workspace.StreetProps`.
+- [ ] Turn on `Config.StreetLife.Props = true`, then press Play. About 8 s after joining, Output says `[StreetLife] placed N street props` (N should be up to 150).
+  - [ ] Walk the plaza edge and a few streets on both sides of the river. Benches, bins, planters, vending machines, poster boards and one bus shelter per road look tidy. None stands on the road, in a doorway, on a prompt, on the spawn, inside a building or inside another prop.
+  - [ ] Vending machines and posters show parody names only (Brain Juice, Fizzy Thinks…), no real brands.
+  - [ ] Every prompt near a prop still works, and nothing blocks a door.
+  - [ ] Change the look (`setcells` 120e9, then 70e9, 60e9, 40e9, and Gain with a high IQ). The props follow each look: realistic grey/glass with no warm colours, toon bright with flat colours, low-poly washed out. Sign text changes font, and scrambles at a low brain.
+  - [ ] Settings → Low detail: bushes, posters and the small pieces disappear; benches, bins and shelters stay. Switch it off: they come back.
+- [ ] Turn on `Config.StreetLife.Walkers = true`, then press Play.
+  - [ ] Up to 8 blocky people walk along the sidewalks near you, with swinging arms and legs. They turn around at the end of a sidewalk and never walk on the road (except across a crossing).
+  - [ ] Walk 200 studs away: the walkers reappear on the sidewalks around you, not popping up right in front of the camera.
+  - [ ] You walk through them (no bumping), the camera doesn't zoom in when one passes behind you, and clicks and prompts go through them.
+  - [ ] Low detail ON: at most 3 walkers. Effects slider at 0, or Roblox's Reduced Motion: none. Turn them back on: they return within 2 s.
+  - [ ] Inside a room or at a far place (Inventions Lab, castle, space): no walkers float in the air.
+  - [ ] Both paths and as an animal (`setcells 1000000000`): walkers look the same and nothing errors.
+- [ ] iPhone emulator plus MicroProfiler (Ctrl+F6): frame time with both ON is close to both OFF.
+- [ ] Output clean (no red errors) with both ON.

@@ -3032,4 +3032,9 @@ Content.StreetLife = {
 	BusStop = "🚌 Bus stop",
 }
 
+-- UI pass (Dec 13)
+Content.UIPass = {
+	Close = "X", -- the close button on the Brainville Times papers (the ✕ symbol shows as a box in these fonts)
+}
+
 return Content

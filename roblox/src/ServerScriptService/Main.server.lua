@@ -51,6 +51,7 @@ AdminService.ringBell = SchoolService.ring
 BrainService.hooks.onStageChange = GainService.applyUniform -- 1.6: no work vest on animals
 
 WorldService.build()
+require(Services.StreetLife).build() -- Dec 13: sidewalk walker lines + street props (both OFF by default in Config.StreetLife)
 -- vacation checks: streaming helpers (no-op while streaming is off). After the services above built their places.
 local Streaming = require(game:GetService("ReplicatedStorage").Shared.Streaming)
 task.delay(3, Streaming.startServer)

@@ -535,7 +535,7 @@ Config.StreetLife = {
 	UpdateRadius = 150, -- real studs: only walkers this close to the camera move; farther ones are moved near you
 	SpawnMinDist = 45, -- real studs: a recycled walker appears at least this far from the camera
 	Speed = { 4.5, 6.5 }, -- studs per second (random per walker)
-	LaneOffset = 15.5, -- design studs from the road centre (sidewalk is 14..20; the street dressing is at 19.5)
+	LaneOffset = 14.8, -- design studs from the road centre (sidewalk is 14..20; the street dressing stands at 19.5, so walk near the curb)
 	LaneMinLength = 40, -- design studs: shorter sidewalk pieces get no walkers
 	-- props
 	PropOffset = 19.5, -- design studs from the road centre (the outer sidewalk edge, like Config.Map.Street.Offset)
@@ -757,6 +757,19 @@ Config.Rooms = {
 }
 
 -- 1.6 animal forms: body size, jump height and power per animal (walk speed is in Brain.lua stages).
+Config.RoomPass = { -- Dec 13 (map review item 6): smaller, fuller rooms (Rooms.lua). OFF = rooms build exactly as before
+	Enabled = false,
+	Scale = 0.7, -- the room's own furniture groups are pulled this much toward the middle, and the inner walls start at this share of the building
+	CeilingHeight = 14, -- studs from the floor to the new ceiling (the doorway is 13 high); raised by itself over anything taller
+	ExtraDecor = true, -- posters, corner plants, a waiting corner (rug + 2 sofas + table) and a low partition
+	MaxDecorParts = 25, -- per room
+	ShellDelay = 3, -- seconds after the town is built before the inner walls go up (so every service has placed its stations)
+	Margin = 3, -- studs kept clear between an inner wall and any prompt or seat
+	MinHalfWidth = 12, -- never make a room narrower/shallower than this (half size, studs)
+	WallThickness = 1,
+	Skip = {}, -- building keys that keep their full size, e.g. { lab = true }
+}
+
 Config.Animals = {
 	HumanJump = 7.2, -- normal jump height (studs)
 	Jump = { dog = 8, fly = 16, bee = 16, mouse = 6, worm = 0, dead = 0, octopus = 4, tardigrade = 2, microbe = 0 },
@@ -1049,6 +1062,42 @@ Config.UI = {
 	ModalDim = 0.45, -- full-screen dim behind every pop-up (covers the top bar too)
 	BubbleSeconds = 6, -- the NPC speech bubble hides itself after this many seconds
 	SettingsTabs = { "sound", "graphics", "controls", "notifications", "gameplay", "info", "help", "danger" },
+}
+
+-- UI pass (Dec 13, from Gemini's UI review in docs/vacation/GEMINI_MAP_UI.md (b)). Sizes are mockup pixels
+-- (the 844x390 design screen); the device scale is applied on top. Set a switch to false to get the old behaviour.
+Config.UIPass = {
+	-- 1: on touch screens the phone stands between the thumbstick and the jump button (it sat on the jump button)
+	PhoneAvoidControls = true,
+	ReserveLeft = 230, -- kept free for the thumbstick (bottom-left)
+	ReserveRight = 180, -- kept free for the jump button (bottom-right); the real jump button is measured when found
+	ReserveGap = 8, -- extra space between the phone and those zones
+	PhoneMinHeight = 0.62, -- the phone never shrinks below this share of the screen height to fit the gap
+	-- 2: the player card, goal line, objective, Quick Play column and stress bar hide while the phone, a pop-up or a
+	-- minigame is open, and come back when it closes
+	HideHudBehindMenus = true,
+	HudShowDelay = 0.25, -- seconds with nothing open before the HUD comes back (no flicker between two pop-ups)
+	-- 4: the goal line drops the distance ("3554 m") and the ground arrows when you are off the town map
+	HideGoalDistanceOffMap = true,
+	OffMapStuds = 1500, -- farther than this from the goal = off the map (Inventions Lab, Moon, castle)
+	OffMapAboveY = 500, -- or higher than this (homes, space)
+	-- 5: the "Brainville Times" papers in the World's Smartest scene: small, to one side, one at a time, with an X
+	SmallNewspaper = true,
+	NewspaperScale = 0.34, -- share of the screen (was 0.62, dead centre)
+	NewspaperX = 0.7, -- where it sits across the screen (0.5 = centre)
+	NewspaperY = 0.36,
+	-- 9: photo mode buttons
+	PhotoButtonH = 56,
+	PhotoStickerSize = 56,
+	PhotoBarTopOnTouch = true, -- on touch screens the button bar sits at the top (the bottom has the thumbstick and jump)
+	-- 11: the 3D look from the review (darker lip under the block, lit from above, 2 px darker outline, highlight
+	-- band, the block sinks when pressed). Strong3D also gives the glass and fancy looks their 3D blocks.
+	Strong3D = true,
+	Strong3DLooks = { toy = true, cashgrab = true, glass = true, fancy = true }, -- (washed stays flat: really dumb look)
+	PressDepth = 3, -- pixels the face sinks into its lip while pressed
+	MaxButtonHPhone = 60, -- buttons are never taller than this on phones (0 = no cap). Some were 70-110.
+	PhoneHomeSize = Vector2.new(140, 48), -- the phone's Home button (was 170x56)
+	RoadGoSize = Vector2.new(84, 44), -- the GO button on a Brain Road card (was 96x44 and crowded the progress bar)
 }
 
 -- Which phone you get. IQ only matters on the Gain path; the Lose path always gets the toy phone.
