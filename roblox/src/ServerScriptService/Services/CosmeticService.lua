@@ -286,6 +286,7 @@ local meteorFolder = Instance.new("Folder")
 meteorFolder.Name = "Meteors"
 meteorFolder.Parent = workspace
 local touched = {} -- [player] = os.clock()
+local bounceAt = {} -- vacation fixes: [player] = os.clock() of the last speed bounce
 
 local function showerState(): (boolean, number)
 	local t = os.date("!*t")
@@ -348,7 +349,9 @@ local function spawnMeteor()
 		elseif data.path == "Lose" then
 			BrainService.lose(player, CM.LosePoints, "meteor")
 			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-			if hum then
+			-- vacation fixes: no second bounce while one is running (two stacked into a permanent speed boost)
+			if hum and os.clock() - (bounceAt[player] or -100) >= CM.BounceSeconds then
+				bounceAt[player] = os.clock()
 				local was = hum.WalkSpeed
 				hum.WalkSpeed = was + CM.BounceSpeed
 				hum.Jump = true
@@ -411,6 +414,7 @@ function CosmeticService.start()
 	end)
 	Players.PlayerRemoving:Connect(function(p)
 		touched[p] = nil
+		bounceAt[p] = nil
 		lastSpin[p] = nil
 	end)
 end

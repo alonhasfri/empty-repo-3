@@ -747,7 +747,7 @@ Net.on("sued_accept", function(player)
 	end
 	-- vacation fixes: this skipped the "already in an activity" and break checks (two sessions at once, both paid)
 	if inSession[player] or BrainService.blocked(player) or (socialNext[player] or 0) > os.clock() then
-		return { ok = false }
+		return { ok = false, msg = "⏳ Take a short break first." }
 	end
 	removeFromQueues(player)
 	table.insert(queues.courtroom.b, player)

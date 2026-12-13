@@ -205,7 +205,9 @@ function Kit:run(alive: () -> boolean)
 					d:TweenPosition(UDim2.fromScale(d.Position.X.Scale - 0.05, 1.1), Enum.EasingDirection.In, Enum.EasingStyle.Linear, 0.6, true, function()
 						d:Destroy()
 					end)
-				elseif f.kind == "lightning" and not UI.settings.reduceFlashing then -- vacation fixes: respect Reduce flashing
+				elseif f.kind == "lightning" and UI.settings.reduceFlashing then
+					f.next = t + 2.5 + math.random() * 2 -- vacation fixes: Reduce flashing = no lightning (and no stray ✨)
+				elseif f.kind == "lightning" then
 					f.next = t + 2.5 + math.random() * 2
 					local fl = UI.new("Frame", { BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.2, Size = UDim2.fromScale(1, 1), ZIndex = 28, Parent = self.frame })
 					local bolt = self:actor("⚡", math.random() * 0.6 + 0.2, 0.3, 0.22)

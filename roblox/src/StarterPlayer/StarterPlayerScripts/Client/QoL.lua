@@ -35,7 +35,7 @@ local function setSprint(on: boolean)
 		end
 	elseif not on and sprinting then
 		-- (a server speed change while sprinting used to leave you 8 slower than normal after letting go)
-		if hum.WalkSpeed == setTo then
+		if math.abs(hum.WalkSpeed - setTo) < 0.01 then
 			hum.WalkSpeed = math.max(0, hum.WalkSpeed - added)
 		end
 		added = 0

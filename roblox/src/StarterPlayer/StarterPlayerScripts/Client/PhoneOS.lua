@@ -754,7 +754,7 @@ function PhoneOS.spin()
 			-- vacation fixes: only "already spun today" uses up the button (a hiccup or the 2 s throttle doesn't);
 			-- the server still stops double spins
 			r.canSpin = not (res and res.msg == TC.ComeBack)
-			UI.toast(tostring(res and res.msg or TC.ComeBack))
+			UI.toast(tostring(res and res.msg or "Try again in a moment.")) -- vacation fixes
 			return
 		end
 		-- spin: several turns, then stop with the prize under the pointer
