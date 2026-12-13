@@ -368,6 +368,10 @@ local function onPlayerAdded(player: Player)
 		end
 	end
 	player.CharacterAdded:Connect(onCharacter)
+	-- vacation fixes: hats/hair that finish loading late showed through animal bodies; hide them again
+	player.CharacterAppearanceLoaded:Connect(function()
+		BrainService.applyCharacter(player)
+	end)
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
 	end

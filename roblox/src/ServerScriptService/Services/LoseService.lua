@@ -443,6 +443,10 @@ function LoseService.death(player)
 	task.delay(Config.Death and Config.Death.KillDelay or 5, function() -- 1.9.3: waits for the 3D ending cutscene
 		local char = player.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local now = DataService.get(player)
+		if not now or not now.dead then
+			return -- vacation fixes: they skipped the ending and already started a new run; don't kill the new character
+		end
 		if hum then
 			hum.Health = 0
 		end
