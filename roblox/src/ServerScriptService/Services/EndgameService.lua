@@ -19,7 +19,7 @@ local EndgameService = {}
 local CE = Config.Endgame
 local TE = Content.Endgame
 
-function EndgameService.reward(player: Player, kind: string)
+function EndgameService.reward(player: Player, kind: string, partyDelay: number?)
 	local data = DataService.get(player)
 	if not data or (kind ~= "smart" and kind ~= "chaos") then
 		return
@@ -37,7 +37,16 @@ function EndgameService.reward(player: Player, kind: string)
 		data.cosmetics.owned[trophy] = true
 	end
 	BrainService.push(player)
-	Net.send(player, "endingParty", { kind = kind, coins = CE.Coins, trophy = trophy, prestige = data.prestige })
+	local party = { kind = kind, coins = CE.Coins, trophy = trophy, prestige = data.prestige }
+	if partyDelay then
+		task.delay(partyDelay, function()
+			if player.Parent then
+				Net.send(player, "endingParty", party)
+			end
+		end)
+	else
+		Net.send(player, "endingParty", party)
+	end
 end
 
 Net.on("prestige_switch", function(player)
