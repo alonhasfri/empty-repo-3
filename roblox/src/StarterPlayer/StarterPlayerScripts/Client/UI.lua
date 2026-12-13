@@ -431,7 +431,8 @@ function UI.button(parent, text: string, onClick, props)
 	end
 	-- UI pass (Dec 13) #11: ...and never a giant slab on a phone (some were 70-110 px tall and pushed text off the card)
 	local capH = Config.UIPass and Config.UIPass.MaxButtonHPhone or 0
-	if capH > 0 and UI.isPhone() and b.Size.Y.Scale == 0 and b.Size.Y.Offset > capH and b.AutomaticSize == Enum.AutomaticSize.None then
+	if capH > 0 and UI.isPhone() and b.Size.Y.Scale == 0 and b.Size.Y.Offset > capH and b.AutomaticSize == Enum.AutomaticSize.None
+		and not string.find(b.Text, "\n") then -- (tall buttons with two lines of text keep their height)
 		b.Size = UDim2.new(b.Size.X.Scale, b.Size.X.Offset, 0, math.max(capH, UI.minTouch()))
 		if not b.TextScaled and b.TextSize > capH - 16 then
 			b.TextSize = math.max(14, capH - 16)
@@ -815,7 +816,8 @@ function UI.onHudHidden(fn)
 end
 game:GetService("RunService").Heartbeat:Connect(function()
 	local cfg = Config.UIPass
-	local want = cfg ~= nil and cfg.HideHudBehindMenus == true and (current ~= nil or next(hudBusy) ~= nil)
+	local open = current ~= nil and current.backdrop ~= nil and current.backdrop.Parent ~= nil -- (a destroyed pop-up never keeps the HUD hidden)
+	local want = cfg ~= nil and cfg.HideHudBehindMenus == true and (open or next(hudBusy) ~= nil)
 	if want then
 		hudClearSince = nil
 		if hudHiddenNow then
@@ -1553,7 +1555,10 @@ local function deepen(d: GuiObject, isButton: boolean)
 	end
 	d:SetAttribute("Deep3D", true)
 	local base = d.BackgroundColor3
-	local s = d:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+	local s = d:FindFirstChildOfClass("UIStroke")
+	if not s or s.ApplyStrokeMode ~= Enum.ApplyStrokeMode.Border then -- (keep a text outline as it is)
+		s = Instance.new("UIStroke")
+	end
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Color, s.Thickness, s.Transparency = darken(base, 0.5), 2, 0
 	s.Parent = d

@@ -1644,9 +1644,6 @@ function Minigames.play(info, opts)
 		big = true,
 		onClose = function()
 			busy = false
-			if UI.setHudBusy then
-				UI.setHudBusy("minigame", false) -- UI pass #2: the HUD comes back
-			end
 			local list = waiting
 			waiting = {}
 			task.delay(0.15, function()
@@ -1661,9 +1658,7 @@ function Minigames.play(info, opts)
 	})
 	-- set AFTER UI.modal: opening it closes the previous pop-up, whose onClose clears busy
 	busy = true
-	if UI.setHudBusy then
-		UI.setHudBusy("minigame", true) -- UI pass #2: the HUD hides while you play
-	end
+	-- (UI pass #2: no busy key needed: the minigame is a UI.modal, which already hides the HUD)
 	if opts.story then
 		UI.label(m.content, opts.story, { LayoutOrder = 0, TextColor3 = UI.Colors.gold })
 	end
