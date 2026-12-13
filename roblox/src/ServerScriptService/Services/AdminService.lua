@@ -885,6 +885,23 @@ H.resettutorial = function(actor, target)
 	Net.send(target, "tutorialReset", {})
 	return "Tutorial reset for " .. target.Name .. "."
 end
+-- vacation feature #5: the Server Brain
+H.sbset = function(_actor, _target, arg)
+	local v = tonumber(arg)
+	if not v then
+		return "Type a number from -100 to 100."
+	end
+	return require(script.Parent.ServerBrainService).setMeter(v)
+end
+H.sbgenius = function()
+	return require(script.Parent.ServerBrainService).forceEvent("genius")
+end
+H.sbstorm = function()
+	return require(script.Parent.ServerBrainService).forceEvent("storm")
+end
+H.sbend = function()
+	return require(script.Parent.ServerBrainService).endNow()
+end
 -- vacation feature #4: the weekly Brain Storm
 H.stormnow = function()
 	require(script.Parent.BrainStormService).forceNow()

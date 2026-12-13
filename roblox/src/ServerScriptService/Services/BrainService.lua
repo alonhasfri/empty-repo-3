@@ -63,6 +63,8 @@ function BrainService.starterLeft(player): number
 	local r = runtime[player]
 	return (r and r.starterUntil) and math.max(0, r.starterUntil - os.clock()) or 0
 end
+BrainService.onPush = nil -- vacation feature #5: ServerBrainService (player, "smart"|"dumb", reason)
+BrainService.eventBoost = { Gain = 1, Lose = 1 } -- vacation feature #5: the winning side during its own town event
 BrainService.hooks.onRewardExtra = nil -- vacation feature #2: OnboardingService (funnel: first reward)
 
 ---------------------------------------------------------------------
@@ -614,7 +616,7 @@ function BrainService.gain(player, points: number, reason: string?)
 		local glasses = BrainService.currentGlasses(player)
 		local boost = glasses and glasses.boost or 1
 		-- batch 2 #13 (honest money): the VIP Library Card no longer adds brain cells ("passes never buy brain cells")
-		amount = math.max(1, data.cells * Config.Rates.GainRate) * mult * points * boost * BrainService.boost.Gain * castleMult(data) * starterMult(player, data, reason)
+		amount = math.max(1, data.cells * Config.Rates.GainRate) * mult * points * boost * BrainService.boost.Gain * castleMult(data) * starterMult(player, data, reason) * (BrainService.eventBoost.Gain or 1)
 		-- 1.9.1 inventions: clean water and space travel make every brain gain bigger
 		local IP = Config.InventionPerks
 		amount *= (workspace:GetAttribute("Inv_water") and IP.WaterBrain or 1) * (workspace:GetAttribute("Inv_space") and IP.SpaceBrain or 1)
@@ -634,6 +636,9 @@ function BrainService.gain(player, points: number, reason: string?)
 	-- 1.9.3 audit: with no gates, cells could grow to infinity and break saving
 	if data.cells ~= data.cells or data.cells > Config.MaxCells then
 		data.cells = Config.MaxCells
+	end
+	if amount >= 1 and data.path == "Gain" and BrainService.onPush then -- vacation feature #5
+		task.spawn(BrainService.onPush, player, "smart", reason)
 	end
 	if amount >= 1 then
 		Net.send(player, "delta", { amount = amount, up = true, iq = data.path == "Gain" and (Brain.iq(data.cells) - Brain.iq(before)) or nil })
@@ -656,7 +661,7 @@ function BrainService.lose(player, points: number, reason: string?)
 	end
 	local amount
 	if data.path == "Lose" then
-		amount = math.max(data.cells * Config.Rates.LoseRate * points, Config.Rates.MinLoss * points) * BrainService.boost.Lose * castleMult(data) * starterMult(player, data, reason)
+		amount = math.max(data.cells * Config.Rates.LoseRate * points, Config.Rates.MinLoss * points) * BrainService.boost.Lose * castleMult(data) * starterMult(player, data, reason) * (BrainService.eventBoost.Lose or 1)
 		-- vacation checks: optional faster Lose in the animal stages (Config.Balance.AnimalLose; live: {} = off)
 		for _, step in ipairs(Config.Balance and Config.Balance.AnimalLose or {}) do
 			if data.cells < step.below then
@@ -670,6 +675,9 @@ function BrainService.lose(player, points: number, reason: string?)
 	amount = math.min(amount, data.cells)
 	local before = data.cells
 	data.cells -= amount
+	if amount >= 1 and data.path == "Lose" and BrainService.onPush then -- vacation feature #5
+		task.spawn(BrainService.onPush, player, "dumb", reason)
+	end
 	if amount >= 1 then
 		Net.send(player, "delta", {
 			amount = amount,

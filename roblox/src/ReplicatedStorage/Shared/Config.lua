@@ -468,6 +468,45 @@ Config.Onboarding = {
 	PlayedMinutesStep = 5, -- funnel: "played 5 minutes"
 }
 
+-- vacation feature #5 (Dec 13, UNTESTED): the Server Brain (Services/ServerBrainService.lua, Client/ServerBrainHud.lua).
+-- Gain actions push it toward smart, Lose actions and animal powers toward brainrot. At an end the whole town gets a
+-- 2.5-minute event (Genius Hour / Brainrot Storm) where every path and animals can earn. Switched by
+-- Config.Features.ServerBrain (default OFF; the admin `feature` command flips it live).
+Config.ServerBrain = {
+	Tick = 10, -- seconds between meter updates
+	CapPerTick = 3, -- most points one player can add per tick
+	Damp = 0.7, -- team push = sum / teamSize^Damp (0 = bigger team always wins, 1 = size never matters)
+	K = 1, -- how far one tick moves the meter
+	Drift = 0.02, -- each tick the meter slides 2% back toward the middle
+	UnderdogFrom = 50, -- past ±50 ...
+	UnderdogMult = 1.5, -- ... pushes back toward the middle count 1.5x
+	MinPlayers = 2, -- active players needed on the server for an event
+	MinContributors = 2, -- different players on the winning side in the last ContribWindow
+	ContribWindow = 180,
+	HoldAt = 95, -- where the meter stops if the event rules aren't met
+	Countdown = 10, -- warning banner before an event
+	EventSeconds = 150, -- Genius Hour / Brainrot Storm length
+	Cooldown = 900, -- 15 min after an event: meter at 0 and greyed ("recharging")
+	WinnerBoost = 1.2, -- the winning side's path multiplier during its own event
+	Pickup = { Coins = 6, GainPoints = 1, LosePoints = 1, AnimalCoins = 8, Every = 2.5, Max = 14, Life = 40, PlayerCooldown = 3 },
+	NotCounted = { meteor = true, sbpickup = true, admin = true, animal_climb = true, firstWow = true, golden = true, split = true }, -- reasons that never push
+	FallingDucks = 40, -- most falling cosmetic ducks at once on a client (0 in Low detail)
+	SkyBrainPos = Vector3.new(0, 140, 0),
+	Weekly = {
+		Map = "ServerBrainWeek", -- MemoryStore HashMap
+		Shards = 8,
+		FlushEvery = 120,
+		ReadEvery = 120,
+		Expire = 8 * 24 * 3600,
+		Archive = "ServerBrainWeekly", -- DataStore: final result per week
+		EventBonus = 50,
+		Topic = "ServerBrainNews", -- MessagingService
+		NewsGap = 600,
+	},
+	BoardPos = Vector3.new(0, 7, -40), -- in front of the middle of the board row (CHECK IN STUDIO)
+	BoardFacing = Vector3.new(0, 0, 1),
+}
+
 Config.Bus = {
 	WaitSeconds = 6, -- 1.7.2 map review: the town is ~15 s across, so a 20 s wait was slower than walking anywhere
 	Cooldown = 10, -- after a trip
@@ -951,6 +990,7 @@ Config.Features = {
 	Comments = true,
 	Scroller = true,
 	BrainTalks = true, -- 1.9 smart scroll (Gain)
+	ServerBrain = false, -- vacation feature #5 (Dec 13, UNTESTED): one shared Smart vs Silly meter per server (ServerBrainService.lua). See Config.ServerBrain
 	BrainStorm = false, -- vacation feature #4 (Dec 13, UNTESTED): the weekly Brain Storm (BrainStormService.lua). See Config.BrainStorm
 	BrainrotRush = false, -- vacation feature #1 (Dec 13, UNTESTED): 30 s Brainrot Rush / Focus Rush rounds (RushService.lua). See Config.Rush
 	Zones = true,
@@ -1050,6 +1090,10 @@ Config.Commands = {
 	buddyfake = { min = 1, cat = "Players", label = "🧪 Buddy: pretend I invited them", target = true }, -- vacation feature #3 (target was "invited" by you)
 	buddyfriend = { min = 1, cat = "Players", label = "🧪 Buddy: fake friends (this server)", target = true }, -- vacation feature #3 (Studio test players aren't Roblox friends)
 	buddyreset = { min = 1, cat = "Players", label = "🧪 Buddy: reset", target = true, selfBelow = 3 }, -- vacation feature #3
+	sbset = { min = 3, cat = "Server", label = "🌀 Server Brain: set meter", arg = "-100 … 100" }, -- vacation feature #5
+	sbgenius = { min = 3, cat = "Server", label = "🌀 Server Brain: Genius Hour now" },
+	sbstorm = { min = 3, cat = "Server", label = "🌀 Server Brain: Brainrot Storm now" },
+	sbend = { min = 3, cat = "Server", label = "🌀 Server Brain: end event + no cooldown" },
 	stormnow = { min = 3, cat = "Server", label = "⛈ Brain Storm now (this server, 15 min)" }, -- vacation feature #4
 	stormstop = { min = 3, cat = "Server", label = "⛈ Stop the Brain Storm" },
 	stormweek = { min = 1, cat = "Server", label = "⛈ Storm week / prize / next start" },

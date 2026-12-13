@@ -1437,6 +1437,37 @@ Content.BadgeUI = {
 }
 
 -- 1.7.3: the first big moment of a new run
+-- vacation feature #5 (Dec 13): the Server Brain. No team is called "dumb".
+Content.ServerBrain = {
+	Pill = "Server Brain",
+	TeamSmart = "Team Big Brain 🧠",
+	TeamSilly = "Team Brainrot 🌀",
+	Percent = "Server Brain: %d%% smart",
+	Pushers = "Pushing now: %s",
+	Nobody = "Nobody yet. Your choices count!",
+	CountGenius = "🧠 GENIUS HOUR in %d…",
+	CountStorm = "🌀 BRAINROT STORM in %d…",
+	GeniusOn = "🧠 GENIUS HOUR! Grab the glowing idea orbs. %d:%02d",
+	StormOn = "🌀 BRAINROT STORM! Grab the rubber ducks. %d:%02d",
+	WaitMeteors = "Waiting for the meteor shower to end…",
+	NeedMate = "Need one more teammate to start the event!",
+	Recharging = "Recharging: %d:%02d",
+	Tip = "Your choices push the whole town's brain! Fill it to start a town event.",
+	OrbGain = "💡 Idea orb! 💰 +%d coins",
+	OrbPop = "💥 Popped an idea! 💰 +%d coins",
+	DuckGrab = "🦆 Got a duck! 💰 +%d coins",
+	DuckTidy = "🧺 Tidied a duck! 💰 +%d coins",
+	AnimalSniff = "+%d 🪙",
+	BoardTitle = "🌍 TEAM BRAIN: THIS WEEK",
+	BoardLine = "🧠 %d%%   vs   🌀 %d%%",
+	LastWeek = "Last week: %s won",
+	NoData = "Counting…",
+	News = "📡 Another town just had a %s!",
+	GeniusName = "Genius Hour",
+	StormName = "Brainrot Storm",
+	Updates = "The Server Brain: smart and silly players push one shared meter. Fill it for a town-wide Genius Hour or Brainrot Storm.",
+}
+
 -- vacation feature #4 (Dec 13): the weekly Brain Storm. Calm wording: no "last chance", prizes come back.
 Content.BrainStorm = {
 	BoardTitle = "⛈ BRAIN STORM",

@@ -45,6 +45,9 @@ Net.on("animal_power", function(player)
 		return { ok = false, msg = T.Wait }
 	end
 	lastUse[player] = now
+	if BrainService.onPush then -- vacation feature #5: animal powers push the Server Brain to the silly side
+		task.spawn(BrainService.onPush, player, "dumb", "animal_power")
+	end
 	if power == "bark" then
 		BrainService.toast(player, T.Woof, "CartoonBoing")
 		WorldService.pigeonBurst(root.Position)
