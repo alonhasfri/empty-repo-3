@@ -237,7 +237,11 @@ function Scene:title(text: string, color: Color3?, sub: string?)
 	if self.titleL then
 		self.titleL:Destroy()
 	end
-	local holder = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.8, 0.26), ZIndex = 6, Parent = self.gui })
+	-- vacation checks (Gemini UI review): a soft dark backing so big titles stay readable over bright buildings
+	local holder = UI.new("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.8, 0.26), ZIndex = 6, Parent = self.gui }, {
+		UI.new("UICorner", { CornerRadius = UDim.new(0, 16) }),
+		UI.new("UIPadding", { PaddingTop = UDim.new(0.06, 0), PaddingBottom = UDim.new(0.06, 0), PaddingLeft = UDim.new(0.03, 0), PaddingRight = UDim.new(0.03, 0) }),
+	})
 	local l = UI.new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, sub and 0.68 or 1), Font = Enum.Font.FredokaOne, TextScaled = true, Text = text, TextColor3 = color or Color3.fromRGB(255, 215, 60), ZIndex = 6, Parent = holder }, {
 		UI.new("UIStroke", { Thickness = 4, Color = Color3.fromRGB(30, 20, 10) }),
 	})

@@ -151,3 +151,6 @@ Files: `Services/Rooms.lua` only, numbers in `Config.RoomPass` (OFF by default).
 - [ ] As a dog (admin `setcells` 1000000000): you fit through the room and can still "Beg for scraps" in a restaurant. Put cells back afterwards (70000000000).
 - [ ] Phone size (iPhone 17 Pro emulator): rooms feel less empty, prompts are tappable, and the frame rate is no worse than before (each room adds at most ~4 walls/ceiling + 25 decor parts, no shadows).
 - [ ] Try `Scale = 0.6` and `0.8` to see which looks best; keep the one you like.
+
+## Gemini extra: readable big titles (Dec 13)
+- [ ] Unlock a milestone (Brain Road), get PROMOTED and watch an ending party: the big title now sits on a soft dark rounded box, readable over bright buildings, and still pops in with its bounce.
