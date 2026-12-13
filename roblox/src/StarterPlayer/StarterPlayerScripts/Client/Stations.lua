@@ -1512,7 +1512,7 @@ end
 
 function Stations.deathScreen(d)
 	local m = UI.modal("🎉 GUD JOB 🎉", { color = C.gold, noClose = not d.test })
-	UI.label(m.content, "U DROPED DED BCUZ U HAV NO BRAIN SELLS", { Font = Enum.Font.FredokaOne, TextSize = UI.textSize(24), TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1 })
+	UI.label(m.content, "U TURND IN2 A ROK 🗿 BCUZ U HAV NO BRAIN SELLS", { Font = Enum.Font.FredokaOne, TextSize = UI.textSize(24), TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1 })
 	if d.seconds then
 		UI.label(m.content, "⏱ Time: " .. formatTime(d.seconds) .. "   🏆 Best: " .. formatTime(d.best), { LayoutOrder = 2 })
 		UI.label(m.content, "📰 Clickbait clicked: " .. tostring(d.clickbait) .. "   ⏭ Texts skipped: " .. tostring(d.skipped), { LayoutOrder = 3 })

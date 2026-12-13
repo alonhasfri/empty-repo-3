@@ -161,3 +161,11 @@ Files: `Services/Rooms.lua` only, numbers in `Config.RoomPass` (OFF by default).
 - [ ] Shut down a server with players in it (admin `shutdown`): Output shows no "save failed" warnings and everyone's progress is there after rejoining.
 - [ ] Reach IQ 200 and pick a title, then leave within 2 seconds: when you rejoin, the 1,000 coins, +1 Prestige and the trophy are there. A normal play-through still shows the party about 4 s after the title.
 - [ ] `Config.SaveLockStaleSeconds` (70) must stay larger than `Config.AutosaveSeconds` (60).
+
+## Kid-safety text, part 2 (Dec 13)
+- [ ] Lose HUD pass buttons read "🎩 DUNCE CAP" and "📢 LOUD ENDING"; the Shop shows "Dunce Cap (joke pass) 🎩" and "Extra Loud Ending".
+- [ ] Reaching 0 brain cells: the ending card says "U TURND IN2 A ROK 🗿 BCUZ U HAV NO BRAIN SELLS".
+- [ ] School bell (admin `schoolbell`, stand outside the School): texts and the NPC tag say "hall monitor" (🦺), and dodging it says "(Class still counts.)".
+- [ ] Settings → Horror Off, then talk to the Perfectly Average guy 5+ times: no "watching you" or "the numbers stop" lines. With horror on, all 6 lines still appear.
+- [ ] Staff `ban` with a typed reason (test account): the ban screen shows the filtered reason. The staff log still has the original.
+- [ ] Comments app: the lost-dog post is gone (now a park cleanup post). The Brainrot Café's free drink says "🌈 Rainbow slushie".

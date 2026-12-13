@@ -126,19 +126,19 @@ Still open from the last audit: Robux prices come from Config instead of Roblox;
 
 | # | Problem | Status / fix |
 |---|---|---|
-| 1 | Staff kick / warn / ban reasons were shown to kids without Roblox's text filter (moderators may be kids too) | Kick and warn **FIXED**. Ban reason: suggested to filter it too, or use a fixed list of reasons |
-| 2 | "BUY BRAIN 🧠🔥" (R$5) sounds like it sells brains and is always on the Lose HUD; "📢 LOUD DEATH" pass name | Suggested: rename to "Dunce Cap (joke pass) 🎩" and "Extra Loud Ending"; hide HUD pass buttons for passes with no ID or already owned |
+| 1 | Staff kick / warn / ban reasons were shown to kids without Roblox's text filter (moderators may be kids too) | **FIXED** (kick, warn, and ban since Dec 13) |
+| 2 | "BUY BRAIN 🧠🔥" (R$5) sounds like it sells brains and is always on the Lose HUD; "📢 LOUD DEATH" pass name | **Renamed (Dec 13)**. Still suggested: hide HUD pass buttons for passes with no ID or already owned |
 | 3 | Scam phone said "What it does: the seller won't say" (breaks "show the effect before buying") | **FIXED** (adds a game note saying what it is) |
 | 4 | Joke ad "🔥 HOT SOCKS – lonely odd SOCKS near you" copies adult spam | **FIXED** ("🧦 SOCK ALERT") |
 | 5 | Text smaller than the 14 pt rule: `Config.UI.MinPhoneText = 12`, conversation choices down to 9, the progress strip at 10, and others | Suggested: set it to 14 everywhere (needs a Studio look) |
-| 6 | Ending text "U DROPED DED…" celebrates dying; the default avatar falls apart after the cutscene | Suggested: "U TURND IN2 A ROK 🗿…" and respawn without the death |
+| 6 | Ending text "U DROPED DED…" celebrates dying; the default avatar falls apart after the cutscene | **Text FIXED (Dec 13)**. Still suggested: respawn without the avatar falling apart |
 | 7 | Roblox's normal chat is still on (Roblox filters it) | Your decision: keep it, or switch it off (the `;` staff chat commands would then stop working) |
-| 8 | Horror: no jump scares anywhere (good). But the creepy Perfectly Average lines show even with horror Off, and the default is "spooky" | Suggested: use only the non-creepy lines when Off; consider Off as the default |
+| 8 | Horror: no jump scares anywhere (good). But the creepy Perfectly Average lines show even with horror Off, and the default is "spooky" | **FIXED (Dec 13)** for horror Off. Consider Off as the default |
 | 9 | "OOGA BOOGA??" (has a racist history), "chat is he fr" (assumes a boy) | **FIXED** |
-| 10 | Things kids might copy: "microwaved a fork", "eat a crayon" | **FIXED**. Suggested: rename the "Mystery drink" to "🌈 Rainbow slushie" |
+| 10 | Things kids might copy: "microwaved a fork", "eat a crayon" | **FIXED** (the "Mystery drink" is now a "🌈 Rainbow slushie", Dec 13) |
 | 11 | Real names: "Tesla's pigeons" (also a car brand), Einstein; the badge "Perelman" means nothing to kids | Suggested: "Nikola's pigeons", badge "No Thanks, Prize" |
-| 12 | School: "truant officer" (hard word, a police officer chasing kids), "You escaped… Legend." | Suggested: "🦺 hall monitor", "You dodged the hall monitor! (Class still counts.)" |
-| 13 | Preset mean comments ("who asked", "ratio") can go under "Has anyone seen my dog Biscuit?" | Suggested: swap that post for a neutral one |
+| 12 | School: "truant officer" (hard word, a police officer chasing kids), "You escaped… Legend." | **FIXED (Dec 13)** |
+| 13 | Preset mean comments ("who asked", "ratio") can go under "Has anyone seen my dog Biscuit?" | **FIXED (Dec 13)** |
 | 14 | An old What's new entry still describes warm brick and terracotta roofs; the Life Pack card is 312 characters | Suggested: update the entry; split the card into bullets |
 | 15 | Group name "Cult of the 39" shows in the credits; "cult" may worry parents | Your call |
 

@@ -1260,6 +1260,11 @@ function GainService.averageGuy(player)
 	local n = (averageVisits[player] or 0) + 1
 	averageVisits[player] = n
 	local lines = Content.AverageGuy
+	local data = DataService.get(player)
+	if data and data.settings and data.settings.horror == "off" then
+		-- vacation checks: with horror Off, skip his two creepy lines (4 and 5)
+		lines = { lines[1], lines[2], lines[3], lines[6] }
+	end
 	BrainService.toast(player, lines[math.min(n, #lines)], "NotificationPing")
 	HorrorService.talked(player)
 end

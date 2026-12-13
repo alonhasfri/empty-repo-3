@@ -802,9 +802,9 @@ local passRow = UI.new("Frame", { Position = UDim2.fromOffset(0, 70), Size = UDi
 })
 local PASS_BUTTONS = {
 	Lose = {
-		{ key = "BuyBrain", label = "🧠 BUY BRAIN", c1 = Color3.fromRGB(255, 150, 40), c2 = Color3.fromRGB(240, 90, 20) },
+		{ key = "BuyBrain", label = "🎩 DUNCE CAP", c1 = Color3.fromRGB(255, 150, 40), c2 = Color3.fromRGB(240, 90, 20) },
 		{ key = "GoldenSkip", label = "⏭ GOLD SKIP", c1 = Color3.fromRGB(90, 140, 255), c2 = Color3.fromRGB(40, 80, 220) },
-		{ key = "ExtraLoudDeath", label = "📢 LOUD DEATH", c1 = Color3.fromRGB(255, 70, 90), c2 = Color3.fromRGB(200, 30, 60) },
+		{ key = "ExtraLoudDeath", label = "📢 LOUD ENDING", c1 = Color3.fromRGB(255, 70, 90), c2 = Color3.fromRGB(200, 30, 60) },
 	},
 	Gain = {
 		{ key = "ExtraHints", label = "💡 HINTS", c1 = Color3.fromRGB(90, 140, 255), c2 = Color3.fromRGB(40, 80, 220) },

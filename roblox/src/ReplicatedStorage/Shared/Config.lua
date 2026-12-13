@@ -672,7 +672,7 @@ Config.GamePasses = {
 		price = 5,
 		path = "Lose",
 		cellsLost = 10e9,
-		name = "BUY BRAIN 🧠🔥",
+		name = "Dunce Cap (joke pass) 🎩", -- vacation checks: "BUY BRAIN" sounded like it sells brains
 		desc = "Gives you a dunce cap. That's it. That's the pass.",
 	},
 	ExtraLoudDeath = {
@@ -680,7 +680,7 @@ Config.GamePasses = {
 		price = 25,
 		path = "Lose",
 		cellsLost = 0,
-		name = "Extra Loud Death",
+		name = "Extra Loud Ending",
 		desc = "Even more sounds when you hit 0.",
 	},
 	VIPLibrary = {

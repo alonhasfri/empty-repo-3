@@ -101,7 +101,7 @@ Content.CommentWords = {
 }
 
 Content.Posts = {
-	{ author = "LostDogHelp", text = "Has anyone seen my dog Biscuit? He's brown and very friendly." },
+	{ author = "ParkCleanup_NPC", text = "Park cleanup on Saturday! Bring gloves." },
 	{ author = "ScienceDaily_NPC", text = "Our new video explains how volcanoes form. (12 minutes)" },
 	{ author = "CookingWithGran", text = "Grandma's famous pancake recipe, step by step!" },
 	{ author = "TotallyRealNews", text = "Man claims he saw a sandwich fly. Watch the full video." },
@@ -321,19 +321,19 @@ Content.Animals = {
 	Wait = "⏳ Your power needs a moment.",
 }
 
--- 1.6: SCHOOL for the Lose path (the bell, the truant officer, class)
+-- 1.6: SCHOOL for the Lose path (the bell, the hall monitor, class)
 Content.School = {
-	Bell = "🔔 SCHOOL BELL! Get to the 🏫 School in %d seconds or the truant officer comes for you.",
+	Bell = "🔔 SCHOOL BELL! Get to the 🏫 School in %d seconds or the hall monitor comes for you.",
 	GoObjective = "🏫 Go to school! (%ds)",
 	InClass = "✅ You made it to class. Now act dumb: sleep, throw paper, fail the quiz.",
-	ClassObjective = "😴 In class. Act dumb: sleep, throw paper, take the pop quiz.",
+	ClassObjective = "😴 In class. Act dumb: doodle, nap, take the pop quiz.",
 	ClassOver = "🔔 Class is over. Freedom!",
-	Officer = "👮 TRUANT OFFICER",
-	Chase = "👮 The truant officer is coming! Run (or just go to school)!",
+	Officer = "🦺 HALL MONITOR",
+	Chase = "🦺 The hall monitor is coming! Hurry (or just go to school)!",
 	ChaseObjective = "👮 Run! (or go to school)",
 	Caught = "👮 CAUGHT! The officer walks you to class. Embarrassment +%d",
-	CaughtMoment = "Got walked to class by the truant officer",
-	Escaped = "😮 You escaped the truant officer. Legend.",
+	CaughtMoment = "Got walked to class by the hall monitor",
+	Escaped = "😮 You dodged the hall monitor! (Class still counts.)",
 	NoAnimals = "🚫 No animals in school. You're officially too dumb for school now.",
 }
 -- 1.6: careers. Every job is a ladder: you start at the bottom and get promoted by working.
@@ -1216,7 +1216,7 @@ Content.Updates = {
 	} },
 	{ v = "1.6", name = "Careers, School & Animals", lines = {
 		"📈 Jobs are career ladders now: work, get promoted, earn more (Bagger → Store Manager, Tutor → Dean…).",
-		"🏫 Lose path: the school bell rings. Get to class or the truant officer comes for you.",
+		"🏫 Lose path: the school bell rings. Get to class or the hall monitor comes for you.",
 		"🐶 Turn into a real animal: dog, fly, bee, mouse, worm, rock. Each one moves differently.",
 		"🐾 Animal powers: Bark, Buzz up, Dig (button bottom right, or F).",
 	} },
@@ -2626,7 +2626,7 @@ Content.Restaurants = {
 	Scraps = { action = "Beg", object = "🐾 Scraps (free)", done = "🐾 Someone drops you a snack. Good pet! Stress -%d", human = "🐾 Only animals beg for scraps." },
 	Mystery = {
 		action = "Drink",
-		object = "🌈 Mystery drink (free)",
+		object = "🌈 Rainbow slushie (free)",
 		lines = { "🌈 It tasted like the colour purple.", "🔵 Your burp was a bubble. Science!", "🍭 Sugar and bad decisions. Delicious.", "🧃 You now speak fluent juice box.", "🌀 Your eyes did a little spin." },
 		gain = "🤔 You read the label. It just says \"???\". You put it down.",
 	},

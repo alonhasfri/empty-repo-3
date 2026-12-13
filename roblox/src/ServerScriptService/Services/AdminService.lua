@@ -325,6 +325,10 @@ H.ban = function(actor, target, arg)
 		return "Your rank can only ban for up to " .. math.floor(limit / 3600) .. " hours."
 	end
 	reason = (reason and reason ~= "") and reason or "Breaking the rules"
+	local shownReason = filterBroadcast(reason, actor.UserId) -- vacation checks: what the player sees goes through Roblox's filter
+	if not shownReason or shownReason == "" then
+		shownReason = "Breaking the rules"
+	end
 	Net.send(target, "banCutscene", { by = actor.DisplayName })
 	local userId = target.UserId
 	task.delay(4.5, function()
@@ -333,7 +337,7 @@ H.ban = function(actor, target, arg)
 				UserIds = { userId },
 				ApplyToUniverse = true,
 				Duration = seconds,
-				DisplayReason = "You were thrown into the Brain Shredder. Reason: " .. reason,
+				DisplayReason = "You were thrown into the Brain Shredder. Reason: " .. shownReason,
 				PrivateReason = "Banned by " .. actor.Name .. ": " .. reason,
 				ExcludeAltAccounts = false, -- also bans their alt accounts
 			})
@@ -342,7 +346,7 @@ H.ban = function(actor, target, arg)
 			warn("[Admin] BanAsync failed: " .. tostring(err))
 			local p = Players:GetPlayerByUserId(userId)
 			if p then
-				p:Kick("You were banned: " .. reason)
+				p:Kick("You were banned: " .. shownReason)
 			end
 		end
 	end)
