@@ -256,8 +256,15 @@ end)
 
 Net.on("clickbait_ignore", function(player)
 	local sess = s(player)
+	-- vacation fixes: only pays when there really were cards to ignore (it could be spammed for brain cells)
+	local had = sess.clickbait ~= nil and not sess.clickbait.open
 	sess.clickbait = nil
-	if onLose(player) then
+	local now = os.clock()
+	if had and now - (sess.lastAct or 0) < 2 then
+		had = false
+	end
+	if had and onLose(player) then
+		sess.lastAct = now
 		BrainService.gain(player, 0.3, "clickbait")
 	end
 	return { ok = true, result = "You ignored the clickbait. That was… smart. 🤢" }
