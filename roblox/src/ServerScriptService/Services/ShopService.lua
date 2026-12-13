@@ -12,6 +12,27 @@ local BrainService = require(script.Parent.BrainService)
 
 local ShopService = {}
 
+-- vacation checks (honest money): the price shown is the real one from Roblox (cached 10 min);
+-- Config's price is only used while a pass has no ID yet or Roblox can't be reached
+local priceCache = {} -- [id] = { price, at }
+local function realPrice(pass): number
+	if (pass.id or 0) == 0 then
+		return pass.price
+	end
+	local c = priceCache[pass.id]
+	if c and os.clock() - c.at < 600 then
+		return c.price
+	end
+	local ok, info = pcall(function()
+		return MarketplaceService:GetProductInfo(pass.id, Enum.InfoType.GamePass)
+	end)
+	if ok and info and typeof(info.PriceInRobux) == "number" then
+		priceCache[pass.id] = { price = info.PriceInRobux, at = os.clock() }
+		return info.PriceInRobux
+	end
+	return pass.price
+end
+
 local function passKeyById(id: number): string?
 	for key, pass in pairs(Config.GamePasses) do
 		if pass.id ~= 0 and pass.id == id then
@@ -61,7 +82,7 @@ Net.on("shop_list", function(player)
 				id = pass.id,
 				name = pass.name,
 				desc = pass.desc,
-				price = pass.price,
+				price = realPrice(pass),
 				cellsLost = pass.cellsLost,
 				owned = data.perks[key] == true,
 			})
@@ -98,9 +119,25 @@ function ShopService.start()
 			return
 		end
 		local key = passKeyById(passId)
-		if key then
-			ShopService.grant(player, key, true)
+		if not key then
+			return
 		end
+		-- vacation checks: ask Roblox whether they really own it before granting (try twice)
+		for attempt = 1, 2 do
+			local ok, owns = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
+			end)
+			if ok then
+				if owns then
+					ShopService.grant(player, key, true)
+				end
+				return
+			end
+			if attempt == 1 then
+				task.wait(2)
+			end
+		end
+		-- Roblox didn't answer: the join check (ShopService.checkOwned) grants it next time they join
 	end)
 end
 

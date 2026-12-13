@@ -169,3 +169,9 @@ Files: `Services/Rooms.lua` only, numbers in `Config.RoomPass` (OFF by default).
 - [ ] Settings → Horror Off, then talk to the Perfectly Average guy 5+ times: no "watching you" or "the numbers stop" lines. With horror on, all 6 lines still appear.
 - [ ] Staff `ban` with a typed reason (test account): the ban screen shows the filtered reason. The staff log still has the original.
 - [ ] Comments app: the lost-dog post is gone (now a park cleanup post). The Brainrot Café's free drink says "🌈 Rainbow slushie".
+
+## Honest money: real prices and ownership check (Dec 13)
+- [ ] While every pass ID is still 0, the cash-grab HUD shows **no** pass buttons (they couldn't be bought anyway). The "💡 HINTS" button for the retired Extra Hints pass never shows.
+- [ ] After you create a pass on Roblox and paste its ID into Config.GamePasses: its HUD button and Shop card show the **real** Robux price from Roblox, even if Config's `price` differs.
+- [ ] Buy a pass in Studio (test purchase): it's granted. A pass you already own doesn't show a HUD button.
+- [ ] If Roblox is slow to confirm a purchase, the pass is granted next time you join (the existing join check).

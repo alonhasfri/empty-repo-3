@@ -812,8 +812,22 @@ local PASS_BUTTONS = {
 	},
 }
 local passPath = "?"
+-- vacation checks (honest money): only show a pass button when it can really be bought: it has a real
+-- pass ID, you don't own it yet, and it isn't retired (Extra Hints only helped the removed Skill Gates)
+local function sellable(k: string): boolean
+	local pass = Config.GamePasses[k]
+	local perks = UI.state and UI.state.perks or {}
+	if not pass or (pass.id or 0) == 0 or perks[k] then
+		return false
+	end
+	return not (k == "ExtraHints" and Config.Features.Gates == false)
+end
+local realPrice = {} -- [pass id] = price in Robux read from Roblox (the Config price is only a fallback)
 local function buildPasses(path: string?)
 	local key = path or "none"
+	for _, p in ipairs(PASS_BUTTONS[path or ""] or {}) do
+		key ..= sellable(p.key) and ("+" .. p.key) or ""
+	end
 	if key == passPath then
 		return
 	end
@@ -825,16 +839,32 @@ local function buildPasses(path: string?)
 	end
 	-- selene: allow(shadowing)
 	local PH = math.max(40, UI.minTouch()) -- 1.8: measured now, not when the HUD was first built
-	for i, p in ipairs(PASS_BUTTONS[key] or {}) do
+	for i, p in ipairs(PASS_BUTTONS[path or ""] or {}) do
 		local pass = Config.GamePasses[p.key]
+		if not sellable(p.key) then
+			continue
+		end
 		local b = UI.new("TextButton", { Text = "", AutoButtonColor = true, BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(122, PH), LayoutOrder = i, Parent = passRow })
 		UI.corner(b, 10)
 		UI.stroke(b, Color3.new(0, 0, 0), 2.5, 0)
 		UI.gradient(b, p.c1, p.c2, 90)
 		local t = text(b, { Position = UDim2.fromOffset(6, PH / 2 - 18), Size = UDim2.new(1, -12, 0, 22), Text = p.label })
 		outlined(t, 2)
-		local price = text(b, { Position = UDim2.fromOffset(6, PH / 2 + 3), Size = UDim2.new(1, -12, 0, 14), Text = "R$ " .. tostring(pass and pass.price or "?"), TextColor3 = Color3.fromRGB(150, 255, 150) })
+		local price = text(b, { Position = UDim2.fromOffset(6, PH / 2 + 3), Size = UDim2.new(1, -12, 0, 14), Text = "R$ " .. tostring(realPrice[pass.id] or pass.price or "?"), TextColor3 = Color3.fromRGB(150, 255, 150) })
 		outlined(price, 1.5)
+		if not realPrice[pass.id] then
+			task.spawn(function() -- the real price from Roblox, so the button never shows a wrong number
+				local ok, info = pcall(function()
+					return game:GetService("MarketplaceService"):GetProductInfo(pass.id, Enum.InfoType.GamePass)
+				end)
+				if ok and info and typeof(info.PriceInRobux) == "number" then
+					realPrice[pass.id] = info.PriceInRobux
+					if price.Parent then
+						price.Text = "R$ " .. tostring(info.PriceInRobux)
+					end
+				end
+			end)
+		end
 		b.Activated:Connect(function()
 			if Hud.onBuyPass then
 				Hud.onBuyPass(p.key)

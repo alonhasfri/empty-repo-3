@@ -150,7 +150,7 @@ Rules followed: "honest money, nothing paid is required", show the price and eff
 - **BUY BRAIN (5 R$) and Golden Skip (75 R$) take away 10B / 1B brain cells on the Lose path.** On the Lose path losing cells *is* progress, so these quietly sell progress (the shop does warn about it). Make them purely cosmetic (set `cellsLost = 0`).
 - **Extra Hints (99 R$)** is for Skill Gates, which were removed. The shop already hides it; delete it from Config so nobody ever gives it an ID by mistake.
 - **4 gate badges** (Average / Coder's / Gifted / Genius Gate) can no longer be earned because gates are off. Either don't create them on Roblox, or award them at IQ 100/115/130/145.
-- The price shown comes from Config, not from Roblox. Read the real price with `MarketplaceService:GetProductInfo` so the shop never shows the wrong number.
+- ~~The price shown comes from Config, not from Roblox.~~ **FIXED (Dec 13)**: the HUD and Shop read the real price with `GetProductInfo`. A purchase is double-checked with `UserOwnsGamePassAsync` before granting, and HUD buttons only show for passes that can really be bought.
 
 **Passes worth selling (all optional, none change brain cells):**
 
