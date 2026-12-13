@@ -132,6 +132,18 @@ function HATS.trophy_chaos(f, head)
 	hatPart(f, head, CFrame.new(0, 2.05, -0.1), Vector3.new(0.55, 0.55, 0.55), Color3.fromRGB(255, 220, 40), { Shape = Enum.PartType.Ball })
 end
 
+-- vacation feature #3: Brain Buddy caps (never from the spin)
+function HATS.buddy_cap(f, head)
+	hatPart(f, head, CFrame.new(0, 0.75, 0) * CFrame.Angles(0, 0, math.rad(90)), Vector3.new(0.5, 1.25, 1.25), Color3.fromRGB(80, 160, 255), { Shape = Enum.PartType.Cylinder })
+	hatPart(f, head, CFrame.new(0, 0.55, -0.75), Vector3.new(1.1, 0.12, 0.6), Color3.fromRGB(255, 110, 200))
+	hatPart(f, head, CFrame.new(0, 1.05, 0), Vector3.new(0.3, 0.3, 0.3), Color3.fromRGB(255, 255, 255), { Shape = Enum.PartType.Ball })
+end
+function HATS.buddy_gold(f, head)
+	hatPart(f, head, CFrame.new(0, 0.75, 0) * CFrame.Angles(0, 0, math.rad(90)), Vector3.new(0.5, 1.25, 1.25), Color3.fromRGB(255, 200, 50), { Shape = Enum.PartType.Cylinder, Material = Enum.Material.Metal })
+	hatPart(f, head, CFrame.new(0, 0.55, -0.75), Vector3.new(1.1, 0.12, 0.6), Color3.fromRGB(255, 200, 50), { Material = Enum.Material.Metal })
+	hatPart(f, head, CFrame.new(0, 1.05, 0), Vector3.new(0.35, 0.35, 0.35), Color3.fromRGB(255, 240, 160), { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon })
+end
+
 local function wear(player: Player)
 	local char = player.Character
 	local data = DataService.get(player)
@@ -149,6 +161,22 @@ local function wear(player: Player)
 	f.Name = "BrainCosmetics"
 	f.Parent = char
 	if isAnimal(data) then
+		-- vacation feature #3: an animal wearing a Buddy cap shows a small 🤝 badge instead (no hats on paws)
+		if (c.hat == "buddy_cap" or c.hat == "buddy_gold") and head then
+			local bb = Instance.new("BillboardGui")
+			bb.Name = "BuddyBadge"
+			bb.Size = UDim2.fromScale(2, 2)
+			bb.StudsOffset = Vector3.new(0, 1.6, 0)
+			bb.MaxDistance = 60
+			bb.Adornee = head
+			bb.Parent = f
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.fromScale(1, 1)
+			t.TextScaled = true
+			t.Text = Content.Buddy.AnimalBadge
+			t.Parent = bb
+		end
 		return -- no hats on paws (the wardrobe keeps them)
 	end
 	local hat = itemByKey(c.hat)

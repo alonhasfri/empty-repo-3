@@ -885,6 +885,16 @@ H.resettutorial = function(actor, target)
 	Net.send(target, "tutorialReset", {})
 	return "Tutorial reset for " .. target.Name .. "."
 end
+-- vacation feature #3: Brain Buddy test commands (real invites can't be sent from Studio)
+H.buddyfake = function(actor, target)
+	return require(script.Parent.BuddyService).fakeInvite(actor, target)
+end
+H.buddyfriend = function(actor, target)
+	return require(script.Parent.BuddyService).fakeFriend(actor, target)
+end
+H.buddyreset = function(_actor, target)
+	return require(script.Parent.BuddyService).reset(target)
+end
 -- vacation feature #1: today's Brainrot Rush count and the rest card start over (testing the soft cap)
 H.rushreset = function(_actor, target)
 	require(script.Parent.RushService).reset(target)

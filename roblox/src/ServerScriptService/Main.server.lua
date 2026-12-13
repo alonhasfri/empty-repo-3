@@ -417,6 +417,7 @@ BrainService.hooks.onEnding = function(player, kind)
 	CosmeticService.wear(player)
 end
 CosmeticService.start()
+require(Services.BuddyService).start() -- vacation feature #3: Bring a Brain Buddy (Config.Buddy.Enabled, off)
 do -- hats come off when you turn into an animal, and back on when you're human again
 	local before = BrainService.hooks.onStageChange
 	BrainService.hooks.onStageChange = function(player)

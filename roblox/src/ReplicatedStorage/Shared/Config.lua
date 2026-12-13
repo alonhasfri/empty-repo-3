@@ -493,6 +493,38 @@ Config.Cosmetics = {
 		-- batch 4: ending trophies (only from finishing a path, never from the spin)
 		{ key = "trophy_smart", kind = "hat", tier = "trophy" },
 		{ key = "trophy_chaos", kind = "hat", tier = "trophy" },
+		-- vacation feature #3: Brain Buddy rewards (tier "buddy" = never from the spin, only from playing with friends)
+		{ key = "buddy_cap", kind = "hat", tier = "buddy" },
+		{ key = "buddy_trail", kind = "trail", tier = "buddy", c1 = Color3.fromRGB(80, 160, 255), c2 = Color3.fromRGB(255, 110, 200), glow = true },
+		{ key = "buddy_gold", kind = "hat", tier = "buddy" },
+	},
+}
+-- vacation feature #3 (Dec 13, UNTESTED): Bring a Brain Buddy (Services/BuddyService.lua, Client/Buddy.lua).
+-- Free cosmetics and small capped coins only, never Robux. Enabled = false: no app, no rewards, no beams.
+Config.Buddy = {
+	Enabled = false,
+	InviteMessageId = "", -- asset id of the Notification made in Creator Dashboard (empty = Roblox's default text)
+	PromptsPer10Min = 5, -- invite prompts a player can open per 10 minutes (server counts)
+	TogetherSeconds = 300, -- invited friend + inviter in the same server this long -> both get the Brain Buddies Cap
+	ReferralCoins = 100, -- one-time, to the inviter, per friend who stays 5 min (shown in the app)
+	MaxReferrals = 3, -- lifetime: only the first 3 friends pay coins
+	LaunchWaitTries = 10, -- launch data can arrive late: check 10 times, 1 s apart
+	Tick = 5, -- server loop (seconds)
+	FriendTick = 300, -- every 5 min with real Roblox friends in the server...
+	FriendCoins = 10, -- ...+10 coins per friend
+	MaxFriendsCounted = 3, -- at most 3 friends count
+	FriendCoinsPerDay = 150, -- daily cap on friend coins
+	DayNeedsSeconds = 300, -- a "buddy day" = 5 min with a real friend on that UTC day
+	DayRewards = { [1] = "buddy_cap", [3] = "buddy_trail", [7] = "buddy_gold" }, -- buddy days -> cosmetic
+	Split = {
+		Radius = 15, -- studs
+		Check = 2, -- server checks pairs every 2 s
+		NeedSeconds = 60, -- near each other this long for one spark
+		GainPoints = 1, -- BrainService.gain points for the Gain player
+		LosePoints = 1, -- BrainService.lose points for a human Lose player
+		AnimalCoins = 20, -- animals get coins, never cells (a worm can't be pushed to 0)
+		PerDay = 3, -- sparks per player per day
+		PairCooldown = 600, -- the same two players: one spark per 10 min
 	},
 }
 -- batch 4: both endings give the same coins (EndgameService.lua)
@@ -985,6 +1017,9 @@ Config.Commands = {
 	crossroads = { min = 1, cat = "Players", label = "🧪 Replay Genius pop-up", target = true, selfBelow = 3 },
 	sweep = { min = 1, cat = "Players", label = "🧪 Bug sweep (opens every screen)", target = true, selfBelow = 3 }, -- 1.9.4
 	resettutorial = { min = 3, cat = "Players", label = "Reset Tutorial", target = true },
+	buddyfake = { min = 1, cat = "Players", label = "🧪 Buddy: pretend I invited them", target = true }, -- vacation feature #3 (target was "invited" by you)
+	buddyfriend = { min = 1, cat = "Players", label = "🧪 Buddy: fake friends (this server)", target = true }, -- vacation feature #3 (Studio test players aren't Roblox friends)
+	buddyreset = { min = 1, cat = "Players", label = "🧪 Buddy: reset", target = true, selfBelow = 3 }, -- vacation feature #3
 	rushreset = { min = 1, cat = "Players", label = "Reset Rush Rounds", target = true, selfBelow = 3 }, -- vacation feature #1: clears today's Rush count + rest card
 	bringall = { min = 3, cat = "Server", label = "Bring Everyone" },
 	muteall = { min = 3, cat = "Server", label = "Mute Everyone (not staff)" },
@@ -1077,8 +1112,8 @@ Config.UI = {
 	-- batch 2 #6: Store, Items and Vs Mode moved from the left rail into the phone (on screen stay only the
 	-- Phone, Quick Play and 🆘). Vs Mode shows only once one of its roles is open to you (#10).
 	PhoneApps = {
-		Gain = { "road", "spin", "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera", "badges", "settings" }, -- 1.9.4 (user): Hoppr merged into Bus, Shifts into Work; batch 4: + Brain Road
-		Lose = { "road", "spin", "map", "quests", "scroller", "clickbait", "comments", "shop", "items", "jokejobs", "events", "together", "home", "camera", "badges", "settings" }, -- 1.9.6 (user): + ClickNews and Comments; batch 4: + Brain Road
+		Gain = { "road", "spin", "map", "quests", "buddies", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera", "badges", "settings" }, -- 1.9.4 (user): Hoppr merged into Bus, Shifts into Work; batch 4: + Brain Road
+		Lose = { "road", "spin", "map", "quests", "buddies", "scroller", "clickbait", "comments", "shop", "items", "jokejobs", "events", "together", "home", "camera", "badges", "settings" }, -- 1.9.6 (user): + ClickNews and Comments; batch 4: + Brain Road
 	},
 	PhoneFirst = {
 		Gain = { "road", "spin", "map", "quests", "work", "shop", "items", "braintalks", "bank", "events", "genius", "together", "home", "camera" },

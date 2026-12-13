@@ -70,6 +70,7 @@ EXTRA.quests = { key = "quests", icon = Content.Quests.App.icon, name = Content.
 -- batch 4: the Brain Road (every milestone on your path)
 EXTRA.spin = { key = "spin", icon = Content.Cosmetics.App.icon, name = Content.Cosmetics.App.name, c1 = Color3.fromRGB(240, 120, 220), c2 = Color3.fromRGB(150, 60, 170) } -- batch 4
 EXTRA.road = { key = "road", icon = Content.BrainRoad.App.icon, name = Content.BrainRoad.App.name, c1 = Color3.fromRGB(120, 220, 160), c2 = Color3.fromRGB(40, 150, 110) }
+EXTRA.buddies = { key = "buddies", icon = Content.Buddy.App.icon, name = Content.Buddy.App.name, c1 = Color3.fromRGB(90, 170, 255), c2 = Color3.fromRGB(255, 110, 200) } -- vacation feature #3
 PhoneOS.EXTRA = EXTRA
 
 local function isAnimal(st): boolean
@@ -140,6 +141,9 @@ local function appsFor(st, tier: string)
 		addBefore(EXTRA.events) -- 1.9 big life events
 	end
 	addBefore(EXTRA.quests) -- 1.9.3 daily quests
+	if Config.Buddy and Config.Buddy.Enabled then
+		addBefore(EXTRA.buddies) -- vacation feature #3: Brain Buddies (invite a friend)
+	end
 	addBefore(EXTRA.home) -- 1.9.1 your own home (every path, animals too)
 	addBefore(EXTRA.town) -- 1.9.1 town board
 	addBefore(EXTRA.camera) -- 1.9.1 photo mode with stickers
@@ -197,6 +201,8 @@ local function openApp(app)
 			PhoneOS.road()
 		elseif app.key == "spin" then
 			PhoneOS.spin()
+		elseif app.key == "buddies" and PhoneOS.stations.buddies then
+			PhoneOS.stations.buddies() -- vacation feature #3
 		elseif app.key == "more" then
 			PhoneOS.more()
 		elseif app.key == "help" then

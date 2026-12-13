@@ -1437,6 +1437,33 @@ Content.BadgeUI = {
 }
 
 -- 1.7.3: the first big moment of a new run
+-- vacation feature #3 (Dec 13): Bring a Brain Buddy. Buddies and 🤝 only (no hearts, no romance).
+Content.Buddy = {
+	App = { icon = "🤝", name = "Buddies" },
+	Title = "🤝 Brain Buddies",
+	Invite = "🤝 INVITE A FRIEND",
+	Free = "Free. You both get the Brain Buddies Cap after 5 minutes together. The inviter also gets 💰 %d coins (first %d friends).",
+	PromptMessage = "Bring a Brain Buddy! Smart or silly, play together.",
+	Joined = "🤝 %s is here!",
+	YouJoined = "🤝 You joined %s!",
+	Together = "Together: %d / %d min",
+	NobodyYet = "Invite a friend, or play near a friend who's here.",
+	GotCap = "🤝 Brain Buddies! You both got the cap.",
+	ReferralCoins = "🤝 Your friend stayed! 💰 +%d coins",
+	Days = "Buddy days: %d  (3 = 🤝 trail, 7 = 🏅 gold cap)",
+	DayReward = "🤝 Buddy day %d! New: %s %s",
+	FriendCoins = "🤝 Playing with friends: 💰 +%d",
+	FriendCoinsToday = "Friend coins today: %d / %d",
+	Split = "🧠⚡ Split brain! Smart + silly = spark!",
+	SplitHow = "Stand near a player from the other side for 1 minute: 🧠⚡ spark (3 a day).",
+	TooMany = "Give it a minute before inviting again.",
+	CantInvite = "Invites aren't available on this device.",
+	Off = "Brain Buddies is turned off right now.",
+	Owned = "✅ You have it",
+	Rewards = "Rewards (all free): 🧢 cap · 🤝 trail · 🏅 gold cap",
+	AnimalBadge = "🤝",
+}
+
 -- vacation feature #2 (Dec 13): one-line hints (Client/Hints.lua). Each shows once (settings.hintsSeen bits).
 Content.Hints = {
 	Order = { "move", "quickplay", "go", "skip", "golden", "job", "phone", "road", "embarrass", "stress", "flashy", "money", "stuck", "bark", "buzz", "dig", "starterEnd" }, -- bit = position - 1
@@ -2211,6 +2238,7 @@ Content.Cosmetics = {
 		wizard = { "🧙", "Wizard Hat" }, crown = { "👑", "Crown" }, bubble = { "🔵", "Bubble Trail" }, ghost = { "👻", "Ghost Trail" },
 		sparkle = { "✨", "Sparkle Trail" }, toxic = { "🧪", "Toxic Trail" }, rainbow = { "🌈", "Rainbow Trail" }, lava = { "🔥", "Lava Trail" },
 		trophy_smart = { "🏆", "Brain Trophy" }, trophy_chaos = { "🦆", "Chaos Crown" },
+		buddy_cap = { "🧢", "Brain Buddies Cap" }, buddy_trail = { "🤝", "Buddy Trail" }, buddy_gold = { "🏅", "Best Buddies Cap" }, -- vacation feature #3
 	},
 	MeteorSoon = "🌠 Meteors in %d:%02d",
 	MeteorNow = "🌠 METEORS! Touch them! %d:%02d",
