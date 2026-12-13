@@ -99,8 +99,9 @@ Net.on("mg_go", function(player, d)
 		return { ok = false }
 	end
 	round.go = true
-	-- never later than a minute after begin(), so a round can't be parked forever
-	round.started = math.min(os.clock(), round.started + 60)
+	-- vacation fixes: the clock starts at START. It used to be capped at a minute after the round opened,
+	-- so a kid who read the start screen for over a minute always failed with "too late".
+	round.started = os.clock()
 	return { ok = true }
 end)
 
