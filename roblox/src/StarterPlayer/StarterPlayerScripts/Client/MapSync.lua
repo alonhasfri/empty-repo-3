@@ -198,5 +198,30 @@ task.spawn(function()
 	end
 end)
 
+-- vacation checks: STREAMING. The skyline, asset houses, shop fronts, decor, river and pavement under Town
+-- also load later (and reload as new parts) when streaming is on; they follow the current look too.
+-- (No-op while streaming is off: before, only Props was watched.)
+local SYNCED = { Skyline = true, House = true, ShopFront = true, Decor = true, River = true, Pavement = true }
+task.spawn(function()
+	local Streaming = require(ReplicatedStorage.Shared.Streaming)
+	if not Streaming.enabled() then
+		return
+	end
+	local town = workspace:WaitForChild("Town", 60)
+	Streaming.onAdded(town, function(p)
+		if not current or not p:IsA("BasePart") or not p.Parent then
+			return
+		end
+		-- the folder/model directly under Town that holds this part
+		local node: Instance? = p
+		while node and node.Parent ~= town do
+			node = node.Parent
+		end
+		if node and SYNCED[node.Name] then
+			apply(p :: BasePart, current)
+		end
+	end)
+end)
+
 local _ = Players
 return MapSync

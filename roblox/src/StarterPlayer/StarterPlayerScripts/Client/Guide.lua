@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Content = require(ReplicatedStorage.Shared.Content)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks
 local UI = require(script.Parent.UI)
 
 local G = Content.Guide
@@ -191,10 +192,23 @@ local function findTarget(name: string): BasePart?
 	if p and p.Parent then
 		return p
 	end
+	-- vacation checks (streaming): a far target isn't loaded; point at its shared position and look for the
+	-- real part again every 2 s (not every frame)
+	if p and p.Stand and os.clock() < p.Until then
+		return p
+	end
 	p = workspace:FindFirstChild(name, true)
 	if p and p:IsA("BasePart") then
 		cache[name] = p
 		return p
+	end
+	if Streaming.enabled() then
+		local v = Streaming.spot(name)
+		if v then
+			local stand = { Position = v, Stand = true, Until = os.clock() + 2 }
+			cache[name] = stand
+			return stand :: any
+		end
 	end
 	return nil
 end

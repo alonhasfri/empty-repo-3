@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks
 local Content = require(ReplicatedStorage.Shared.Content)
 
 local UI = require(script.Parent.UI)

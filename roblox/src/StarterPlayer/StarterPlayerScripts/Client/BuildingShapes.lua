@@ -225,6 +225,90 @@ function BuildingShapes.apply(styleName: string, low: boolean, step: (() -> bool
 	startBlink(styleName)
 end
 
+-- vacation checks: STREAMING. With streaming on, far buildings load later (and the look above was built only
+-- for the ones loaded at that moment). When a building or a roof gable loads, give it the current look's top
+-- (unless the current tops already cover it) and hide its gable if the look hides gables. No-op when off.
+do
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local Streaming = require(ReplicatedStorage.Shared.Streaming)
+	local CELL = 32
+	local index, indexFor = nil, nil -- a coarse grid of the current tops' positions: [cellKey] = { Vector3 }
+
+	local function cellKey(x: number, z: number): string
+		return math.floor(x / CELL) .. "," .. math.floor(z / CELL)
+	end
+	local function addToIndex(p: Instance)
+		if p:IsA("BasePart") then
+			local k = cellKey(p.Position.X, p.Position.Z)
+			index[k] = index[k] or {}
+			table.insert(index[k], p.Position)
+		end
+	end
+	local function covered(cf: CFrame, s: Vector3): boolean
+		if indexFor ~= folder then
+			index, indexFor = {}, folder
+			for _, p in ipairs(folder and folder:GetDescendants() or {}) do
+				addToIndex(p)
+			end
+		end
+		local r = math.max(s.X, s.Z) / 2
+		local c = cf.Position
+		for cx = math.floor((c.X - r) / CELL), math.floor((c.X + r) / CELL) do
+			for cz = math.floor((c.Z - r) / CELL), math.floor((c.Z + r) / CELL) do
+				for _, pos in ipairs(index[cx .. "," .. cz] or {}) do
+					local lp = cf:PointToObjectSpace(pos)
+					if math.abs(lp.X) <= s.X / 2 + 1 and math.abs(lp.Z) <= s.Z / 2 + 1 and lp.Y >= s.Y then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+	local function hideGables(): boolean
+		if current == nil or current == "low" then
+			return false
+		end
+		return DRESS[current] ~= nil and current ~= "textured"
+	end
+	local function onBuilding(m: Instance)
+		local cf, s = m:GetAttribute("BFrame"), m:GetAttribute("BSize")
+		if not m.Parent or not m:GetAttribute("Building") or typeof(cf) ~= "CFrame" or typeof(s) ~= "Vector3" then
+			return
+		end
+		local dress = current and current ~= "low" and DRESS[current] or nil
+		if dress and folder and not covered(cf, s) then
+			local before = #folder:GetChildren()
+			local i = math.abs(math.floor(cf.Position.X + cf.Position.Z)) % 7 + 1 -- (stable variety)
+			local ok, err = pcall(dress, folder, cf, s, i)
+			if not ok then
+				warn("[BuildingShapes] " .. m.Name .. ": " .. tostring(err))
+			end
+			local kids = folder:GetChildren()
+			for n = before + 1, #kids do
+				addToIndex(kids[n])
+			end
+		end
+	end
+	task.spawn(function()
+		if not Streaming.enabled() then
+			return
+		end
+		local town = workspace:WaitForChild("Town", 60)
+		if not town then
+			return
+		end
+		town.ChildAdded:Connect(function(m)
+			task.defer(onBuilding, m)
+		end)
+		Streaming.onAdded(town, function(g)
+			if g.Name == "Gable" and g:IsA("BasePart") and hideGables() then
+				(g :: BasePart).LocalTransparencyModifier = 1
+			end
+		end)
+	end)
+end
+
 -- test hook for Studio: fire with a look name ("future", "toon", …) to preview it
 local hook = Instance.new("BindableEvent")
 hook.Name = "ShapesTestHook"

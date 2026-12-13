@@ -36,8 +36,10 @@ local function scanRoads()
 end
 
 -- nearest curb stop beside `pos`: returns stop CFrame (facing the drive direction), road length room, or nil
+local Streaming = require(ReplicatedStorage.Shared.Streaming)
 local function curbNear(pos: Vector3, maxDist: number)
-	if #roads == 0 then
+	-- vacation checks: with streaming, roads load and unload as you move, so look again every time
+	if #roads == 0 or Streaming.enabled() then
 		scanRoads()
 	end
 	local best, bestD = nil, maxDist

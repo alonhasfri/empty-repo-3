@@ -119,4 +119,22 @@ task.spawn(function()
 	end
 end)
 
+-- vacation checks: STREAMING. Lamps and skyline windows that load later (far streets) copy the current
+-- night/day state; the switches above only touch what was loaded at that moment. No-op when off.
+do
+	local Streaming = require(ReplicatedStorage.Shared.Streaming)
+	Streaming.onAdded(workspace, function(d)
+		if lampsOn ~= nil and not LowGraphics.isOn() and d:IsA("PointLight") and d.Parent and d.Parent.Name == "LampHead" then
+			d.Enabled = lampsOn
+		end
+	end)
+	Streaming.onTagAdded("SkylineWindow", function(p)
+		if windowsLit ~= nil and p:IsA("BasePart") then
+			local W = Config.Map.Skyline.Windows
+			p.Material = windowsLit and Enum.Material.Neon or Enum.Material.Glass
+			p.Color = windowsLit and W.Night or W.Day
+		end
+	end)
+end
+
 return DayNight
