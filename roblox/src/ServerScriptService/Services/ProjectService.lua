@@ -389,7 +389,7 @@ local function claimWorldFirst(player, project): boolean
 		return false
 	end
 	local won = false
-	pcall(function()
+	local ok = pcall(function() -- vacation fixes: a failed write must not award a world-first that wasn't stored
 		firstsStore:UpdateAsync("firsts", function(old)
 			old = old or {}
 			if old[project.key] then
@@ -401,7 +401,7 @@ local function claimWorldFirst(player, project): boolean
 			return old
 		end)
 	end)
-	return won
+	return ok and won
 end
 
 ---------------------------------------------------------------------

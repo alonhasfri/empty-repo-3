@@ -123,7 +123,7 @@ local function flush(b)
 		return
 	end
 	for userId, n in pairs(pending) do
-		pcall(function()
+		local ok = pcall(function()
 			if b.def.Best then
 				-- keep the best (lowest) value only
 				store:UpdateAsync(tostring(userId), function(old)
@@ -136,6 +136,16 @@ local function flush(b)
 				store:IncrementAsync(tostring(userId), n)
 			end
 		end)
+		if not ok then -- vacation fixes: keep a failed score for the next try instead of dropping it
+			if b.def.Best then
+				local cur = b.pending[userId]
+				if not cur or n < cur then
+					b.pending[userId] = n
+				end
+			else
+				b.pending[userId] = (b.pending[userId] or 0) + n
+			end
+		end
 	end
 end
 
@@ -163,7 +173,7 @@ function BoardService.submitBest(key: string, player: Player, value: number)
 	end
 	local old = b.pending[player.UserId]
 	if not old or value < old then
-		b.pending[player.UserId] = math.floor(value)
+		b.pending[player.UserId] = math.max(1, math.floor(value)) -- vacation fixes: never 0:00
 	end
 end
 

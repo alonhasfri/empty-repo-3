@@ -17,6 +17,7 @@ end)
 
 local profiles = {} -- [player] = data
 local noSave = {} -- [player] = true if saving isn't available (Studio without API access)
+local releasing = {} -- vacation fixes: [userId] = leave-saves still in progress
 
 local function defaultData()
 	return {
@@ -84,6 +85,10 @@ function DataService.load(player: Player)
 		return profiles[player], false
 	end
 
+	local t0 = os.clock()
+	while releasing[player.UserId] and os.clock() - t0 < 20 do -- vacation fixes: let your leave-save land first
+		task.wait(0.5)
+	end
 	local loaded = nil
 	local attempts = 0
 	while attempts < 6 and player.Parent do
@@ -94,7 +99,9 @@ function DataService.load(player: Player)
 			store:UpdateAsync(key(player.UserId), function(old)
 				old = old or defaultData()
 				local lock = old.lock
-				local force = attempts >= 6
+				-- vacation fixes: only take over a lock that is 70+ s old (it used to be taken after ~15 s while
+				-- the old server could still be saving); otherwise the player is asked to rejoin in a minute
+				local force = attempts >= 6 and os.time() - ((lock and lock.time) or 0) >= 70
 				if lock and lock.job ~= game.JobId and os.time() - (lock.time or 0) < 120 and not force then
 					locked = true
 					candidate = nil
@@ -186,7 +193,9 @@ function DataService.save(player: Player, release: boolean?)
 		local ok, err = pcall(function()
 			store:UpdateAsync(key(player.UserId), function(old)
 				-- vacation checks: a late autosave after a reset / wipe / leave must never write old data back
-				if noSave[player] or (not release and profiles[player] ~= data) then
+				-- vacation fixes: old == nil means the save was deleted (staff data wipe / reset from another
+				-- server): never write it back. A loaded player's key always exists (load writes it).
+				if old == nil or noSave[player] or (not release and profiles[player] ~= data) then
 					return nil
 				end
 				if old and old.lock and old.lock.job ~= game.JobId then
@@ -208,7 +217,15 @@ function DataService.save(player: Player, release: boolean?)
 end
 
 function DataService.release(player: Player)
+	-- vacation fixes: rejoining the same server before this save landed loaded an older copy (rollback);
+	-- load() and shutdown now wait for it
+	local id = player.UserId
+	releasing[id] = (releasing[id] or 0) + 1
 	DataService.save(player, true)
+	releasing[id] -= 1
+	if releasing[id] <= 0 then
+		releasing[id] = nil
+	end
 	profiles[player] = nil
 	noSave[player] = nil
 end
@@ -295,7 +312,7 @@ function DataService.start()
 			end)
 		end
 		local t = os.clock()
-		while threads > 0 and os.clock() - t < 25 do
+		while (threads > 0 or next(releasing) ~= nil) and os.clock() - t < 25 do -- vacation fixes: leave-saves too
 			task.wait(0.2)
 		end
 	end)
