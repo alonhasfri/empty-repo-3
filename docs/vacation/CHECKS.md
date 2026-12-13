@@ -203,3 +203,34 @@ Tip: adding a short tag in brackets for each update ("[Brain Road!]") helps play
 4. Golden brain catch: a meteor shower with a player jumping for a golden brain.
 5. The Utopia vs Chaos endings side by side with "Which ending will you get?"
 All parodies (Jack B Movies, BigReactz, Noble Prize style), no real brands or other games' characters.
+
+---
+
+# Round 2 (Dec 13)
+
+Everything new in this round is **switched off by default**, except the cheat/save fixes in point 4. Turning things on is a Studio job: see `docs/vacation/STUDIO_TESTS.md`.
+
+1. **Streaming (the biggest phone-lag fix) is ready to turn on.** The code now copes with far parts not being loaded yet:
+   - teleports load the destination first;
+   - looks, signs, lamps and building tops are applied when parts arrive;
+   - the guide arrow and the animal sniff trail use saved positions.
+
+   It does nothing until streaming is switched on in Studio and in `Config.Streaming`. How-to and checklist: `docs/vacation/STREAMING_PLAN.md`. Known risk: cutscene shots far from the player could show empty ground.
+2. **No more freeze when the look changes.** The restyle work is spread over many frames instead of happening all at once (`Config.SmoothRestyle.Enabled`). When switching between the realistic looks, only the pavement is repainted. Low detail now measures the phone's speed after the restyle has finished. Details: `docs/vacation/SMOOTH_RESTYLE.md`.
+3. **Balance: exact new numbers.** They're in `Config.Balance` (live values unchanged), with before/after tables in `docs/vacation/BALANCE_2.md`. With the proposal, a normal kid takes about 55 min to the smart ending and about 47 min to the chaos ending (now 48 and 86), and the Library spammer goes from 13 to 40 min. **Live now:** the Library has 52 facts instead of 8.
+4. **Deeper cheat/save pass, fixed (live):**
+   - **Career resets on a new run.** Before, switching path kept your top career level, so Genius jobs and the Inventions Lab stayed open at the starting IQ. *Design change: easy to undo, see the test list.*
+   - **Daily quests pay once a day.** Switching path used to reset them for a second payout.
+   - **Gadget cooldowns survive a path switch.**
+   - **One pet per player.**
+   - **Fewer hits on the save shared by all servers.** Building an invention that's already been invented no longer writes to it.
+   - **Staff-boosted accounts stay off the weekly pay board.**
+   - **A rock can't catch meteors.**
+
+   **Still open (suggested):**
+   - Cap minigame bonus scores near the goal.
+   - Only take over a save lock that's 70+ s old.
+   - Wait for leave-saves at shutdown.
+   - Give the smart-ending reward at once.
+   - Check the real Robux price with Roblox.
+5. **Studio checklist** for everything on this branch: `docs/vacation/STUDIO_TESTS.md`.
