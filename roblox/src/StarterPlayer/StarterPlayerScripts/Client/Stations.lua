@@ -447,6 +447,14 @@ function Stations.scroller()
 	UI.corner(phone, 16)
 	-- fill the phone screen, whatever the device
 	task.defer(function()
+		if Config.UIPassPhone and Config.UIPassPhone.BrainTokLayout then
+			-- UI review A #5: measured with the phone's scale as it is NOW (it grows in from 85%), and only the SWIPE
+			-- button under it has to fit (the swipe count line may scroll), so SWIPE is always on screen
+			local sc = m.frame and m.frame:FindFirstChildOfClass("UIScale")
+			local h = m.content.AbsoluteSize.Y / math.max(0.1, sc and sc.Scale or UI.D)
+			phone.Size = UDim2.new(1, 0, 0, math.max(140, h - 56 - 10 - 14))
+			return
+		end
 		local h = m.content.AbsoluteSize.Y / math.max(0.1, UI.D)
 		phone.Size = UDim2.new(1, 0, 0, math.max(220, h - 92))
 	end)
@@ -469,49 +477,132 @@ function Stations.scroller()
 		})
 		UI.gradient(canvas, Color3.new(1, 1, 1), Color3.fromRGB(120, 120, 140), 90)
 		current = canvas
-		-- overlay: title, creator, likes, progress bar
-		UI.new("TextLabel", {
-			BackgroundTransparency = 1,
-			Position = UDim2.new(0, 12, 1, -86),
-			Size = UDim2.new(0.75, 0, 0, 22),
-			Text = v.creator,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Font = Enum.Font.GothamBold,
-			TextScaled = true,
-			TextColor3 = Color3.new(1, 1, 1),
-			TextStrokeTransparency = 0.5,
-			ZIndex = 32,
-			Parent = canvas,
-		})
-		UI.new("TextLabel", {
-			BackgroundTransparency = 1,
-			Position = UDim2.new(0, 12, 1, -62),
-			Size = UDim2.new(0.75, 0, 0, 40),
-			Text = v.title,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Font = Enum.Font.Gotham,
-			TextScaled = true,
-			TextColor3 = Color3.new(1, 1, 1),
-			TextStrokeTransparency = 0.5,
-			ZIndex = 32,
-			Parent = canvas,
-		})
-		for i, ic in ipairs({ { "❤️", v.likes }, { "💬", tostring(math.random(2, 90)) .. "K" }, { "↪️", "Share" } }) do
+		local UPP = Config.UIPassPhone
+		local CP = Content.UIPassPhone or {}
+		-- the picture the scene is drawn in (the whole card, or the top-left part with the new layout)
+		local pic = canvas
+		if UPP and UPP.BrainTokLayout then
+			-- UI review A #5: the picture on the top left, the like / comment / share counts in their own column on
+			-- the right, and under the picture the author line with the post text wrapped below it (they overlapped)
+			local colW = UPP.BrainTokCountsW or 60
+			local lines = math.max(1, UPP.BrainTokTextLines or 3)
+			local textH = lines * 16 + 2
+			local infoH = 6 + 18 + 2 + textH + 8 -- (padding, author, gap, text, room for the progress bar)
+			canvas.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+			local grad = canvas:FindFirstChildOfClass("UIGradient")
+			if grad then
+				grad:Destroy()
+			end
+			pic = UI.new("Frame", {
+				Name = "Picture",
+				BackgroundColor3 = Color3.fromHSV(math.random(), 0.55, 0.55),
+				Size = UDim2.new(1, -colW, 1, -infoH),
+				ClipsDescendants = true,
+				ZIndex = 31,
+				Parent = canvas,
+			})
+			UI.gradient(pic, Color3.new(1, 1, 1), Color3.fromRGB(120, 120, 140), 90)
 			UI.new("TextLabel", {
+				Name = "Author",
+				BackgroundTransparency = 1,
+				Position = UDim2.new(0, 8, 1, -infoH + 6),
+				Size = UDim2.new(1, -colW - 12, 0, 18),
+				Text = v.creator or "",
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Font = Enum.Font.GothamBold,
+				TextSize = 15,
+				TextColor3 = Color3.new(1, 1, 1),
+				ZIndex = 32,
+				Parent = canvas,
+			})
+			UI.new("TextLabel", {
+				Name = "PostText",
+				BackgroundTransparency = 1,
+				Position = UDim2.new(0, 8, 1, -infoH + 6 + 18 + 2),
+				Size = UDim2.new(1, -colW - 12, 0, textH),
+				Text = v.title or "",
+				TextWrapped = true,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				Font = Enum.Font.Gotham,
+				TextSize = 14,
+				TextColor3 = Color3.fromRGB(225, 225, 235),
+				ZIndex = 32,
+				Parent = canvas,
+			})
+			local col = UI.new("Frame", {
+				Name = "Counts",
 				BackgroundTransparency = 1,
 				AnchorPoint = Vector2.new(1, 0),
-				-- 1.8.7 phone pass: placed by share of the screen, so a short landscape phone still fits all three
-				Position = UDim2.new(1, -8, 0.22 + (i - 1) * 0.2, 0),
-				Size = UDim2.new(0, 56, 0.17, 0),
-				Text = ic[1] .. "\n" .. ic[2],
-				TextScaled = true,
+				Position = UDim2.new(1, 0, 0, 0),
+				Size = UDim2.new(0, colW, 1, -6),
+				ZIndex = 32,
+				Parent = canvas,
+			}, {
+				UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Vertical, VerticalAlignment = Enum.VerticalAlignment.Center, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
+			})
+			local comments = string.format(CP.BrainTokComments or "%dK", math.random(2, 90))
+			for i2, ic in ipairs({ { "❤️", v.likes or "" }, { "💬", comments }, { "↪️", CP.BrainTokShare or "Share" } }) do
+				UI.new("TextLabel", {
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, 0, 0.3, -4),
+					LayoutOrder = i2,
+					Text = ic[1] .. "\n" .. ic[2],
+					TextScaled = true,
+					Font = Enum.Font.GothamBold,
+					TextColor3 = Color3.new(1, 1, 1),
+					ZIndex = 32,
+					Parent = col,
+				}, {
+					UI.new("UITextSizeConstraint", { MinTextSize = 12, MaxTextSize = 16 }),
+				})
+			end
+		else
+			UI.new("TextLabel", {
+				BackgroundTransparency = 1,
+				Position = UDim2.new(0, 12, 1, -86),
+				Size = UDim2.new(0.75, 0, 0, 22),
+				Text = v.creator,
+				TextXAlignment = Enum.TextXAlignment.Left,
 				Font = Enum.Font.GothamBold,
+				TextScaled = true,
 				TextColor3 = Color3.new(1, 1, 1),
 				TextStrokeTransparency = 0.5,
 				ZIndex = 32,
 				Parent = canvas,
 			})
+			UI.new("TextLabel", {
+				BackgroundTransparency = 1,
+				Position = UDim2.new(0, 12, 1, -62),
+				Size = UDim2.new(0.75, 0, 0, 40),
+				Text = v.title,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = Enum.Font.Gotham,
+				TextScaled = true,
+				TextColor3 = Color3.new(1, 1, 1),
+				TextStrokeTransparency = 0.5,
+				ZIndex = 32,
+				Parent = canvas,
+			})
+			for i, ic in ipairs({ { "❤️", v.likes }, { "💬", tostring(math.random(2, 90)) .. "K" }, { "↪️", "Share" } }) do
+				UI.new("TextLabel", {
+					BackgroundTransparency = 1,
+					AnchorPoint = Vector2.new(1, 0),
+					-- 1.8.7 phone pass: placed by share of the screen, so a short landscape phone still fits all three
+					Position = UDim2.new(1, -8, 0.22 + (i - 1) * 0.2, 0),
+					Size = UDim2.new(0, 56, 0.17, 0),
+					Text = ic[1] .. "\n" .. ic[2],
+					TextScaled = true,
+					Font = Enum.Font.GothamBold,
+					TextColor3 = Color3.new(1, 1, 1),
+					TextStrokeTransparency = 0.5,
+					ZIndex = 32,
+					Parent = canvas,
+				})
+			end
 		end
 		local prog = UI.new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), Position = UDim2.new(0, 0, 1, -4), Size = UDim2.new(0, 0, 0, 4), ZIndex = 33, Parent = canvas })
 		tween(prog, 6, { Size = UDim2.new(1, 0, 0, 4) }, Enum.EasingStyle.Linear)
@@ -526,9 +617,9 @@ function Stations.scroller()
 		local alive = function()
 			return my == token and canvas.Parent ~= nil and m.alive()
 		end
-		local scene = (not FeedScenes.draw(canvas, v.key, alive)) and SCENES[v.key] or nil -- batch 3
+		local scene = (not FeedScenes.draw(pic, v.key, alive)) and SCENES[v.key] or nil -- batch 3
 		if scene then
-			task.spawn(scene, canvas, function()
+			task.spawn(scene, pic, function()
 				return my == token and canvas.Parent ~= nil and m.alive()
 			end)
 		end
@@ -546,7 +637,7 @@ function Stations.scroller()
 		end
 	end
 
-	UI.button(m.content, "⬆ SWIPE", swipe, { Size = UDim2.new(1, 0, 0, 52), TextSize = 22, BackgroundColor3 = Color3.fromRGB(255, 40, 120), LayoutOrder = 2 })
+	UI.button(m.content, "⬆ SWIPE", swipe, { Size = UDim2.new(1, 0, 0, 56), TextSize = 22, BackgroundColor3 = Color3.fromRGB(255, 40, 120), LayoutOrder = 2 })
 	-- swipe gesture on phones
 	local conn = UserInputService.TouchSwipe:Connect(function(dir)
 		if dir == Enum.SwipeDirection.Up and m.alive() then

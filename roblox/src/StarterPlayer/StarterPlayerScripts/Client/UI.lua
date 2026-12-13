@@ -414,7 +414,7 @@ function UI.button(parent, text: string, onClick, props)
 		RichText = true,
 		BackgroundColor3 = T.panel2,
 		AutoButtonColor = false,
-		Size = UDim2.new(1, 0, 0, 46),
+		Size = UDim2.new(1, 0, 0, (Config.UIPassPhone and Config.UIPassPhone.MainButtonH) or 46), -- UI review A #8: main buttons ~56 px (was 46)
 		Selectable = true,
 		Parent = parent,
 	})
@@ -426,8 +426,10 @@ function UI.button(parent, text: string, onClick, props)
 		b[k] = v
 	end
 	-- 1.7: every tappable button is at least thumb-sized
-	if b.Size.Y.Scale == 0 and b.Size.Y.Offset < UI.minTouch() then
-		b.Size = UDim2.new(b.Size.X.Scale, math.max(b.Size.X.Offset, b.Size.X.Scale == 0 and UI.minTouch() or 0), 0, UI.minTouch())
+	-- (UI review A #8: and never under Config.UIPassPhone.SmallButtonMin, 44 px)
+	local minH = math.max(UI.minTouch(), (Config.UIPassPhone and Config.UIPassPhone.SmallButtonMin) or 0)
+	if b.Size.Y.Scale == 0 and b.Size.Y.Offset < minH then
+		b.Size = UDim2.new(b.Size.X.Scale, math.max(b.Size.X.Offset, b.Size.X.Scale == 0 and minH or 0), 0, minH)
 	end
 	-- UI pass (Dec 13) #11: ...and never a giant slab on a phone (some were 70-110 px tall and pushed text off the card)
 	local capH = Config.UIPass and Config.UIPass.MaxButtonHPhone or 0
@@ -969,6 +971,12 @@ for key, L in pairs(UI.Looks) do
 	}
 end
 
+-- UI review A (Dec 13) #7: one 3D recipe on every button and card in every look (Config.UIPassPhone.OneRecipe)
+function UI.oneRecipe(): boolean
+	local UPP = Config.UIPassPhone
+	return UPP ~= nil and UPP.OneRecipe == true and Config.UIPass ~= nil and Config.UIPass.Strong3D == true
+end
+
 -- UI pass (Dec 13) #11: does this look (a UI.Looks entry or its key) get the stronger 3D blocks?
 function UI.strong3D(L): boolean
 	local UP = Config.UIPass
@@ -984,6 +992,9 @@ function UI.strong3D(L): boolean
 				break
 			end
 		end
+	end
+	if key ~= nil and UI.oneRecipe() then
+		return true -- UI review A #7: ONE 3D recipe in all 5 looks (washed too, in its own grey colours)
 	end
 	return key ~= nil and (UP.Strong3DLooks or {})[key] == true
 end
@@ -1009,10 +1020,13 @@ function UI.backing(target: GuiObject, L)
 	-- batch 2 rebuild: the border is drawn outside the box, so every layer is widened by it (the lip used to hide
 	-- behind the border: 2 of its 5 px showed)
 	local bw = (L.strokeT or 0) < 0.9 and (L.strokeW or 0) or 0
+	if UI.oneRecipe() and (L.strokeW or 0) < 3 then
+		bw = math.max(bw, Config.UIPassPhone.OutlinePx or 2) -- (UI review A #7: paintPanel drew a solid outline)
+	end
 	local lipColor, lipY = L.lip, L.lipY
 	if not lipColor and UI.strong3D(L) then
 		-- UI pass #11: the glass and fancy cards get a darker lip under them too (they were flat)
-		lipColor, lipY = darken(L.card2 or L.card1, 0.45), 4
+		lipColor, lipY = darken(L.card2 or L.card1, 0.45), (UI.oneRecipe() and Config.UIPassPhone.LipPx) or 4
 	end
 	if lipColor then
 		table.insert(layers, { color = lipColor, t = 0, spread = bw, y = lipY or 5 })
@@ -1118,6 +1132,11 @@ function UI.paintPanel(f: GuiObject, L, kind: string?)
 	elseif kind == "pill" then
 		c1, c2 = L.pop.bg1, L.pop.bg2 -- goal lines: the pop-up body colours (toy: white)
 	end
+	local chunkyLook = (L.strokeW or 0) >= 3
+	if UI.oneRecipe() and not chunkyLook and c1 == c2 then
+		-- UI review A #7: flat looks (washed) get the soft light top too, in their own colours
+		c1 = lighten(c1, 0.12)
+	end
 	f.BackgroundTransparency = (kind == nil or kind == "tile") and (L.cardT or 0) or 0
 	local g = f:FindFirstChild("LookGradient")
 	local ownText = (f:IsA("TextLabel") or f:IsA("TextButton") or f:IsA("TextBox")) and f.Text ~= "" and not f:FindFirstChild("DropText")
@@ -1157,6 +1176,12 @@ function UI.paintPanel(f: GuiObject, L, kind: string?)
 	s.Color = strokeColor or L.stroke
 	s.Thickness = (kind == "primary" and not L.primStroke) and 0 or (L.strokeW or 1)
 	s.Transparency = (kind == "primary" and not L.primStroke) and 1 or (L.strokeT or 0)
+	if UI.oneRecipe() and not chunkyLook then
+		-- UI review A #7: the glass / fancy / washed panels get the same dark outline as everything else
+		s.Color = darken(c1:Lerp(c2, 0.5), 0.5)
+		s.Thickness = math.max(Config.UIPassPhone.OutlinePx or 2, (kind == "primary" and 0) or (L.strokeW or 1))
+		s.Transparency = 0
+	end
 	if kind ~= "primary" and kind ~= "close" then
 		UI.backing(f, L)
 	end
@@ -1261,8 +1286,16 @@ local function addLip(d: GuiObject, color: Color3, h: number?, opts)
 			end
 		end)
 	end
-	h = math.min(10, math.floor((h or 5) * 1.5 + 0.5)) -- (deeper than the mockup edge: 4 -> 6, 3 -> 5, 8 -> 10)
-	local wantGloss = opts.gloss ~= false and (opts.gloss == true or d:IsA("GuiButton"))
+	local one = UI.oneRecipe()
+	if one and h and h > 0 and h <= 4 and not opts.noSide then
+		-- UI review A #7: ONE lip on every button and card (it was 6 on buttons, 5 on cards)
+		h = Config.UIPassPhone.LipPx or 5
+	else
+		h = math.min(10, math.floor((h or 5) * 1.5 + 0.5)) -- (deeper than the mockup edge: 4 -> 6, 3 -> 5, 8 -> 10)
+	end
+	-- (UI review A #7: cards get a softer light band on their top half too, not only buttons)
+	local softGloss = one and opts.gloss == nil and not d:IsA("GuiButton") and not opts.noSide and h <= 6
+	local wantGloss = opts.gloss ~= false and (opts.gloss == true or d:IsA("GuiButton") or softGloss)
 	local z = d.ZIndex
 	local function part(name: string, zi: number)
 		local p = Instance.new("Frame")
@@ -1304,7 +1337,8 @@ local function addLip(d: GuiObject, color: Color3, h: number?, opts)
 		gloss.BackgroundTransparency = 0
 		local gg = Instance.new("UIGradient")
 		gg.Rotation = 90
-		gg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		local topT = softGloss and math.clamp(Config.UIPassPhone.CardGlossT or 0.8, 0, 1) or 0.5
+		gg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, topT), NumberSequenceKeypoint.new(1, 1) })
 		gg.Parent = gloss
 	end
 	if opts.rim ~= false then
@@ -1373,9 +1407,23 @@ local function addLip(d: GuiObject, color: Color3, h: number?, opts)
 	end
 	place()
 	if pressDepth > 0 and not opts.noSide and d:IsA("GuiButton") then
+		-- UI review A #7: pressed = the whole face moves DOWN pressDepth px into its lip (a free-standing button;
+		-- inside a list or grid the layout owns its spot, so there only the lip gets thinner, as before)
+		local moved = 0
 		local function setPressed(on: boolean)
 			if pressed ~= on then
 				pressed = on
+				if one then
+					local parent = d.Parent
+					local inLayout = parent ~= nil and parent:FindFirstChildWhichIsA("UIGridStyleLayout") ~= nil
+					if on and not inLayout and moved == 0 then
+						moved = pressDepth
+						d.Position += UDim2.fromOffset(0, moved)
+					elseif not on and moved ~= 0 then
+						d.Position -= UDim2.fromOffset(0, moved)
+						moved = 0
+					end
+				end
 				place()
 			end
 			pressedNow[d] = on and setPressed or nil
@@ -1560,7 +1608,7 @@ local function deepen(d: GuiObject, isButton: boolean)
 		s = Instance.new("UIStroke")
 	end
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Color, s.Thickness, s.Transparency = darken(base, 0.5), 2, 0
+	s.Color, s.Thickness, s.Transparency = darken(base, 0.5), (UI.oneRecipe() and Config.UIPassPhone.OutlinePx) or 2, 0
 	s.Parent = d
 	if isButton and d:IsA("TextButton") and d.Text ~= "" and lum(d.TextColor3) > 0.8 then
 		local h0, s0, v0 = base:ToHSV()
@@ -1665,6 +1713,10 @@ local function skinOne(d: Instance, P, outside: boolean?)
 				cs.Color = P.stroke
 				cs.Thickness = (P.look == "toy" or P.look == "cashgrab") and 3 or 1
 				cs.Transparency = (P.look == "glass") and 0.85 or ((P.look == "fancy") and 0.45 or 0)
+				if UI.oneRecipe() and P.look ~= "toy" and P.look ~= "cashgrab" then
+					-- UI review A #7: the same dark outline as the buttons (was faint 1 px on glass / fancy)
+					cs.Color, cs.Thickness, cs.Transparency = darken(P.card, 0.5), Config.UIPassPhone.OutlinePx or 2, 0
+				end
 				cs.Parent = d
 				if P.look == "toy" or P.look == "cashgrab" then
 					addLip(d, P.stroke, 3) -- (the mockup rows: 0 3px 0)
@@ -1763,17 +1815,32 @@ local function placePhone(frame: Frame, inset: Vector2)
 		local rightScreen = vpX - (UP.ReserveRight or 180) * D
 		local tg = player:FindFirstChildOfClass("PlayerGui") and player.PlayerGui:FindFirstChild("TouchGui")
 		local jump = tg and tg:IsA("ScreenGui") and tg.Enabled and tg:FindFirstChild("JumpButton", true)
-		if jump and jump:IsA("GuiObject") and jump.Visible and jump.AbsoluteSize.X > 0 then
+		local jumpSeen = jump and jump:IsA("GuiObject") and jump.Visible and jump.AbsoluteSize.X > 0
+		local UPP = Config.UIPassPhone
+		local gap = (UP.ReserveGap or 8) * D
+		if UPP and UPP.ControlClearance then
+			-- UI review A #1: a fixed number of REAL pixels clear of the jump button and of the thumbstick zone
+			gap = UPP.ControlClearance
+			local stickRight = (UPP.JoystickZone or 160) * D
+			local stick = tg and tg:IsA("ScreenGui") and tg.Enabled and tg:FindFirstChild("ThumbstickFrame", true)
+			if stick and stick:IsA("GuiObject") and stick.Visible and stick.AbsoluteSize.X > 0 then
+				stickRight = math.max(stickRight, stick.AbsolutePosition.X + stick.AbsoluteSize.X + tg.AbsolutePosition.X)
+			end
+			left = stickRight - gp.X
+			if jumpSeen then
+				rightScreen = jump.AbsolutePosition.X + tg.AbsolutePosition.X -- (the real button, not the estimate)
+			end
+		elseif jumpSeen then
 			rightScreen = math.min(rightScreen, jump.AbsolutePosition.X + tg.AbsolutePosition.X)
 		end
 		local right = rightScreen - gp.X
-		local gap = (UP.ReserveGap or 8) * D
 		local avail = right - left - 2 * gap
 		local fullH = gs.Y + inset.Y -- (the backdrop also covers the top bar)
 		local share = Config.UI.PhoneHeight
 		local w = share * fullH * Config.UI.PhoneAspect
 		if avail > 0 and w > avail then
-			share = math.max(UP.PhoneMinHeight or 0.62, avail / (fullH * Config.UI.PhoneAspect))
+			local minShare = (Config.UIPassPhone and Config.UIPassPhone.PhoneMinHeight) or UP.PhoneMinHeight or 0.62
+			share = math.max(minShare, avail / (fullH * Config.UI.PhoneAspect))
 		end
 		local cx = (left + right) / 2
 		if avail <= 0 then
@@ -1832,6 +1899,9 @@ function UI.modal(title: string, opts)
 	end
 	local D = UI.D
 	local phone = opts.phone == true
+	-- UI review A #12: the fake phone without its notch and clock bar (Config.UIPassPhone.NoNotch): more room
+	local phoneNoNotch = phone and Config.UIPassPhone ~= nil and Config.UIPassPhone.NoNotch == true
+	local phoneTop = phoneNoNotch and 10 or 28 -- where the phone's header row starts
 	local frame = UI.new("Frame", {
 		Name = phone and "Phone" or "Modal",
 		-- 1.9: the phone (main menu) stands tall on the RIGHT of the screen; pop-ups stay centred
@@ -1862,17 +1932,25 @@ function UI.modal(title: string, opts)
 			local L = UI.look()
 			UI.stroke(frame, L.stroke, 7, 0)
 			addLip(frame, L.lip or L.stroke, 6)
+		elseif P and UI.oneRecipe() then
+			-- UI review A #7: the phone is a 3D block in every look (it was flat outside toy / cash grab)
+			addLip(frame, darken(P.bg2 or P.bg, 0.6), 6)
 		end
-		-- notch
-		local notch = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(90, 18), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 30, Parent = frame })
-		UI.corner(notch, 9)
-		-- status bar
-		local statusBar = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(18, 6), Size = UDim2.new(1, -36, 0, 18), Text = os.date("%H:%M") .. string.rep(" ", 40) .. "📶 🔋", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = Color3.new(1, 1, 1), ZIndex = 29, Parent = frame })
+		local statusBar = nil
+		if not phoneNoNotch then
+			-- notch
+			local notch = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(90, 18), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 30, Parent = frame })
+			UI.corner(notch, 9)
+			-- status bar
+			statusBar = UI.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(18, 6), Size = UDim2.new(1, -36, 0, 18), Text = os.date("%H:%M") .. string.rep(" ", 40) .. "📶 🔋", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = Color3.new(1, 1, 1), ZIndex = 29, Parent = frame })
+		end
 		if P then
 			-- the screen in the look's pop-up colours (the black bezel stays: it is a phone)
 			frame.BackgroundColor3 = Color3.new(1, 1, 1)
 			UI.new("UIGradient", { Color = ColorSequence.new(P.bg, P.bg2 or P.bg), Rotation = 90, Parent = frame })
-			statusBar.TextColor3 = P.text
+			if statusBar then
+				statusBar.TextColor3 = P.text
+			end
 		end
 	elseif P then
 		frame.BackgroundColor3 = P.bg
@@ -1881,6 +1959,9 @@ function UI.modal(title: string, opts)
 		UI.stroke(frame, P.stroke, (P.look == "toy" or P.look == "cashgrab") and 4 or P.strokeW, P.strokeT) -- 1.9.6 mockup: chunky looks get a 4 px edge
 		if P.look == "toy" or P.look == "cashgrab" then
 			addLip(frame, P.stroke, 8) -- (3D pass: the mockup pop-up sits on an 8 px dark edge)
+		elseif UI.oneRecipe() then
+			-- UI review A #7: the cream (fancy), glass and washed pop-ups get the same dark outline as their cards
+			UI.stroke(frame, darken(P.bg2 or P.bg, 0.5), Config.UIPassPhone.OutlinePx or 2, 0)
 		end
 		if P.bg2 then
 			UI.new("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(1, 1, 1)), Rotation = 90, Parent = frame })
@@ -1902,7 +1983,7 @@ function UI.modal(title: string, opts)
 	local header = UI.new("Frame", {
 		Name = "Header",
 		BackgroundColor3 = Color3.new(1, 1, 1),
-		Position = phone and UDim2.fromOffset(0, 28) or UDim2.new(),
+		Position = phone and UDim2.fromOffset(0, phoneTop) or UDim2.new(),
 		-- tall enough for the 48 px close button (1.7 skeleton), so it can't poke into the status bar
 		Size = UDim2.new(1, 0, 0, phone and (UI.minTouch() + 4) or 66), -- batch 2 rebuild: the mockup header (70 with its border line)
 		ZIndex = 21,
@@ -2019,6 +2100,8 @@ function UI.modal(title: string, opts)
 				local h0, s0, v0 = closeBtn.BackgroundColor3:ToHSV()
 				UI.dropShadow(closeBtn, Color3.fromHSV(h0, math.min(1, s0 + 0.2), v0 * 0.45), 2)
 				UI.litFromAbove(closeBtn)
+			elseif UI.oneRecipe() then
+				deepen(closeBtn, true) -- UI review A #7: the same 3D block in every look
 			end
 		end
 	end
@@ -2026,8 +2109,8 @@ function UI.modal(title: string, opts)
 	local content = UI.new("ScrollingFrame", {
 		Name = "Content",
 		BackgroundTransparency = 1,
-		Position = phone and UDim2.fromOffset(8, 28 + UI.minTouch() + 4 + 6) or UDim2.fromOffset(14, 66 + 12), -- (mockup: 12 px under the header, 14 at the sides)
-		Size = phone and UDim2.new(1, -16, 1, -(28 + UI.minTouch() + 4 + 6 + 68)) or UDim2.new(1, -28, 1, -(66 + 12 + 16)),
+		Position = phone and UDim2.fromOffset(8, phoneTop + UI.minTouch() + 4 + 6) or UDim2.fromOffset(14, 66 + 12), -- (mockup: 12 px under the header, 14 at the sides)
+		Size = phone and UDim2.new(1, -16, 1, -(phoneTop + UI.minTouch() + 4 + 6 + 68)) or UDim2.new(1, -28, 1, -(66 + 12 + 16)),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 5,
@@ -2064,6 +2147,8 @@ function UI.modal(title: string, opts)
 			if P.look == "toy" or P.look == "cashgrab" then
 				UI.stroke(home, P.stroke, 3, 0)
 				addLip(home, P.stroke, 4)
+			elseif UI.oneRecipe() then
+				deepen(home, true) -- UI review A #7
 			end
 		end
 		if not opts.onHome then
@@ -2181,6 +2266,30 @@ function UI.modal(title: string, opts)
 		end
 	end
 	return handle
+end
+
+-- UI review A (Dec 13) #4: pin a button (or any bar) to the bottom of a phone screen, just above its Home bar,
+-- so it is always visible however long the scrolling content is. The content gets shorter to make room.
+-- m = a UI.modal handle opened with phone = true. Returns the holder frame (nil if m is not a phone).
+function UI.phoneFooter(m, height: number?)
+	if not (m and m.frame and m.content and m.frame.Name == "Phone") then
+		return nil
+	end
+	local h = height or (Config.UIPassPhone and Config.UIPassPhone.PinnedButtonH) or 52
+	local homeRoom = 8 + math.max(UI.minTouch(), (Config.UIPass and Config.UIPass.PhoneHomeSize and Config.UIPass.PhoneHomeSize.Y) or 56) + 6
+	local bar = UI.new("Frame", {
+		Name = "PhoneFooter",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -homeRoom),
+		Size = UDim2.new(1, -20, 0, h),
+		ZIndex = 24,
+		Parent = m.frame,
+	})
+	local cs = m.content.Size
+	-- (the content already leaves 68 px for the Home bar: take the footer and a small gap off it)
+	m.content.Size = UDim2.new(cs.X.Scale, cs.X.Offset, cs.Y.Scale, cs.Y.Offset - math.max(0, h + homeRoom + 4 - 68))
+	return bar
 end
 
 -- 1.9.6 (user: "match every menu to the UI we decided"): the mockups' list ROW: a card with an icon on the left,

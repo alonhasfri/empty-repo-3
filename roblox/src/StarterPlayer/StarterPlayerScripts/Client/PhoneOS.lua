@@ -715,7 +715,11 @@ function PhoneOS.spin()
 	end
 	local m = UI.modal(TC.Title, phoneOpts(Color3.fromRGB(200, 90, 200)))
 	PhoneOS.spinModal = m
-	plainLabel(m.content, TC.Free, 1)
+	local UPP = Config.UIPassPhone
+	local fitWheel = UPP ~= nil and UPP.SpinFitWheel == true
+	-- UI review A #4: the wheel comes first and fits the space left, the Spin button is pinned above the Home bar
+	-- (it was cut off by the Home bar, under the wheel); the "one free spin" line moves under the wheel
+	plainLabel(m.content, TC.Free, fitWheel and 3 or 1)
 	-- the wheel: 12 slices around a circle, a pointer on top
 	local holder = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 190), LayoutOrder = 2, Parent = m.content })
 	local wheel = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(160, 160), BackgroundColor3 = Color3.fromRGB(255, 245, 230), Parent = holder })
@@ -729,12 +733,56 @@ function PhoneOS.spin()
 		end
 	end
 	local n = #wheelItems
+	local dots = {}
 	for i, it in ipairs(wheelItems) do
 		local a = (i - 1) / n * math.pi * 2
 		local dot = UI.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(a) * 60, 0.5, -math.cos(a) * 60), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = tierColor[it.tier], TextScaled = true, Text = (TC.Names[it.key] or { "?" })[1], Rotation = math.deg(a), Parent = wheel })
 		UI.corner(dot, 15)
+		table.insert(dots, { dot = dot, a = a })
 	end
 	UI.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(28, 24), BackgroundTransparency = 1, TextScaled = true, Text = "🔻", Parent = holder })
+	-- UI review A #4: size the wheel to the phone's free height (the 160 px wheel was cut off on short phones)
+	local function sizeWheel(px: number)
+		holder.Size = UDim2.new(1, 0, 0, px)
+		local d = px - 30 -- (room for the pointer on top)
+		wheel.Size = UDim2.fromOffset(d, d)
+		local wc = wheel:FindFirstChildOfClass("UICorner")
+		if wc then
+			wc.CornerRadius = UDim.new(0, d / 2)
+		end
+		local dotSize = math.max(20, math.floor(d * 30 / 160))
+		local rad = d * 60 / 160
+		for _, x in ipairs(dots) do
+			x.dot.Size = UDim2.fromOffset(dotSize, dotSize)
+			x.dot.Position = UDim2.new(0.5, math.sin(x.a) * rad, 0.5, -math.cos(x.a) * rad)
+			local dc = x.dot:FindFirstChildOfClass("UICorner")
+			if dc then
+				dc.CornerRadius = UDim.new(0, dotSize / 2)
+			end
+		end
+	end
+	if fitWheel then
+		local function fit()
+			if not m.alive() then
+				return
+			end
+			-- the content's height in phone (unscaled) pixels: divide by the phone's own scale as it is NOW
+			local sc = m.frame and m.frame:FindFirstChildOfClass("UIScale")
+			local k = math.max(0.1, sc and sc.Scale or UI.D)
+			local free = m.content.AbsoluteSize.Y / k - 16 -- (the list's top/bottom padding)
+			sizeWheel(math.clamp(math.floor(free), UPP.SpinWheelMin or 110, UPP.SpinWheelMax or 190))
+		end
+		task.defer(fit)
+		local c1 = m.content:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+		local sc = m.frame and m.frame:FindFirstChildOfClass("UIScale")
+		local c2 = sc and sc:GetPropertyChangedSignal("Scale"):Connect(fit)
+		holder.Destroying:Connect(function()
+			c1:Disconnect()
+			if c2 then
+				c2:Disconnect()
+			end
+		end)
+	end
 	plainLabel(m.content, string.format(TC.Odds, CC.Odds.common, CC.Odds.rare, CC.Odds.legendary), 3)
 	plainLabel(m.content, string.format(TC.Dupe, CC.DuplicateCoins.common, CC.DuplicateCoins.rare, CC.DuplicateCoins.legendary), 4)
 	local result = plainLabel(m.content, "", 5)
@@ -742,7 +790,8 @@ function PhoneOS.spin()
 	local function nextText(secs)
 		return string.format(TC.NextIn, math.floor(secs / 3600), math.floor(secs % 3600 / 60))
 	end
-	spinBtn = UI.button(m.content, r.canSpin and TC.Spin or nextText(r.nextIn or 0), function()
+	local footer = fitWheel and UI.phoneFooter(m) or nil
+	spinBtn = UI.button(footer or m.content, r.canSpin and TC.Spin or nextText(r.nextIn or 0), function()
 		if not r.canSpin then
 			UI.toast(TC.ComeBack)
 			return
@@ -774,10 +823,16 @@ function PhoneOS.spin()
 				result.Text = (TC.TierNames[res.tier] or "") .. "  " .. string.format(TC.Won, nm[1], nm[2])
 			end
 			UI.sound(res.tier == "legendary" and "Fanfare" or "LevelUp", 0.6)
+			if footer then
+				UI.toast(result.Text) -- (UI review A #4: the prize line is under the wheel: say it where you can see it)
+			end
 			spinBtn.Text = nextText(86400)
 			PhoneOS.spinWardrobe(m)
 		end)
-	end, { LayoutOrder = 6, BackgroundColor3 = r.canSpin and UI.Colors.good or Color3.fromRGB(150, 150, 160), Size = UDim2.new(1, 0, 0, 52) })
+	end, { LayoutOrder = 6, BackgroundColor3 = r.canSpin and UI.Colors.good or Color3.fromRGB(150, 150, 160), Size = footer and UDim2.fromScale(1, 1) or UDim2.new(1, 0, 0, 56) })
+	if footer then
+		UI.skinTree(footer) -- (outside the scrolling content: give it the look's 3D button too)
+	end
 	PhoneOS.spinWardrobe(m, r)
 	m.focus()
 end

@@ -45,17 +45,77 @@ local function row(parent, y: number, h: number, n: number)
 	})
 end
 
+---------------------------------------------------------------------
+-- UI review C (Dec 13): every game fits a landscape phone (784x360) with no scrolling.
+-- Play.lua works out the play area's height in pixels (ctx.areaH); games with button rows lay out
+-- their rows with bands() so every answer button is at least FIT.Button tall and fully on screen.
+---------------------------------------------------------------------
+local FIT = Config.UIPassMinigames or {}
+
+-- caps TextScaled text (the lawyer quote grew to ~44 px and pushed the buttons down)
+local function textCap(l, maxSize: number?)
+	UI.new("UITextSizeConstraint", { MaxTextSize = maxSize or FIT.QuoteMax or 28, MinTextSize = FIT.MinText or 14, Parent = l })
+	return l
+end
+
+-- a column of bands in the play area. spec: a number >= 1 is a fixed height in px, a number < 1 is a share
+-- of the space that's left. Returns { {y, h}, ... } as shares of the area. Off (PC / FitPhone false): `old`.
+local function bands(ctx, spec, old)
+	if not ctx.fit then
+		return old
+	end
+	local H = math.max(1, ctx.areaH)
+	local gap = FIT.Gap or 8
+	local fixed, flex = gap * (#spec - 1), 0
+	for _, s in ipairs(spec) do
+		if s >= 1 then
+			fixed += s
+		else
+			flex += s
+		end
+	end
+	local spare = math.max(0, H - fixed)
+	local out, y = {}, 0
+	for i, s in ipairs(spec) do
+		local h = s >= 1 and s or (flex > 0 and spare * s / flex or 0)
+		out[i] = { y / H, h / H }
+		y += h + gap
+	end
+	return out
+end
+
+-- the play area's height on a phone (nil = not a phone, or FitPhone is off). Mirrors UI.modal's sizes:
+-- a big pop-up is at most ModalShare of the screen tall (before the device scale), minus its header and
+-- paddings, minus the timer row and one list gap.
+local function fitAreaHeight(): number?
+	if not (FIT.FitPhone and UI.isPhone()) then
+		return nil
+	end
+	local cam = workspace.CurrentCamera
+	local vpY = cam and cam.ViewportSize.Y or 390
+	local D = math.max(0.1, UI.D)
+	local maxY = (Config.UI.ModalMax and Config.UI.ModalMax.Y) or 440
+	local frameH = math.min(maxY, (FIT.ModalShare or 0.8) * vpY / D, 0.84 * vpY / D)
+	local inner = frameH - (FIT.ModalChrome or 94) - (FIT.ContentPad or 12)
+	local h = inner - (FIT.TopRow or 30) - (FIT.ListGap or 10) - (FIT.Safety or 4)
+	return math.clamp(math.floor(h), FIT.MinArea or 120, FIT.MaxArea or 260)
+end
+
 local GAMES = {}
 
 ---------------------------------------------------------------------
 -- Cashier: scan & bag
 ---------------------------------------------------------------------
 function GAMES.scan(area, ctx)
-	local belt = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(60, 64, 76), Position = UDim2.fromScale(0, 0.42), Size = UDim2.new(1, 0, 0, 10), Parent = area })
+	-- UI review C: hint / belt lane / bag buttons (the 120 px item poked out of the top on phones)
+	local B = bands(ctx, { 22, 1, FIT.Button or 48 }, { { 0, 0.12 }, { 0.12, 0.3 }, { 0.62, 0.3 } })
+	local laneY = B[2][1] + B[2][2] -- the belt (was 0.42)
+	local itemPx = ctx.fit and math.min(120, math.floor(B[2][2] * ctx.areaH)) or 120
+	local belt = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(60, 64, 76), Position = UDim2.fromScale(0, laneY), Size = UDim2.new(1, 0, 0, 10), Parent = area })
 	UI.corner(belt, 5)
-	local hint = label(area, MG.TapToScan, { Size = UDim2.new(1, 0, 0.12, 0), Font = UI.T.body })
-	local item = tapButton(area, "", { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(120, 120), BackgroundTransparency = 1, Position = UDim2.fromScale(-0.2, 0.42) }, function() end)
-	local bags = row(area, 0.62, 0.3, 2)
+	local hint = label(area, MG.TapToScan, { Position = UDim2.fromScale(0, B[1][1]), Size = UDim2.new(1, 0, B[1][2], 0), Font = UI.T.body })
+	local item = tapButton(area, "", { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(itemPx, itemPx), BackgroundTransparency = 1, Position = UDim2.fromScale(-0.2, laneY) }, function() end)
+	local bags = row(area, B[3][1], B[3][2], 2)
 	local soft = tapButton(bags, MG.SoftBag, { LayoutOrder = 1, BackgroundColor3 = Color3.fromRGB(90, 140, 200) }, function() end)
 	local strong = tapButton(bags, MG.StrongBag, { LayoutOrder = 2, BackgroundColor3 = Color3.fromRGB(150, 110, 70) }, function() end)
 	local fragile, scanned = false, false
@@ -66,9 +126,9 @@ function GAMES.scan(area, ctx)
 		scanned = false
 		bags.Visible = false
 		hint.Text = MG.TapToScan
-		item.Position = UDim2.fromScale(-0.2, 0.42)
+		item.Position = UDim2.fromScale(-0.2, laneY)
 		local speed = math.max(0.5, 1.3 - ctx.level * 0.15)
-		TweenService:Create(item, TweenInfo.new(speed, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(0.5, 0.42) }):Play()
+		TweenService:Create(item, TweenInfo.new(speed, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(0.5, laneY) }):Play()
 	end
 	item.Activated:Connect(function()
 		if not scanned and ctx.alive() then
@@ -138,15 +198,17 @@ local function sameMix(a, b): boolean
 end
 
 function GAMES.colors(area, ctx)
-	local swatches = row(area, 0, 0.42, 2)
+	-- UI review C: the paint buttons were 0.22 of the area (36 px on a phone)
+	local B = bands(ctx, { 1, FIT.Button or 48, FIT.Button or 48 }, { { 0, 0.42 }, { 0.48, 0.22 }, { 0.74, 0.22 } })
+	local swatches = row(area, B[1][1], B[1][2], 2)
 	local target = UI.new("Frame", { LayoutOrder = 1, Parent = swatches })
 	UI.corner(target, 16)
-	label(target, MG.Target, { Size = UDim2.new(1, 0, 0.3, 0), Position = UDim2.fromScale(0, 0.7), TextStrokeTransparency = 0.4 })
+	label(target, MG.Target, { Size = UDim2.new(1, 0, ctx.fit and 0.4 or 0.3, 0), Position = UDim2.fromScale(0, ctx.fit and 0.6 or 0.7), TextStrokeTransparency = 0.4 })
 	local mix = UI.new("Frame", { LayoutOrder = 2, Parent = swatches })
 	UI.corner(mix, 16)
-	label(mix, MG.YourMix, { Size = UDim2.new(1, 0, 0.3, 0), Position = UDim2.fromScale(0, 0.7), TextStrokeTransparency = 0.4 })
-	local pours = row(area, 0.48, 0.22, 3)
-	local tools = row(area, 0.74, 0.22, 2)
+	label(mix, MG.YourMix, { Size = UDim2.new(1, 0, ctx.fit and 0.4 or 0.3, 0), Position = UDim2.fromScale(0, ctx.fit and 0.6 or 0.7), TextStrokeTransparency = 0.4 })
+	local pours = row(area, B[2][1], B[2][2], 3)
+	local tools = row(area, B[3][1], B[3][2], 2)
 	local want, have = { 0, 0, 0 }, { 0, 0, 0 }
 	local maxPart = ctx.level >= 3 and 3 or 2
 	local function show()
@@ -348,6 +410,9 @@ function GAMES.grade(area, ctx)
 	local card = UI.new("TextButton", { Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.02), Size = UDim2.fromScale(0.9, 0.5), BackgroundColor3 = Color3.fromRGB(250, 246, 230), Parent = area })
 	UI.corner(card, 12)
 	local text = label(card, "", { Size = UDim2.fromScale(0.9, 0.8), Position = UDim2.fromScale(0.05, 0.1), TextColor3 = Color3.fromRGB(30, 30, 40), Font = UI.T.body, TextWrapped = true })
+	if ctx.fit then
+		textCap(text) -- UI review C: the paper text stays a readable size, not a poster
+	end
 	local buttons = row(area, 0.62, 0.32, 2)
 	local isRight = true
 	local function nextPaper()
@@ -531,7 +596,8 @@ function GAMES.dash(area, ctx)
 		until not same(parcel, house) and not same(parcel, van) and not same(house, van)
 		draw()
 	end
-	local pad = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.66, 0.05), Size = UDim2.fromScale(0.33, 0.9), Parent = area })
+	-- UI review C: on a phone the arrow pad uses the full height (arrows 0.3 of it = 48 px, were 44)
+	local pad = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.66, ctx.fit and 0 or 0.05), Size = UDim2.fromScale(0.33, ctx.fit and 1 or 0.9), Parent = area })
 	local function arrow(text: string, x: number, y: number, dx: number, dy: number)
 		tapButton(pad, text, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(0.36, 0.3) }, function()
 			if not ctx.alive() then
@@ -659,8 +725,9 @@ local TJ = Content.LoseJobs
 
 -- 🔵 pop every bubble on the sheet; a new sheet arrives when it's all popped
 function GAMES.bubblewrap(area, ctx)
-	local grid = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(200, 230, 255), BackgroundTransparency = 0.3, Size = UDim2.fromScale(1, 0.92), Parent = area }, {
-		UI.new("UIGridLayout", { CellSize = UDim2.new(0.18, 0, 0.22, 0), CellPadding = UDim2.new(0.02, 0, 0.03, 0), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+	-- UI review C: 3 rows of bubbles fill the sheet on a phone (cells 0.31 = 50 px; were 0.22 x 0.92 = 33 px)
+	local grid = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(200, 230, 255), BackgroundTransparency = 0.3, Size = UDim2.fromScale(1, ctx.fit and 1 or 0.92), Parent = area }, {
+		UI.new("UIGridLayout", { CellSize = UDim2.new(0.18, 0, ctx.fit and 0.31 or 0.22, 0), CellPadding = UDim2.new(0.02, 0, ctx.fit and 0.025 or 0.03, 0), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	UI.corner(grid, 12)
 	local left = 0
@@ -697,9 +764,13 @@ end
 
 -- 🖼 a meme appears; rate it. Every answer is "right" if it's fast enough (it's a joke job)
 function GAMES.memes(area, ctx)
-	local card = label(area, "", { Size = UDim2.fromScale(1, 0.5), BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(40, 40, 55) })
+	local B = bands(ctx, { 1, 56 }, { { 0, 0.5 }, { 0.6, 0.32 } })
+	local card = label(area, "", { Position = UDim2.fromScale(0, B[1][1]), Size = UDim2.fromScale(1, B[1][2]), BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(40, 40, 55) })
 	UI.corner(card, 12)
-	local buttons = row(area, 0.6, 0.32, 3)
+	if ctx.fit then
+		textCap(card, 40) -- (a meme is mostly emoji: a bit bigger than a quote)
+	end
+	local buttons = row(area, B[2][1], B[2][2], 3)
 	local shown = 0
 	local function nextMeme()
 		card.Text = TJ.Memes[ctx.rng:NextInteger(1, #TJ.Memes)]
@@ -818,35 +889,50 @@ end
 
 -- Physics genius: angle and power (range = power² × sin 2θ)
 function GAMES.launch(area, ctx)
-	local field = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(60, 120, 70), Size = UDim2.fromScale(1, 0.3), Parent = area })
+	-- UI review C: on a phone, field / one row with angle AND power / LAUNCH (the three old rows were 40, 24 and 28 px)
+	local B = bands(ctx, { 1, FIT.Button or 48, FIT.Button or 48 }, { { 0, 0.3 }, { 0.36, 0.25 }, { 0.82, 0.17 } })
+	local field = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(60, 120, 70), Size = UDim2.fromScale(1, B[1][2]), Parent = area })
 	UI.corner(field, 10)
 	local target = label(field, "🎯", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(36, 36), Position = UDim2.fromScale(0.5, 0.5) })
 	local landed = label(field, "💥", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(30, 30), Position = UDim2.fromScale(0, 0.5), Visible = false })
 	label(field, "🚀", { Size = UDim2.fromOffset(30, 30), Position = UDim2.fromScale(0, 0.3) })
 	local angle, power = 45, 3
 	local goal = 0.5
-	local controls = row(area, 0.36, 0.25, 4)
+	local controls, controls2, po
+	if ctx.fit then
+		controls = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0, B[2][1]), Size = UDim2.fromScale(1, B[2][2]), Parent = area }, {
+			UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0.015, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+		controls2, po = controls, 3
+	else
+		controls, po = row(area, B[2][1], B[2][2], 4), 0
+	end
+	local SMALL, WIDE = UDim2.fromScale(0.1, 1), UDim2.fromScale(0.25, 1) -- (a grid row ignores these)
 	local angleL, powerL
 	local function refresh()
 		angleL.Text = string.format(TG.Angle, angle)
 		powerL.Text = string.format(TG.Power, power)
 	end
-	tapButton(controls, "➖", { LayoutOrder = 1 }, function()
+	tapButton(controls, "➖", { LayoutOrder = 1, Size = SMALL }, function()
 		angle = math.max(15, angle - 15)
 		refresh()
 	end)
-	angleL = label(controls, "", { LayoutOrder = 2, Font = UI.T.body })
-	tapButton(controls, "➕", { LayoutOrder = 3 }, function()
+	angleL = label(controls, "", { LayoutOrder = 2, Font = UI.T.body, Size = WIDE })
+	tapButton(controls, "➕", { LayoutOrder = 3, Size = SMALL }, function()
 		angle = math.min(75, angle + 15)
 		refresh()
 	end)
-	local controls2 = row(area, 0.63, 0.15, 3)
-	tapButton(controls2, "➖", { LayoutOrder = 1 }, function()
+	controls2 = controls2 or row(area, 0.63, 0.15, 3)
+	tapButton(controls2, "➖", { LayoutOrder = po + 1, Size = SMALL }, function()
 		power = math.max(1, power - 1)
 		refresh()
 	end)
-	powerL = label(controls2, "", { LayoutOrder = 2, Font = UI.T.body })
-	tapButton(controls2, "➕", { LayoutOrder = 3 }, function()
+	powerL = label(controls2, "", { LayoutOrder = po + 2, Font = UI.T.body, Size = WIDE })
+	if ctx.fit then
+		textCap(angleL, 20)
+		textCap(powerL, 20)
+	end
+	tapButton(controls2, "➕", { LayoutOrder = po + 3, Size = SMALL }, function()
 		power = math.min(5, power + 1)
 		refresh()
 	end)
@@ -858,7 +944,7 @@ function GAMES.launch(area, ctx)
 		target.Position = UDim2.fromScale(goal, 0.5)
 		landed.Visible = false
 	end
-	local controls3 = row(area, 0.82, 0.17, 1)
+	local controls3 = row(area, B[3][1], B[3][2], 1)
 	tapButton(controls3, TG.Launch, { BackgroundColor3 = UI.Colors.good }, function()
 		if not ctx.alive() then
 			return
@@ -880,7 +966,10 @@ end
 -- Coding genius: tap arrow blocks to build a program, RUN moves the robot
 function GAMES.robot(area, ctx)
 	local n = 5
-	local grid = UI.new("Frame", { Position = UDim2.fromScale(0.01, 0), Size = UDim2.fromScale(0.5, 0.75), BackgroundColor3 = Color3.fromRGB(30, 34, 46), Parent = area }, {
+	-- UI review C: on a phone three columns side by side: the map (full height), the arrow pad (arrows 48 px,
+	-- were 24), then the program with CLEAR and RUN stacked under it (were 29 px)
+	local B = bands(ctx, { 1, FIT.Button or 48, FIT.Button or 48 }, nil)
+	local grid = UI.new("Frame", { Position = UDim2.fromScale(0.01, 0), Size = UDim2.fromScale(0.5, ctx.fit and 1 or 0.75), BackgroundColor3 = Color3.fromRGB(30, 34, 46), Parent = area }, {
 		UI.new("UIAspectRatioConstraint", { AspectRatio = 1 }),
 		UI.new("UIGridLayout", { CellSize = UDim2.new(1 / n - 0.01, 0, 1 / n - 0.01, 0), CellPadding = UDim2.fromScale(0.01, 0.01), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
@@ -889,9 +978,18 @@ function GAMES.robot(area, ctx)
 	for i = 1, n * n do
 		cells[i] = label(grid, "", { BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(50, 56, 74), LayoutOrder = i })
 	end
-	local programL = label(area, "", { Position = UDim2.fromScale(0.55, 0), Size = UDim2.fromScale(0.44, 0.2), TextXAlignment = Enum.TextXAlignment.Left })
-	local pad = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.55, 0.22), Size = UDim2.fromScale(0.44, 0.5), Parent = area })
-	local bottom = row(area, 0.8, 0.18, 2)
+	local programL, pad, bottom
+	if ctx.fit then
+		programL = textCap(label(area, "", { Position = UDim2.fromScale(0.72, 0), Size = UDim2.fromScale(0.27, B[1][2]), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true }), 22)
+		pad = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.36, 0), Size = UDim2.fromScale(0.34, 1), Parent = area })
+		bottom = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.72, B[2][1]), Size = UDim2.fromScale(0.27, 1 - B[2][1]), Parent = area }, {
+			UI.new("UIGridLayout", { CellSize = UDim2.new(1, 0, 0, FIT.Button or 48), CellPadding = UDim2.fromOffset(0, FIT.Gap or 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+	else
+		programL = label(area, "", { Position = UDim2.fromScale(0.55, 0), Size = UDim2.fromScale(0.44, 0.2), TextXAlignment = Enum.TextXAlignment.Left })
+		pad = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.55, 0.22), Size = UDim2.fromScale(0.44, 0.5), Parent = area })
+		bottom = row(area, 0.8, 0.18, 2)
+	end
 	local start, flag, walls, program = { 1, 1 }, { 5, 5 }, {}, {}
 	local busy = false
 	local function idx(p)
@@ -979,11 +1077,27 @@ end
 
 -- Business genius: lemonade stand (weather × price × cups → profit; no sums for the player)
 function GAMES.lemonade(area, ctx)
-	local weatherL = label(area, "", { Size = UDim2.fromScale(1, 0.16) })
-	local resultL = label(area, "", { Position = UDim2.fromScale(0, 0.17), Size = UDim2.fromScale(1, 0.12), Font = UI.T.body, TextColor3 = UI.T.muted })
-	local priceRow = row(area, 0.32, 0.18, 3)
-	local cupsRow = row(area, 0.54, 0.18, 3)
-	local openRow = row(area, 0.78, 0.2, 1)
+	local weatherL, resultL, priceRow, cupsRow, openRow
+	if ctx.fit then
+		-- UI review C: on a phone weather + result share the top band, price and cups rows sit on the left and a
+		-- tall OPEN button on the right (the three old rows were 29-32 px)
+		local B = bands(ctx, { 1, FIT.Button or 48, FIT.Button or 48 }, nil)
+		weatherL = textCap(label(area, "", { Position = UDim2.fromScale(0, B[1][1]), Size = UDim2.fromScale(0.42, B[1][2]) }), 24)
+		resultL = textCap(label(area, "", { Position = UDim2.fromScale(0.44, B[1][1]), Size = UDim2.fromScale(0.56, B[1][2]), Font = UI.T.body, TextColor3 = UI.T.muted, TextWrapped = true }), 20)
+		priceRow = row(area, B[2][1], B[2][2], 3)
+		priceRow.Size = UDim2.fromScale(0.72, B[2][2])
+		cupsRow = row(area, B[3][1], B[3][2], 3)
+		cupsRow.Size = UDim2.fromScale(0.72, B[3][2])
+		openRow = row(area, B[2][1], 1 - B[2][1], 1)
+		openRow.Position = UDim2.fromScale(0.74, B[2][1])
+		openRow.Size = UDim2.fromScale(0.26, 1 - B[2][1])
+	else
+		weatherL = label(area, "", { Size = UDim2.fromScale(1, 0.16) })
+		resultL = label(area, "", { Position = UDim2.fromScale(0, 0.17), Size = UDim2.fromScale(1, 0.12), Font = UI.T.body, TextColor3 = UI.T.muted })
+		priceRow = row(area, 0.32, 0.18, 3)
+		cupsRow = row(area, 0.54, 0.18, 3)
+		openRow = row(area, 0.78, 0.2, 1)
+	end
 	local weather, price, cups = 1, 2, 2
 	local priceB, cupsB = {}, {}
 	local function refresh()
@@ -1031,13 +1145,19 @@ end
 
 -- Chess genius: mate in one (white to move). Pieces are letters in circles (no missing glyphs).
 function GAMES.mate(area, ctx)
-	if UI.isPhone() then
+	if UI.isPhone() and not ctx.fit then
 		-- morning test fix: on a landscape phone the 260 px area ran past the bottom of the pop-up
 		-- (the last rank needed scrolling in a timed puzzle), so the board is smaller there
 		area.Size = UDim2.new(1, 0, 0, 190)
 	end
-	label(area, TG.ChessHint, { Size = UDim2.fromScale(1, 0.1), Font = UI.T.body })
-	local board = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.12), Size = UDim2.fromScale(1, 0.88), BackgroundTransparency = 1, Parent = area }, {
+	-- UI review C: on a phone the hint sits LEFT of the board, so the board gets the full play-area height
+	-- (the play area already fits the screen; 190 px was still too tall at 360 px)
+	if ctx.fit then
+		textCap(label(area, TG.ChessHint, { Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(0.3, 1), Font = UI.T.body, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left }), 18)
+	else
+		label(area, TG.ChessHint, { Size = UDim2.fromScale(1, 0.1), Font = UI.T.body })
+	end
+	local board = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(ctx.fit and 0.62 or 0.5, ctx.fit and 0 or 0.12), Size = UDim2.fromScale(ctx.fit and 0.64 or 1, ctx.fit and 1 or 0.88), BackgroundTransparency = 1, Parent = area }, {
 		UI.new("UIAspectRatioConstraint", { AspectRatio = 1 }),
 		UI.new("UIGridLayout", { CellSize = UDim2.fromScale(0.125, 0.125), CellPadding = UDim2.new(), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
@@ -1301,7 +1421,9 @@ end
 -- Catch: 3 lanes, move the basket, catch the good things
 function GAMES.catch(area, ctx)
 	local sk = skinOf(ctx, "catch")
-	local field = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(40, 46, 66), Size = UDim2.new(1, 0, 0.78, 0), ClipsDescendants = true, Parent = area })
+	-- UI review C: the arrow buttons were 0.2 of the area (32 px on a phone)
+	local B = bands(ctx, { 1, FIT.Button or 48 }, { { 0, 0.78 }, { 0.8, 0.2 } })
+	local field = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(40, 46, 66), Size = UDim2.new(1, 0, B[1][2], 0), ClipsDescendants = true, Parent = area })
 	UI.corner(field, 14)
 	local lane = 2
 	local function laneX(l: number): number
@@ -1318,7 +1440,7 @@ function GAMES.catch(area, ctx)
 			move(l)
 		end)
 	end
-	local ctl = row(area, 0.8, 0.2, 2)
+	local ctl = row(area, B[2][1], B[2][2], 2)
 	tapButton(ctl, "⬅️", { LayoutOrder = 1, BackgroundColor3 = Color3.fromRGB(70, 110, 200) }, function()
 		move(lane - 1)
 	end)
@@ -1351,15 +1473,30 @@ end
 function GAMES.clues(area, ctx)
 	local sk = skinOf(ctx, "clues")
 	local pairsList = sk.pairs or MG.Skins.lawyer.clues.pairs
-	local clue = label(area, "", { Size = UDim2.new(1, 0, 0.26, 0), BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(250, 236, 200), TextColor3 = Color3.fromRGB(60, 40, 20), Font = Enum.Font.GothamBold })
+	-- UI review C: on a phone the 3 answers sit side by side in one 64 px row (stacked they were 29 px each and
+	-- the last one was cut off); the clue card gets the rest, its text capped at QuoteMax
+	local B = bands(ctx, { 1, 64 }, { { 0, 0.26 }, { 0.4, 0.6 } })
+	local clue = label(area, "", { Size = UDim2.new(1, 0, B[1][2], 0), BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(250, 236, 200), TextColor3 = Color3.fromRGB(60, 40, 20), Font = Enum.Font.GothamBold })
 	UI.corner(clue, 12)
-	label(area, "🔗", { Size = UDim2.new(1, 0, 0.1, 0), Position = UDim2.fromScale(0, 0.28) })
-	local opts = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.6), Parent = area }, {
-		UI.new("UIListLayout", { Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
-	})
+	if ctx.fit then
+		textCap(clue)
+		clue.TextWrapped = true
+		UI.new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = clue })
+	else
+		label(area, "🔗", { Size = UDim2.new(1, 0, 0.1, 0), Position = UDim2.fromScale(0, 0.28) })
+	end
+	local opts = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0, B[2][1]), Size = UDim2.fromScale(1, B[2][2]), Parent = area })
+	local function optsLayout()
+		if ctx.fit then
+			UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0.02, 0), SortOrder = Enum.SortOrder.LayoutOrder, Parent = opts })
+		else
+			UI.new("UIListLayout", { Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder, Parent = opts })
+		end
+	end
+	optsLayout()
 	local function round()
 		opts:ClearAllChildren()
-		UI.new("UIListLayout", { Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder, Parent = opts })
+		optsLayout()
 		local i = ctx.rng:NextInteger(1, #pairsList)
 		clue.Text = pairsList[i][1]
 		pop(clue)
@@ -1371,7 +1508,7 @@ function GAMES.clues(area, ctx)
 			end
 		end
 		for n, j in ipairs(choices) do
-			tapButton(opts, pairsList[j][2], { LayoutOrder = ctx.rng:NextInteger(1, 99), Size = UDim2.fromScale(1, 0.3), BackgroundColor3 = Color3.fromRGB(70, 80, 110), Font = Enum.Font.GothamBold }, function()
+			local b = tapButton(opts, pairsList[j][2], { LayoutOrder = ctx.rng:NextInteger(1, 99), Size = ctx.fit and UDim2.fromScale(0.32, 1) or UDim2.fromScale(1, 0.3), BackgroundColor3 = Color3.fromRGB(70, 80, 110), Font = Enum.Font.GothamBold }, function()
 				if not ctx.alive() then
 					return
 				end
@@ -1381,6 +1518,10 @@ function GAMES.clues(area, ctx)
 				end
 				round()
 			end)
+			if ctx.fit then
+				b.TextWrapped = true
+				textCap(b, 20)
+			end
 			local _ = n
 		end
 	end
@@ -1391,11 +1532,18 @@ end
 function GAMES.objection(area, ctx)
 	local sk = skinOf(ctx, "objection")
 	local lines = sk.lines or MG.Skins.lawyer.objection.lines
-	local face = bigEmoji(area, "🧑", { Size = UDim2.fromScale(0.2, 0.34) })
-	local bubble = label(area, "", { Position = UDim2.fromScale(0.22, 0), Size = UDim2.fromScale(0.78, 0.5), BackgroundTransparency = 0, BackgroundColor3 = WHITE, TextColor3 = Color3.fromRGB(20, 20, 30), Font = Enum.Font.GothamBold, TextWrapped = true })
+	-- UI review C (design review, phone 784x360): the quote grew to ~44 px and the buttons were cut off at the
+	-- bottom. On a phone: the quote is capped at QuoteMax (~28), and quote + buttons are sized to the play area.
+	local B = bands(ctx, { 1, 56 }, { { 0, 0.5 }, { 0.58, 0.4 } })
+	local face = bigEmoji(area, "🧑", { Size = UDim2.fromScale(0.2, ctx.fit and math.min(0.34, B[1][2]) or 0.34) })
+	local bubble = label(area, "", { Position = UDim2.fromScale(0.22, B[1][1]), Size = UDim2.fromScale(0.78, B[1][2]), BackgroundTransparency = 0, BackgroundColor3 = WHITE, TextColor3 = Color3.fromRGB(20, 20, 30), Font = Enum.Font.GothamBold, TextWrapped = true })
 	UI.corner(bubble, 14)
 	UI.new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), Parent = bubble })
-	local btns = row(area, 0.58, 0.4, 2)
+	if ctx.fit then
+		textCap(bubble)
+		textCap(face, 56)
+	end
+	local btns = row(area, B[2][1], B[2][2], 2)
 	local current = nil
 	local last = 0
 	local function nextLine()
@@ -1470,8 +1618,11 @@ function GAMES.circuit(area, ctx)
 			until not used[cell]
 			used[cell] = true
 			local cx, cy = cell % 4, math.floor(cell / 4)
-			local b = tapButton(board, tostring(n), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.14 + cx * 0.24 + ctx.rng:NextNumber(-0.04, 0.04), 0.2 + cy * 0.3), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = Color3.fromRGB(80, 90, 100), Font = Enum.Font.FredokaOne, ZIndex = 3 }, function() end)
-			UI.corner(b, 28)
+			-- UI review C: on a phone the lights are 48 px and the rows spread out (56 px lights 49 px apart overlapped)
+			local nodePx = ctx.fit and (FIT.Button or 48) or 56
+			local nodeY = ctx.fit and (0.17 + cy * 0.33) or (0.2 + cy * 0.3)
+			local b = tapButton(board, tostring(n), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.14 + cx * 0.24 + ctx.rng:NextNumber(-0.04, 0.04), nodeY), Size = UDim2.fromOffset(nodePx, nodePx), BackgroundColor3 = Color3.fromRGB(80, 90, 100), Font = Enum.Font.FredokaOne, ZIndex = 3 }, function() end)
+			UI.corner(b, nodePx / 2)
 			b.Activated:Connect(function()
 				if not ctx.alive() then
 					return
@@ -1704,15 +1855,24 @@ function Minigames.play(info, opts)
 			UI.label(m.content, string.format(MG.Pay, r.coins), { LayoutOrder = 3, TextColor3 = UI.Colors.gold })
 		end
 		UI.sound(good and "LevelUp" or "SadTrombone", 0.5)
+		-- UI review C: on a phone "Again" and "Break" sit side by side, so the result card fits without scrolling
+		local fitBtns = FIT.FitPhone and UI.isPhone() and opts.onAgain ~= nil
+		local btnParent = m.content
+		if fitBtns then
+			btnParent = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.max(UI.minTouch(), FIT.StartButton or 48)), LayoutOrder = 10, Parent = m.content }, {
+				UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, FIT.Gap or 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+			})
+		end
+		local half = fitBtns and { Size = UDim2.new(0.5, -(FIT.Gap or 8) / 2, 1, 0) } or {}
 		if opts.onAgain then
-			UI.button(m.content, MG.Again, function()
+			UI.button(btnParent, MG.Again, function()
 				m.close()
 				opts.onAgain()
-			end, { LayoutOrder = 10, BackgroundColor3 = UI.Colors.good })
+			end, { LayoutOrder = 10, BackgroundColor3 = UI.Colors.good, Size = half.Size })
 		end
-		UI.button(m.content, MG.Break, function()
+		UI.button(btnParent, MG.Break, function()
 			m.close()
-		end, { LayoutOrder = 11 })
+		end, { LayoutOrder = 11, Size = half.Size })
 		m.focus()
 	end
 	local function startRound()
@@ -1723,25 +1883,43 @@ function Minigames.play(info, opts)
 		-- tell the server the round really starts now (reading the intro doesn't count)
 		task.spawn(Remote.call, "mg_go", { game = info.minigame })
 		m.clear()
-		local top =UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1, Parent = m.content })
-		local timeL = label(top, "", { Size = UDim2.fromScale(0.33, 1), TextXAlignment = Enum.TextXAlignment.Left })
-		local scoreL = label(top, "", { Size = UDim2.fromScale(0.33, 1), Position = UDim2.fromScale(0.33, 0) })
+		-- UI review C: on a phone the play area is sized so the whole round fits the pop-up with no scrolling
+		-- (at 784x360 the old 170-260 px area pushed the bottom buttons out of sight), and the timer row is
+		-- 30 px with the time bar inside it (was a 40 px row + an 8 px bar + a 10 px gap)
+		local fitH = fitAreaHeight()
+		local topH = fitH and (FIT.TopRow or 30) or 40
+		local textH = fitH and UDim2.new(0.33, 0, 1, -8) or UDim2.fromScale(0.33, 1)
+		local top =UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, topH), LayoutOrder = 1, Parent = m.content })
+		local timeL = label(top, "", { Size = textH, TextXAlignment = Enum.TextXAlignment.Left })
+		local scoreL = label(top, "", { Size = textH, Position = UDim2.fromScale(0.33, 0) })
 		-- batch 2 #17: the score already reads "⭐ 3 / 6", so this corner stays empty until the goal is reached
-		local goalL = label(top, "", { Size = UDim2.fromScale(0.33, 1), Position = UDim2.fromScale(0.66, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = UI.T.muted })
+		local goalL = label(top, "", { Size = textH, Position = UDim2.fromScale(0.66, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = UI.T.muted })
+		if fitH then
+			for _, l in ipairs({ timeL, scoreL, goalL }) do
+				textCap(l, FIT.TopText or 20)
+			end
+		end
 		local barBack = UI.new("Frame", { BackgroundColor3 = UI.T.panel2, Size = UDim2.new(1, 0, 0, 8), LayoutOrder = 2, Parent = m.content })
+		if fitH then
+			barBack.Parent = top
+			barBack.Position = UDim2.new(0, 0, 1, -6)
+			barBack.Size = UDim2.new(1, 0, 0, 6)
+		end
 		UI.corner(barBack, 4)
 		local barFill = UI.new("Frame", { BackgroundColor3 = UI.T.accent, Size = UDim2.fromScale(1, 1), Parent = barBack })
 		UI.corner(barFill, 4)
 		-- batch 3: on phones the play area fits the screen, so the bottom buttons are never cut off
 		local vpY = workspace.CurrentCamera.ViewportSize.Y
 		local fits = ({ mop = true, trash = true, sweep = true, catch = true, clues = true, objection = true, circuit = true, sleepy = true, rhythm = true })[info.minigame]
-		local areaH = fits and math.clamp(math.floor(vpY * (UI.isPhone() and 0.46 or 0.34)), 170, 240) or 260
+		local areaH = fitH or (fits and math.clamp(math.floor(vpY * (UI.isPhone() and 0.46 or 0.34)), 170, 240) or 260)
 		local area = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, areaH), LayoutOrder = 3, Parent = m.content })
 		local flash = UI.new("Frame", { BackgroundColor3 = UI.Colors.good, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 30, Parent = area })
 		-- 1.9.3 (user: minigames were exhausting): the round ends by itself the moment you reach the goal
 		local pass = info.pass or math.huge
 		local goalHit = false
 		local ctx = {
+			fit = fitH ~= nil, -- UI review C: games lay out their rows with bands() to fit areaH
+			areaH = areaH,
 			level = info.level or 1,
 			rng = Random.new(info.seed or os.time()),
 			data = info.data, -- 1.9.1: game-specific data from the server (e.g. a restaurant menu)
@@ -1793,7 +1971,9 @@ function Minigames.play(info, opts)
 			end
 		end)
 	end
-	UI.button(m.content, MG.Start, startRound, { LayoutOrder = 5, BackgroundColor3 = UI.Colors.good, Size = UDim2.new(1, 0, 0, 56) })
+	-- UI review C: a 48 px START on a phone (was 56), so it stays on screen under a long "how to play"
+	local startH = (FIT.FitPhone and UI.isPhone()) and math.max(UI.minTouch(), FIT.StartButton or 48) or 56
+	UI.button(m.content, MG.Start, startRound, { LayoutOrder = 5, BackgroundColor3 = UI.Colors.good, Size = UDim2.new(1, 0, 0, startH) })
 	-- batch 3 test hook: Studio tests fire this to press START (simulated taps don't reach buttons there)
 	local hook = Instance.new("BindableEvent")
 	hook.Name = "MinigameStartHook"

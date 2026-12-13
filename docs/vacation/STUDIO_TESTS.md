@@ -208,3 +208,18 @@ Flags: `Config.UIPassHud` (all ON). Files: `Client/Hud.lua`, `Client/Guide.lua`.
 - [ ] Settings → counter position (top centre / top right / bottom right / big counter): the stress box follows the card and stays on screen.
 - [ ] With a gadget in the hotbar: nothing jumps at the bottom (the old hotbar lift no longer moves the stress bar).
 - [ ] Output has no red errors. Turning `UIPassHud.CardGoalTwoLines` / `StressUnderCard` / `UseIcons` to false brings back the old layout.
+
+## UI review C: minigames fit on phones (Dec 13)
+Flag: `Config.UIPassMinigames.FitPhone` (ON). File: `Client/Minigames.lua`. Test on the phone emulator at 784x360 sideways (and 844x390), then PC. Start each game from its job / genius / Lose job / invention / animal (or the `testMinigame` hook) and press START. For every game: the timer row is one slim 30 px row with the time bar inside it, the WHOLE play area and every button are visible with no scroll bar, buttons are at least ~48 px tall, text is at least 14 px.
+- [ ] Start card: the how-to text, goal line and a 48 px START all fit; after the round, "Again" and "Break" sit side by side and nothing is cut off.
+- [ ] Lawyer `objection` (and the Lose "NUH-UH!" job): the quote is ~28 px max (not ~44), wraps inside the bubble, and OBJECTION! / Fine buttons are fully on screen (~56 px).
+- [ ] Lawyer `clues` (and the Translator invention): the clue card is on top, the 3 answers sit side by side in one row, long answers wrap at >= 14 px.
+- [ ] Cashier `scan`: the item fits the belt lane (no longer pokes into the timer), the two bag buttons show after the beep and are fully visible.
+- [ ] Scientist `colors`: two swatches, then 3 paint buttons and Empty / Done rows, all ~48 px.
+- [ ] Grid games `pipes`, `xray`, `dash`, `mate`: the whole board is visible without scrolling (tiles are smaller on a phone: check they are still tappable); dash arrows ~48 px; chess hint sits left of the board.
+- [ ] Card + row games `files`, `grade`, `order`, `dishes`, `serve`, `memes`, `pattern`, `trash`: card on top, buttons below, all visible; grade / meme text stays a normal size.
+- [ ] Tap games `mop`, `sweep`, `sleepy`, `bubblewrap`, `signhold`, `rhythm`, `circuit`: every tile is visible; bubble wrap has 3 full rows of ~50 px bubbles; circuit lights (48 px) never overlap.
+- [ ] `catch`: the field is shorter, the ⬅️ ➡️ buttons are ~48 px and fully visible.
+- [ ] Genius `launch`: field, then ONE row with ➖ angle ➕ and ➖ power ➕, then LAUNCH; all visible. `robot`: map | arrow pad | program + CLEAR / RUN stacked; arrows ~48 px. `lemonade`: weather + result on top, price and cups rows on the left, a tall "Open the stand" on the right.
+- [ ] Invention and animal skins (worm mop, fly/bee sweep, battery mop, smog sweep...) look the same as their base game.
+- [ ] PC size: every game looks like before (FitPhone only changes phones). Output has no red errors. `FitPhone = false` brings back the old sizes.
