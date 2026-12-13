@@ -12,6 +12,8 @@ local Style = require(Client.Style)
 local Effects = require(Client.Effects)
 local AdminPanel = require(Client.AdminPanel)
 local Tutorial = require(Client.Tutorial)
+local Hints = require(Client.Hints) -- vacation feature #2: one-line hints + Starter chip (Config.Onboarding, off)
+local ONBOARD = require(game:GetService("ReplicatedStorage").Shared.Config).Onboarding
 local Conversation = require(Client.Conversation)
 local PhoneOS = require(Client.PhoneOS) -- 1.7: the phone changes with your brain
 local Machines = require(Client.Machines) -- 1.9.3: inventable hotbar machines (Trace Teleporter, Jetpack, Bounce Pad)
@@ -114,6 +116,7 @@ Stations.dragCounter = Hud.dragCounter
 -- Guided tutorial (1.4): Stations report what the player did, the tutorial reacts
 Stations.onEvent = function(name)
 	Tutorial.event(name)
+	Hints.onEvent(name)
 	if name == "shop" then
 		Tutorial.onShop()
 	end
@@ -145,6 +148,7 @@ Hud.onSaveSettings = function(changes)
 	Remote.call("settings", UI.settings)
 end
 Tutorial.save = Hud.onSaveSettings
+Hints.save = Hud.onSaveSettings
 
 ---------------------------------------------------------------------
 -- Server -> client events
@@ -190,6 +194,7 @@ local function applyState(st)
 	Hud.update(st)
 	Style.apply(st)
 	Tutorial.onState(st)
+	Hints.onState(st)
 	Conversation.onState(st)
 	AnimalUI.onState(st)
 	Guide.onState(st)
@@ -200,9 +205,14 @@ local function applyState(st)
 	if not introChecked and st.settings then
 		introChecked = true
 		if st.path == nil and not st.dead and not st.settings.introSeen then
-			Cutscenes3.intro(function() -- batch 3: the new cinematic intro
+			if ONBOARD and ONBOARD.Enabled and not ONBOARD.IntroBeforeDoors then
+				-- vacation feature #2: no flyover before the doors; the door choice is the first thing you see
 				Hud.onSaveSettings({ introSeen = true })
-			end)
+			else
+				Cutscenes3.intro(function() -- batch 3: the new cinematic intro
+					Hud.onSaveSettings({ introSeen = true })
+				end)
+			end
 		end
 	end
 end

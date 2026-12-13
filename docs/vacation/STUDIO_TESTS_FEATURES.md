@@ -71,3 +71,46 @@ After each test: Output must have no red errors. Put your test account back (Gai
 `AdminService.lua` (`rushreset`), `Main.server.lua`, `Client/Stations.lua`, `Client/Hud.lua` (tutorial line),
 `Config.lua` (`Config.Rush`, `Config.FeedPays`, `Features.BrainrotRush`, quest goals), `Content.lua` (`Content.Rush`, BrainTalks lines).
 Not changed: ClickNews (each article is one pick with its own result, so it's not an endless paid feed).
+
+---
+
+## 2. Play in 10 seconds (`Config.Onboarding.Enabled`, default OFF)
+
+What it changes when ON: no flyover before the doors, no welcome reading card, the first "wow" comes 3 s after the door
+(was 8 s), a free first-run **Starter boost** (Gain ×1.25, Lose ×4 for 4 minutes, never on swipes, shown as a chip
+with a countdown), a guaranteed Golden Brain 75 s after the door, one-line hints instead of the stress / glasses /
+store cards, you come back facing the plaza, and the Roblox onboarding funnel is logged.
+
+**Not built (needs Studio to get right):** the camera "dive" through the door, the pulsing doors / 3D title sign,
+the "📖 How to play" replay and the Tip book in Settings, the Brain Road "tap the bar" hint (text is ready, nothing
+triggers it yet).
+
+Setup: set `Config.Onboarding.Enabled = true` in `Config.lua` (client and server both read it at start, so the admin
+`feature` command does NOT switch this one). To be a brand-new player again: admin `resetme` (Reset My Progress).
+
+1. **Doors first.** Reset your progress, rejoin. Check: no flyover cutscene; the door choice is the first thing. Output: no red errors.
+2. **Starter boost.** Pick the Gain door. Check: toast "⚡ Free Starter boost: brain gains ×1.25 for 4 minutes!", a gold chip under the goal line "⚡ Starter boost ×1.25 · 3:59" counting down. At 0 the chip goes and a hint says "Starter boost over…".
+3. **First wow in time.** Count from the door: the big "+…" number pop comes about 3 s after (not 8).
+4. **No welcome card.** The tutorial starts straight on the GO / Phone steps (Lose: the Skip practice box first).
+5. **Hints** (one at a time, top centre under the goal line, never over a menu or the jump button):
+   - stand still 8 s → "🕹 Move with the stick on the left" (phone) / "WASD" (PC)
+   - 3 s after the first wow → "⚡ Tap Quick Play…" (Lose: "here the WRONG answer wins!")
+   - finish a Quick Play round → "▶ GO always takes you to your next thing"
+   - Lose: the first boring text pop-up → "Don't read it! Tap SKIP."
+   - 75 s after the door: a Golden Brain spawns near you + "✨ A Golden Brain! Walk into it"
+   - take a job → "💼 Go to the job's building…"; open the Store → the honest money line (no full-screen card)
+   - Gain: stress ≥ 40 → the stress hint (no full-screen card); first glasses → "👓 Boring names = smarter glasses"
+   - Lose: 😳 ≥ 30 → the embarrassment hint
+   - 2 minutes in → "📱 Map, Store and Settings are in your Phone"
+   - stand still with no rewards 25 s → "Lost? Tap GO. Stuck? Tap 🆘" (can come back, at most every 2 min)
+   - become a dog / fly / worm (`setcells 1000000000` / `100000` / `250`) → the Bark / Buzz / Dig hint, once each
+   - Rejoin: hints already seen don't come back (saved in settings.hintsSeen).
+6. **Lose pacing with the boost.** New run, Lose door, play normally (Quick Play, clickbait, comments). Stopwatch: the Dog should come around 2.5–3.5 minutes. Swiping BrainTok must NOT be boosted (it pays nothing anyway).
+7. **Old players get nothing new.** On your normal account (already has a path): no boost chip, no golden-at-75 s, no funnel logs.
+8. **Facing the plaza.** Walk somewhere outdoors, leave, rejoin: you face the town centre, not a wall.
+9. **Funnel.** Output should show no "[Onboarding] … not logged" warnings in a published test place (Studio may not send analytics). Creator Hub → Analytics → Onboarding funnel: steps Loaded, DoorPicked, LandedPop, FirstReward, BigChange, Played5Min.
+10. **Switch OFF again:** the old start comes back exactly (flyover, welcome card, 8 s wow, full-screen moment cards, no chip).
+
+Files: `Services/OnboardingService.lua` (new), `Client/Hints.lua` (new), `BrainService.lua` (starter boost, wow delay, hooks),
+`GoldenBrainService.lua` (hint event), `Main.server.lua` (hintsSeen setting, facing the plaza, require), `ClientMain.client.lua`,
+`Client/Tutorial.lua`, `Config.lua` (`Config.Onboarding`), `Content.lua` (`Content.Hints`).

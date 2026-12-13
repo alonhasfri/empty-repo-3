@@ -20,6 +20,11 @@ local SoundService = game:GetService("SoundService")
 
 local UI = require(script.Parent.UI)
 local T2 = require(game:GetService("ReplicatedStorage").Shared.Content).Tutorial2
+local ONBOARD = require(game:GetService("ReplicatedStorage").Shared.Config).Onboarding
+local Hints = require(script.Parent.Hints) -- vacation feature #2
+local function onboarding(): boolean
+	return ONBOARD ~= nil and ONBOARD.Enabled == true
+end
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -166,6 +171,14 @@ local SEQ = {
 		{ event = "phone", target = "phone", title = T2.Steps.phone.title, desc = T2.Steps.phone.desc, last = true },
 	},
 }
+-- vacation feature #2: play first, read later. No welcome reading card at the start (it stays in the replay).
+if onboarding() then
+	for _, seq in pairs(SEQ) do
+		if seq[1] and seq[1].note then
+			table.remove(seq, 1)
+		end
+	end
+end
 
 ---------------------------------------------------------------------
 -- State
@@ -887,6 +900,13 @@ local momentBusy = false
 function Tutorial.moment(key: string)
 	local note = NOTES[key]
 	if not note or momentBusy or root then
+		return
+	end
+	if onboarding() and (key == "flashy" or key == "stress" or key == "money") then
+		-- vacation feature #2: a one-line hint instead of a full-screen card (the card stays in the replay)
+		state.notesSeen = setBit(state.notesSeen, note.bit)
+		persist()
+		Hints.show(key)
 		return
 	end
 	momentBusy = true
