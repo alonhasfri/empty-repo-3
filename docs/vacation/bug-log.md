@@ -10,6 +10,7 @@ Severity: **URGENT** = breaks the game, loses progress or lets cheaters farm; **
 | Run | Date | Area |
 |---|---|---|
 | 1 | Dec 13 | Batch 3-4: Ride (bus), minigames, Konami, Cutscenes3 / Cine / Cutscene, BuildingShapes, MapSync, Inventions Lab, CosmeticService (wardrobe, Daily Spin, meteors), EndgameService / Prestige, Brain Road. Plus the list from the earlier lost run. |
+| 2 | Dec 13 | Every server service: jobs/shifts/school/bank, brain cells + animals + Golden Brains, social/shops/homes/pets/quests/events/boards, castle/space/horror/machines/conversations/Life Pack/weather/genius. |
 
 ---
 
@@ -47,3 +48,40 @@ How: 4 read-only reviewers in parallel + my own checks; selene (with a Roblox gl
 | MapSync.lua ~285 | Every look change walks ~19k parts (1500 per frame, ~13 frames of work), also in Low detail. | small (phone lag) | Smaller batches, or skip in Low detail. |
 | PhoneOS.lua Brain Road | GO as an animal closes the screen and does nothing. | small | Add a toast "use the 🐾 menu". |
 | Balance | The chaos ending is a much faster Prestige/coin loop than the smart ending (same 1,000 coins). | design | Already noted in CHECKS.md. |
+
+---
+
+## Run 2 (Dec 13): every server service
+
+(Paused ~6 hours by the usage limit, then finished.) 4 read-only reviewers + my own checks. Every changed file compiles.
+
+### Fixed (11 commits)
+| # | Where | What broke for the player | Severity |
+|---|---|---|---|
+| 1 | LifeStageService.lua `applyBody` | **Animals grew back to human size after every respawn** (reset, fall, school catch): the Life Pack code scaled everyone to 1. | URGENT |
+| 2 | LoseService.lua `death` | The death ending's delayed kill (24 s) also killed the NEXT run's character if the kid skipped the ending and pressed "Do it again" / "come back smart" quickly (plus a fake "fell over" embarrassment). | normal |
+| 3 | Main.server.lua | Hats and hair that finished loading late poked through animal bodies. | normal |
+| 4 | SocialService.lua `social_join` / `sued_accept` / end of session | Two players could farm ~2.5 brain points a second with Vs activities (debates end in ~2 s). Now a 20 s break between activities. "Accept being sued" could be called any time and start a 2nd paid activity at once. | URGENT (cheat) |
+| 5 | AdoptService.lua | One human could end up owning two animal players (two asks answered yes). | small |
+| 6 | SocialService.lua `exp_answer` | A scientist and an animal friend could farm ~1,000 coins an hour from lab experiments. Now paid once per 5 min per pair. | normal (cheat) |
+| 7 | ConversationService.lua `conv_pick` | Replaying the same conversation paid each choice's brain points in full (~3× the Library). Repeats within the cool-down now give the same reduced amount as the end reward. | normal (cheat) |
+| 8 | LifeService.lua + Main + LifeStageService + GainService | After switching path / a new life you **stayed clocked in**: couldn't clock in at the new job, the wage loop paid without a clock-in, and the payslip counted all coins since. The old "WORK HERE" marker also stayed forever. | normal |
+| 9 | WorldService.lua + Client/RoomGuide.lua | **User report "even at a restaurant it says it's your workplace"**: every restaurant's work desk was shown to every player with a ring and "📍 Work: Pizza Kitchen". Now only shown to people with that job (restaurant workers see all restaurants). Note: the Work prompt (range 12) may still overlap the "Eat here" spot; if pressing E still says "This isn't your workplace", lower its range to ~7 in `workplace()`. | normal |
+| 10 | LifeStageService.lua + BrainService.lua | Life Pack babies (speed 8) and grandparents (12) went back to full speed after any brain change. | normal |
+| 11 | Main.server.lua | Invented machines missing from the hotbar after joining (same "save not loaded yet" problem as run 1's gadgets). | normal |
+| 12 | BoardService, PetFriendService, HomeService | A failed name lookup showed "?" on the plaza boards forever; two small per-player leaks. | small |
+
+### Written up only
+| Where | What happens | Severity | Suggested |
+|---|---|---|---|
+| QuestService.lua:~140 | Daily quests (and the all-done bonus) reset when you switch path on the same day, so quest coins can be earned twice a day. | small | Only reset on a new day. |
+| EventService.lua | Leaving between life-event steps loses the event for good (invite already cleared). | small | On leave, put the invite back. |
+| HomeService.lua:30-40 | Home slots are never reused: in a long server each new player's home is built 120 studs further out, forever. A visitor can also fall out when a home is rebuilt bigger/smaller. | small | Reuse free slots; move visitors to the lobby on rebuild. |
+| ConversationService.lua:~91 | Two quick triggers can start two conversations at once (a wait between the check and the save). | small | Placeholder session before `Rooms.standUp`. |
+| WeatherService.lua:~306 | Halloween pumpkins only appear if the server started during spooky week, and never go away. | small | Add/remove them when the season changes. |
+| BrainService.lua:302 | The dead "Rock" keeps walking at normal speed behind the death screen. | small | Speed 0 at 0 cells. |
+| AnimalLifeService.lua:44-57 | The animal climb bar counts hidden secret stages (wrong progress, shows the secret tardigrade icon). | small | Skip secret stages when they're off. |
+| DumbWorldService.lua | The dead Rock counts as an animal for the ball pit; the pit exit always sends to the Lose side; tiny leak. | small | — |
+| AnimalForms | Octopus, tardigrade and microbe have no animal body, so the human avatar shows again (small) for those stages. | check | Intended? |
+| LifeService payslip | "Wages" count every coin gained during the shift (quests, bank…). Display only. | small | Track shift pay separately. |
+| Castle/Space/Machine | A few tiny per-player tables never cleared. | small | — |
