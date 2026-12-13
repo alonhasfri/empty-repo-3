@@ -223,7 +223,7 @@ MinigameService.handlers.invbuild = function(player, round, _score, passed)
 		return {}
 	end
 	if os.clock() - (lastBuilt[player] or -999) < 30 then
-		return {}
+		return { msg = "🔧 The lab is still cooling down. Try again in a moment!" } -- vacation fixes: say why nothing was made
 	end
 	lastBuilt[player] = os.clock()
 	local data = DataService.get(player)

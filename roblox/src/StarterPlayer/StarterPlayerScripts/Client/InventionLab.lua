@@ -96,7 +96,14 @@ function InventionLab.build(key: string, r)
 	task.delay(0.2, function()
 		local info = Remote.call("invlab_build", { key = key })
 		if info and info.ok and info.minigame then
-			Minigames.play(info, { story = r.icon .. " " .. r.name })
+			Minigames.play(info, {
+				story = r.icon .. " " .. r.name,
+				onResult = function(res) -- vacation fixes: show the server's note (e.g. the lab cooling down)
+					if res and res.msg then
+						UI.toast(tostring(res.msg), UI.Colors.bad, 5)
+					end
+				end,
+			})
 		elseif info and info.msg then
 			UI.toast(tostring(info.msg), UI.Colors.bad)
 		end

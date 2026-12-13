@@ -979,6 +979,9 @@ Net.on("invention_choose", function(player, d)
 		return { ok = true, icon = card and card.icon, name = card and card.name, desc = card and card.desc }
 	end
 	local inv = inventionByKey(d.key)
+	if not inv then -- vacation fixes: an unknown key crashed here after wiping the player's choices
+		return { ok = false }
+	end
 	data.eurekaChoices = nil
 	data.inventions[inv.key] = true
 	BrainService.awardBadge(player, "Eureka")
