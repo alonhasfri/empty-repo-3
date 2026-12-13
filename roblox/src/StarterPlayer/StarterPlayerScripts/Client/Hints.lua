@@ -186,7 +186,8 @@ task.spawn(function()
 					Hints.show("phone")
 				end
 			end
-			if now - lastMove >= CO.StuckHintAfter and now - lastReward >= CO.StuckHintAfter and now - lastStuck >= CO.StuckHintRepeat and not UI.isModalOpen() then
+			-- (self-review) only in a new run's first 15 minutes, so long-time players standing still aren't nagged
+			if doorAt and now - doorAt < 900 and now - lastMove >= CO.StuckHintAfter and now - lastReward >= CO.StuckHintAfter and now - lastStuck >= CO.StuckHintRepeat and not UI.isModalOpen() then
 				lastStuck = now
 				Hints.show("stuck", true)
 			end

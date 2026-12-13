@@ -1087,8 +1087,8 @@ Config.Commands = {
 	crossroads = { min = 1, cat = "Players", label = "🧪 Replay Genius pop-up", target = true, selfBelow = 3 },
 	sweep = { min = 1, cat = "Players", label = "🧪 Bug sweep (opens every screen)", target = true, selfBelow = 3 }, -- 1.9.4
 	resettutorial = { min = 3, cat = "Players", label = "Reset Tutorial", target = true },
-	buddyfake = { min = 1, cat = "Players", label = "🧪 Buddy: pretend I invited them", target = true }, -- vacation feature #3 (target was "invited" by you)
-	buddyfriend = { min = 1, cat = "Players", label = "🧪 Buddy: fake friends (this server)", target = true }, -- vacation feature #3 (Studio test players aren't Roblox friends)
+	buddyfake = { min = 3, cat = "Players", label = "🧪 Buddy: pretend I invited them", target = true }, -- vacation feature #3 (target was "invited" by you)
+	buddyfriend = { min = 3, cat = "Players", label = "🧪 Buddy: fake friends (this server)", target = true }, -- vacation feature #3 (Studio test players aren't Roblox friends)
 	buddyreset = { min = 1, cat = "Players", label = "🧪 Buddy: reset", target = true, selfBelow = 3 }, -- vacation feature #3
 	sbset = { min = 3, cat = "Server", label = "🌀 Server Brain: set meter", arg = "-100 … 100" }, -- vacation feature #5
 	sbgenius = { min = 3, cat = "Server", label = "🌀 Server Brain: Genius Hour now" },
