@@ -385,6 +385,7 @@ Net.on("home_door", function(player, d)
 end)
 
 Players.PlayerRemoving:Connect(function(player)
+	lastVisit[player] = nil -- vacation fixes: small leak
 	local rec = built[player.UserId]
 	built[player.UserId] = nil
 	if rec and rec.model then

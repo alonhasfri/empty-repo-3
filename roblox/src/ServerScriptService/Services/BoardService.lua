@@ -46,8 +46,10 @@ local function nameOf(userId: number): string
 	local ok, n = pcall(function()
 		return Players:GetNameFromUserIdAsync(userId)
 	end)
-	names[userId] = ok and n or "?"
-	return names[userId]
+	if ok then -- vacation fixes: don't remember a failed lookup forever
+		names[userId] = n
+	end
+	return ok and n or "?"
 end
 
 -- the physical board in the plaza

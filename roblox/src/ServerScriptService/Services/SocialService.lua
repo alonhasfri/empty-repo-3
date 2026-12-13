@@ -997,6 +997,7 @@ end
 -- experiments are silly and harmless (Pavlov's bell, the maze, the waggle dance…), never scary or painful.
 ---------------------------------------------------------------------
 local expPending = {} -- [animal] = { from = Player, at = os.clock() }
+local expPaid = {} -- vacation fixes: ["sciId:animalId"] = os.clock() when the pair may be paid again
 local expBlocked = {} -- [animal] = { [userId] = true }
 local expLastAsk = {} -- [scientist] = os.clock()
 
@@ -1066,6 +1067,12 @@ Net.on("exp_answer", function(animal, d)
 	removeFromQueues(animal)
 	startSession("experiment", sci, animal)
 	-- a small thank-you for both (on top of the scene's own brain changes)
+	-- vacation fixes: at most once per 5 minutes for the same pair (two friends farmed ~1,000 coins an hour)
+	local pairKey = sci.UserId .. ":" .. animal.UserId
+	if (expPaid[pairKey] or 0) > os.clock() then
+		return { ok = true }
+	end
+	expPaid[pairKey] = os.clock() + 300
 	for _, who in ipairs({ sci, animal }) do
 		local data = DataService.get(who)
 		if data then

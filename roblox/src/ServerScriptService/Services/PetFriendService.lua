@@ -222,6 +222,7 @@ function PetFriendService.start()
 	end
 	Players.PlayerRemoving:Connect(function(p)
 		lastFive[p] = nil
+		adoptNext[p] = nil -- vacation fixes: small leak
 	end)
 end
 
