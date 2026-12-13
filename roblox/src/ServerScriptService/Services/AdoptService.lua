@@ -137,7 +137,7 @@ Net.on("adopt_answer", function(pet, d)
 		BrainService.toast(asker, string.format(TA.Declined, pet.DisplayName))
 		return { ok = true }
 	end
-	if not asker.Parent or not Rooms.isAnimal(pet) or owner[pet] then
+	if not asker.Parent or not Rooms.isAnimal(pet) or owner[pet] or AdoptService.petOf(asker) then -- vacation checks: one pet each
 		return { ok = false }
 	end
 	owner[pet] = asker

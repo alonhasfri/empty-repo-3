@@ -1271,7 +1271,8 @@ end)
 -- Loops
 ---------------------------------------------------------------------
 function GainService.reset(player)
-	sessions[player] = nil
+	local old = sessions[player] -- vacation checks: keep gadget cooldowns, so switching paths doesn't recharge them
+	sessions[player] = old and old.cooldowns and { cooldowns = old.cooldowns } or nil
 	task.defer(applyUniform, player) -- path changed: put the uniform on or take it off
 end
 

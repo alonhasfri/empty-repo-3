@@ -686,6 +686,7 @@ function BrainService.startPath(player, path: string, comeback: boolean?)
 	data.runStart = os.time()
 	data.gatesPassed = {}
 	data.job = nil
+	data.career = nil -- vacation checks: a new run starts at the bottom of the ladder (Genius jobs / Invention Lab are re-earned)
 	data.astroNotified = nil
 	data.worldsSmartest = nil
 	data.smartestTitle = nil -- vacation checks: walking through the other door after the smart ending used to block every later smart ending

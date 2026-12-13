@@ -146,6 +146,11 @@ end
 
 -- Weekly pay: add coins earned from real work (sent in batches every Refresh seconds)
 function BoardService.addPay(player: Player, coins: number)
+	local okD, DS = pcall(require, script.Parent.DataService) -- vacation checks: staff-boosted accounts stay off the public board
+	local pd = okD and DS.get(player)
+	if pd and pd.adminTouched then
+		return
+	end
 	local b = boards.WeeklyPay
 	if not b or typeof(coins) ~= "number" or coins ~= coins or coins <= 0 or coins > 1e6 then
 		return

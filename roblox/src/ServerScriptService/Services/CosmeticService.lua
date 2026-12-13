@@ -328,7 +328,7 @@ local function spawnMeteor()
 			return
 		end
 		local data = DataService.get(player)
-		if not data then
+		if not data or data.dead then -- vacation checks: a rock can't catch meteors
 			return
 		end
 		touched[player] = os.clock()

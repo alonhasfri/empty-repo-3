@@ -31,13 +31,15 @@ end
 local function ensure(data)
 	local q = data.quests
 	if typeof(q) ~= "table" or q.day ~= today() or q.path ~= data.path then
+		-- vacation checks: switching paths on the same day gives new quests, but they don't pay again
+		local sameDay = typeof(q) == "table" and q.day == today()
 		local pool = table.clone(poolFor(data))
 		local list = {}
 		for _ = 1, math.min(CQ.PerDay, #pool) do
 			local pick = table.remove(pool, math.random(1, #pool))
 			table.insert(list, { key = pick.key, goal = pick.goal, count = 0 })
 		end
-		data.quests = { day = today(), path = data.path, list = list, bonus = false, seen = false }
+		data.quests = { day = today(), path = data.path, list = list, bonus = sameDay, seen = false, noPay = sameDay or nil }
 	end
 	-- a quest that was removed from the game (1.9.4: brain bits) can never finish: drop it
 	for i = #data.quests.list, 1, -1 do
@@ -77,7 +79,9 @@ function QuestService.progress(player: Player, reason: string?)
 			it.count += 1
 			changed = true
 			if it.count >= it.goal then
-				data.coins = (data.coins or 0) + CQ.Coins
+				if not q.noPay then
+					data.coins = (data.coins or 0) + CQ.Coins
+				end
 				q.seen = false -- the red dot: something new to look at
 				BrainService.toast(player, string.format(TQ.Done, string.format(TQ.Text[it.key] or it.key, it.goal), CQ.Coins), "LevelUp")
 			end

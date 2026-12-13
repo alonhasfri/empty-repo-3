@@ -578,6 +578,7 @@ local function complete(player, p)
 	BrainService.awardBadge(player, "Inventor")
 	BrainService.gain(player, 6, "project")
 	serverForever[p.key] = true
+	local knownBefore = everInvented[p.key] == true -- vacation checks: don't hit the shared "firsts" save once the world-first is decided
 	local real = not data.adminTouched -- staff-boosted accounts don't count as real inventions
 	if real then
 		everInvented[p.key] = true
@@ -591,7 +592,7 @@ local function complete(player, p)
 	if real and ProjectService.onInvented then
 		task.spawn(ProjectService.onInvented, p.key)
 	end
-	local first = (not data.adminTouched) and claimWorldFirst(player, p)
+	local first = (not data.adminTouched) and not knownBefore and claimWorldFirst(player, p)
 	if first then
 		BrainService.awardBadge(player, "FirstInvented")
 		addStatue(player.UserId, player.DisplayName, p)
