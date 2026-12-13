@@ -1271,7 +1271,17 @@ end)
 -- Loops
 ---------------------------------------------------------------------
 function GainService.reset(player)
+	-- vacation fixes: keep the timers (gadget recharges, taxi, pigeon feeding) so switching
+	-- path can't be used to skip a recharge (it gave endless Pigeon Launcher coins)
+	local old = sessions[player]
 	sessions[player] = nil
+	if old then
+		local keep = s(player)
+		keep.cooldowns = old.cooldowns
+		keep.taxi = old.taxi
+		keep.pigeons = old.pigeons
+		keep.gateCooldown = old.gateCooldown
+	end
 	task.defer(applyUniform, player) -- path changed: put the uniform on or take it off
 end
 
