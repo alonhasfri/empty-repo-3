@@ -181,3 +181,15 @@ Files: `Services/Rooms.lua` only, numbers in `Config.RoomPass` (OFF by default).
 - [ ] Project test day (old step-by-step projects): answer the last question → the 6-second countdown → the invention completes **once** (one prize, one announcement).
 - [ ] Job and genius minigames: a normal win pays as before. The score counted is at most the goal +3 (`Config.Minigames.MaxOverPass`); a real player reaches about the goal anyway, because the round ends at the goal.
 - [ ] A Hoppr group ride where one rider leaves mid-ride: there are no errors, and the others arrive normally.
+
+## UI review D: ending reward cards (Dec 13)
+Fire the test hook from the client: `game.Players.LocalPlayer.PlayerScripts.Client.Cutscenes3.CutsceneTestHook:Fire("party_smart")` (and `"party_chaos"`).
+- [ ] Smart party: about 2 s in, three cards pop in one by one (🪙 +1000 coins, ⭐ Prestige 1, 🏆 New: Brain Trophy), gold / blue / orange, rounded, dark outline and a lip under each.
+- [ ] Chaos party: same three cards in pink / green / purple (🦆 New: Chaos Crown).
+- [ ] The cards sit in the lower middle, above the bottom black bar, and do NOT cover the big title or its subtitle (PC and iPhone 17 Pro landscape).
+- [ ] Labels readable (at least 14 px), the trophy name wraps to two lines without being cut off.
+- [ ] A real ending with no trophy (d.trophy nil) shows only two cards, centred.
+- [ ] Reduced Motion on (or Effects slider at 0): cards appear without the pop/bounce.
+- [ ] Press Skip halfway through: the cards vanish with the scene, no cards left on screen, no red Output errors.
+- [ ] Set `Config.UIPassEnding.RewardCards = false`: the old caption line comes back on the black bar.
+- [ ] Output has no red errors.

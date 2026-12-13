@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local Content = require(ReplicatedStorage.Shared.Content)
+local Config = require(ReplicatedStorage.Shared.Config)
 local UI = require(script.Parent.UI)
 local Remote = require(script.Parent.Remote)
 local Cine = require(script.Parent.Cine)
@@ -267,12 +268,77 @@ end
 ---------------------------------------------------------------------
 -- batch 4: the ending party (both endings worth the same). ~6 s (phones ~4.5 s).
 ---------------------------------------------------------------------
+-- UI review D (Dec 13): the rewards as big colourful cards that pop in one by one in the lower middle (under the
+-- title, above the black bar). Removed with the scene. Config.UIPassEnding, Content.UIPassEnding.
+local function rewardCards(s, d, smart: boolean)
+	local CE = Config.UIPassEnding
+	local TX = Content.UIPassEnding
+	local cards = {
+		{ TX.CoinsIcon, string.format(TX.Coins, tonumber(d.coins) or 0) },
+		{ TX.PrestigeIcon, string.format(TX.Prestige, tonumber(d.prestige) or 0) },
+	}
+	if d.trophy then
+		local nm = Content.Cosmetics.Names[d.trophy] or { "🏆", "" }
+		table.insert(cards, { nm[1], string.format(TX.TrophyNew, nm[2]) })
+	end
+	local cols = smart and CE.Smart or CE.Chaos
+	local sz = s.phone and CE.CardSizePhone or CE.CardSize
+	local w, h, gap = sz[1], sz[2], CE.Gap
+	local total = #cards * w + (#cards - 1) * gap
+	local barH = Config.Cutscenes.Letterbox
+	local vp = s.cam.ViewportSize
+	-- fit the row on narrow / short screens, but never below 0.875 (the label stays readable)
+	local room = vp.Y * (1 - barH - 0.57) - 14 -- from under the title (ends at 0.55) to above the bar
+	local scale = math.clamp(math.min(vp.X * 0.94 / total, room / (h + 10)), 0.875, 1)
+	local holder = UI.new("Frame", { Name = "RewardCards", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1 - barH, -14), Size = UDim2.fromOffset(total, h + 10), ZIndex = 7, Parent = s.gui }, {
+		UI.new("UIScale", { Scale = scale }),
+	})
+	task.spawn(function()
+		for i, c in ipairs(cards) do
+			if s.done or not holder.Parent then
+				return
+			end
+			local col = cols[i] or cols[1]
+			local card = UI.new("Frame", { Name = "Card" .. i, BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset((i - 1) * (w + gap) + w / 2, h / 2), Size = UDim2.fromOffset(w, h), ZIndex = 7, Parent = holder }, {
+				UI.new("UICorner", { CornerRadius = UDim.new(0, 18) }),
+				UI.new("UIStroke", { Color = CE.Outline, Thickness = 3, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+				UI.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.82, 0.82, 0.82)) }),
+			})
+			UI.new("TextLabel", { Name = "Icon", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.05), Size = UDim2.fromScale(1, 0.5), Font = Enum.Font.FredokaOne, TextScaled = true, Text = c[1], TextColor3 = Color3.new(1, 1, 1), ZIndex = 8, Parent = card })
+			UI.new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.new(0, 6, 0.55, 0), Size = UDim2.new(1, -12, 0.41, 0), Font = Enum.Font.FredokaOne, TextScaled = true, TextWrapped = true, Text = c[2], TextColor3 = Color3.new(1, 1, 1), ZIndex = 8, Parent = card }, {
+				UI.new("UITextSizeConstraint", { MinTextSize = 14, MaxTextSize = s.phone and 18 or 22 }),
+				UI.new("UIStroke", { Thickness = 2, Color = CE.Outline }),
+			})
+			if UI.addLip then
+				UI.addLip(card, CE.Outline, 4)
+			end
+			if not s.calm then
+				local sc = UI.new("UIScale", { Scale = 0.2, Parent = card })
+				TweenService:Create(sc, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			end
+			s:sound("Pop", 0.6)
+			if not s:wait(CE.PopEvery) then
+				return
+			end
+		end
+	end)
+	return holder
+end
+
 function Cutscenes3.party(d)
 	local TE = Content.Endgame
 	local smart = d.kind == "smart"
 	local cf = rootCF()
 	local center = cf and cf.Position or Vector3.new(0, 5, 0)
-	local s = Cine.begin({ phoneScale = 0.75 })
+	local cardsF
+	local s = Cine.begin({
+		phoneScale = 0.75,
+		onDone = function()
+			if cardsF then
+				cardsF:Destroy()
+			end
+		end,
+	})
 	s:sound(smart and "Fanfare" or "GoofyHorn", 0.7)
 	s:orbit(center, 26, 14, 0, 220, s:t(5.5))
 	s:title(smart and TE.SmartTitle or TE.ChaosTitle, smart and Color3.fromRGB(255, 215, 60) or Color3.fromRGB(255, 90, 200), smart and TE.SmartSub or TE.ChaosSub)
@@ -285,7 +351,10 @@ function Cutscenes3.party(d)
 		else
 			s:flash(colors[(i % #colors) + 1], 0.25) -- disco
 		end
-		if i == 3 then
+		if i == 3 and Config.UIPassEnding and Config.UIPassEnding.RewardCards then
+			cardsF = rewardCards(s, d, smart)
+			s:sound("Applause", 0.5)
+		elseif i == 3 then
 			local line = string.format(TE.Reward, tonumber(d.coins) or 0, tonumber(d.prestige) or 0)
 			if d.trophy then
 				local nm = Content.Cosmetics.Names[d.trophy] or { "", "" }

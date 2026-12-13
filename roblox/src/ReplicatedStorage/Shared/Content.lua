@@ -3032,6 +3032,15 @@ Content.StreetLife = {
 	BusStop = "🚌 Bus stop",
 }
 
+-- UI review D (Dec 13): the ending party reward cards (Client/Cutscenes3.lua)
+Content.UIPassEnding = {
+	CoinsIcon = "🪙",
+	Coins = "+%d coins",
+	PrestigeIcon = "⭐",
+	Prestige = "Prestige %d",
+	TrophyNew = "New: %s", -- the trophy's name (its icon comes from Content.Cosmetics.Names)
+}
+
 -- UI pass (Dec 13)
 Content.UIPass = {
 	Close = "X", -- the close button on the Brainville Times papers (the ✕ symbol shows as a box in these fonts)

@@ -476,6 +476,18 @@ Config.Cosmetics = {
 Config.Endgame = {
 	Coins = 1000,
 }
+-- UI review D (Dec 13): the ending party shows its rewards as big colourful cards that pop in one by one
+-- (Client/Cutscenes3.lua party). false = the old caption line on the black bar.
+Config.UIPassEnding = {
+	RewardCards = true,
+	CardSize = { 190, 140 }, -- PC (width, height in px)
+	CardSizePhone = { 150, 110 }, -- phones
+	Gap = 14, -- px between cards
+	PopEvery = 0.35, -- seconds between cards popping in
+	Smart = { Color3.fromRGB(255, 200, 60), Color3.fromRGB(70, 150, 255), Color3.fromRGB(255, 170, 40) }, -- coins, prestige, trophy
+	Chaos = { Color3.fromRGB(255, 90, 190), Color3.fromRGB(70, 220, 130), Color3.fromRGB(180, 110, 255) },
+	Outline = Color3.fromRGB(25, 20, 40), -- the soft dark outline and lip
+}
 Config.Meteors = {
 	Minute = 30, -- every hour at :30 (UTC)
 	Minutes = 10, -- for 10 minutes
