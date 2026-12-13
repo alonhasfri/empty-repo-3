@@ -405,7 +405,11 @@ Net.on("scroll_swipe", function(player)
 		return { ok = false }
 	end
 	sess.lastSwipe = now
-	BrainService.lose(player, 0.25, "scroll")
+	-- vacation feature #1 (ALWAYS on, not behind a flag): Roblox's Aug 2026 rule bans rewards for an endless
+	-- feed, so a swipe pays nothing (no brain cells, no quest progress). Brainrot Rush rounds pay instead.
+	if Config.FeedPays == true then
+		BrainService.lose(player, 0.25, "scroll")
+	end
 	return { ok = true }
 end)
 

@@ -885,6 +885,11 @@ H.resettutorial = function(actor, target)
 	Net.send(target, "tutorialReset", {})
 	return "Tutorial reset for " .. target.Name .. "."
 end
+-- vacation feature #1: today's Brainrot Rush count and the rest card start over (testing the soft cap)
+H.rushreset = function(_actor, target)
+	require(script.Parent.RushService).reset(target)
+	return "Rush rounds reset for " .. target.Name .. "."
+end
 H.bringall = function(actor)
 	local root = actor.Character and actor.Character:FindFirstChild("HumanoidRootPart")
 	if not root then

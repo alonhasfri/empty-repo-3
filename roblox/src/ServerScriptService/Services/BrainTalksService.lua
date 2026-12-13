@@ -122,8 +122,10 @@ Net.on("talks_act", function(player, d)
 			result = { kind = "missed", msg = T.Missed }
 		else
 			x.streak = math.min(x.streak + 1, CB.StreakMax)
-			BrainService.stress(player, -CB.SkipRotCalm)
-			result = { kind = "dodged", msg = T.Dodged }
+			if Config.FeedPays == true then -- vacation feature #1: the feed pays nothing (Roblox Aug 2026 rule)
+				BrainService.stress(player, -CB.SkipRotCalm)
+			end
+			result = { kind = "dodged", msg = Config.FeedPays == true and T.Dodged or T.DodgedFree }
 		end
 	elseif action == "watch" then
 		if now - clip.shownAt < CB.WatchSeconds - 0.3 then
@@ -132,10 +134,16 @@ Net.on("talks_act", function(player, d)
 		x.lastAction = now
 		if clip.smart then
 			local bonus = 1 + x.streak * CB.StreakBonus
-			BrainService.stress(player, -CB.StressDrop * bonus)
-			BrainService.gain(player, CB.GainPoints * bonus, "braintalks")
+			if Config.FeedPays == true then -- vacation feature #1: watching pays nothing now; Focus Rush rounds pay
+				BrainService.stress(player, -CB.StressDrop * bonus)
+				BrainService.gain(player, CB.GainPoints * bonus, "braintalks")
+			end
 			x.streak = math.min(x.streak + 1, CB.StreakMax)
-			result = { kind = "learned", msg = T.Learned }
+			result = { kind = "learned", msg = Config.FeedPays == true and T.Learned or T.LearnedFree }
+		elseif Config.FeedPays ~= true then
+			-- vacation feature #1: no rewards and no penalties in the feed any more
+			x.streak = 0
+			result = { kind = "warned", msg = T.RotFree }
 		elseif not x.warned then
 			-- warn before any penalty: the first brainrot watched each session is free
 			x.warned = true

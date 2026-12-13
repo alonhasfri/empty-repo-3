@@ -16,6 +16,11 @@ local CQ = Config.Quests
 local TQ = Content.Quests
 local QuestService = {}
 
+local FEED_QUEST = { scroll = true, braintalks = true } -- vacation feature #1
+local function rushOn(): boolean
+	return Config.Features.BrainrotRush == true
+end
+
 local function today(): number
 	return math.floor(os.time() / 86400)
 end
@@ -34,6 +39,12 @@ local function ensure(data)
 		-- vacation checks: switching paths on the same day gives new quests, but they don't pay again
 		local sameDay = typeof(q) == "table" and q.day == today()
 		local pool = table.clone(poolFor(data))
+		-- vacation feature #1: feeds pay nothing; these quests count Rush rounds, so they only exist while Rush is on
+		for i = #pool, 1, -1 do
+			if FEED_QUEST[pool[i].key] and not rushOn() then
+				table.remove(pool, i)
+			end
+		end
 		local list = {}
 		for _ = 1, math.min(CQ.PerDay, #pool) do
 			local pick = table.remove(pool, math.random(1, #pool))
@@ -43,8 +54,15 @@ local function ensure(data)
 	end
 	-- a quest that was removed from the game (1.9.4: brain bits) can never finish: drop it
 	for i = #data.quests.list, 1, -1 do
-		if not TQ.Text[data.quests.list[i].key] then
+		local it = data.quests.list[i]
+		if not TQ.Text[it.key] then
 			table.remove(data.quests.list, i)
+		elseif FEED_QUEST[it.key] then
+			if not rushOn() then
+				table.remove(data.quests.list, i) -- vacation feature #1: swipes can't finish it any more
+			else
+				it.goal = math.min(tonumber(it.goal) or 0, Config.Rush.QuestGoal) -- an old "swipe 10" becomes "2 rounds"
+			end
 		end
 	end
 	return data.quests

@@ -866,6 +866,7 @@ Config.Features = {
 	Comments = true,
 	Scroller = true,
 	BrainTalks = true, -- 1.9 smart scroll (Gain)
+	BrainrotRush = false, -- vacation feature #1 (Dec 13, UNTESTED): 30 s Brainrot Rush / Focus Rush rounds (RushService.lua). See Config.Rush
 	Zones = true,
 	Library = true,
 	Theater = true,
@@ -960,6 +961,7 @@ Config.Commands = {
 	crossroads = { min = 1, cat = "Players", label = "🧪 Replay Genius pop-up", target = true, selfBelow = 3 },
 	sweep = { min = 1, cat = "Players", label = "🧪 Bug sweep (opens every screen)", target = true, selfBelow = 3 }, -- 1.9.4
 	resettutorial = { min = 3, cat = "Players", label = "Reset Tutorial", target = true },
+	rushreset = { min = 1, cat = "Players", label = "Reset Rush Rounds", target = true, selfBelow = 3 }, -- vacation feature #1: clears today's Rush count + rest card
 	bringall = { min = 3, cat = "Server", label = "Bring Everyone" },
 	muteall = { min = 3, cat = "Server", label = "Mute Everyone (not staff)" },
 	unmuteall = { min = 3, cat = "Server", label = "Unmute Everyone" },
@@ -1377,6 +1379,35 @@ Config.Styles = {
 }
 
 -- 1.9 BrainTalks: the smart scroll for Gain players (BrainTalksService.lua checks everything)
+-- vacation feature #1 (Dec 13): Roblox's Aug 2026 rule = no rewards for an endless feed. These two switches
+-- are ALWAYS on (not behind Config.Features.BrainrotRush): BrainTok swipes and BrainTalks clips pay nothing
+-- (no brain cells, no stress change, no quest progress). Rewards come only from short Rush rounds with an end.
+Config.FeedPays = false -- never set this back to true on the live game
+Config.Rush = {
+	Seconds = 30, -- one round
+	Grace = 4, -- lag allowance before the server closes the round by itself
+	HowToSeconds = 3, -- the very first round ever shows a 3 s picture how-to before the clock starts
+	MinTapGap = 0.3, -- seconds between taps the server accepts (no auto-clickers)
+	MaxTaps = 100, -- per round
+	-- Lose (and animals): Lose points, paid ONCE at the end, compounded like one point at a time
+	LosePointsPerHit = 1.0,
+	LoseRoundMax = 42, -- a perfect round; 0.978^42 ~ -60% of your cells
+	-- Gain: normal BrainService.gain points (Gain multipliers still apply)
+	GainPointsPerHit = 0.25,
+	GainRoundMax = 6,
+	GainStressPerHit = 1.5,
+	GainStressMax = 25,
+	Combo = { { from = 10, mult = 1.5 }, { from = 5, mult = 1.25 }, { from = 0, mult = 1 } }, -- highest first
+	AnimalMult = 1, -- animals earn the same as humans
+	RestEvery = 4, -- rounds in a row before the "Go outside?" card
+	RestSeconds = 15,
+	InRowGap = 60, -- a break longer than this (seconds) starts a new "in a row" count
+	DailyFullRounds = 15, -- after this many rounds today, rounds pay SoftCapMult (shown before you start)
+	SoftCapMult = 0.5,
+	FeedEndAfter = 25, -- swipes per open before the free feed shows its end card
+	QuestGoal = 2, -- daily quests "scroll" / "braintalks" become "finish 2 rounds"
+}
+
 Config.BrainTalks = {
 	SmartChance = 0.45, -- chance the next clip is a smart talk (otherwise brainrot)
 	WatchSeconds = 4, -- you must watch this long before "Watch" counts
@@ -1669,8 +1700,9 @@ Config.Quests = {
 	Coins = 30, -- per finished quest
 	AllBonus = 100, -- for finishing all 3
 	Pools = {
-		Gain = { { key = "library", goal = 3 }, { key = "job", goal = 2 }, { key = "braintalks", goal = 3 }, { key = "theater", goal = 2 }, { key = "golden", goal = 1 }, { key = "conversation", goal = 6 } },
-		Lose = { { key = "clickbait", goal = 5 }, { key = "scroll", goal = 10 }, { key = "comment", goal = 3 }, { key = "steal", goal = 2 }, { key = "losejob", goal = 1 }, { key = "golden", goal = 1 } },
+		-- vacation feature #1: "braintalks" / "scroll" now count Rush rounds (QuestService drops them while Rush is off)
+		Gain = { { key = "library", goal = 3 }, { key = "job", goal = 2 }, { key = "braintalks", goal = 2 }, { key = "theater", goal = 2 }, { key = "golden", goal = 1 }, { key = "conversation", goal = 6 } },
+		Lose = { { key = "clickbait", goal = 5 }, { key = "scroll", goal = 2 }, { key = "comment", goal = 3 }, { key = "steal", goal = 2 }, { key = "losejob", goal = 1 }, { key = "golden", goal = 1 } },
 		Animal = { { key = "golden", goal = 1 }, { key = "animal", goal = 3 } },
 	},
 }

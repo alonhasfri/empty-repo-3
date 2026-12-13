@@ -435,10 +435,59 @@ Content.Videos = {
 	{ key = "juice", title = "rating juice boxes by straw noise", creator = "@sipsip", likes = "300K" },
 }
 
+-- vacation feature #1 (Dec 13): Brainrot Rush (Lose) / Focus Rush (Gain) / picture Rush (animals).
+-- Feeds pay nothing; a 30 s round with a clear end pays once. Client/Rush.lua + Services/RushService.lua.
+Content.Rush = {
+	LoseButton = "⚡ BRAINROT RUSH · 30 s",
+	GainButton = "🎯 FOCUS RUSH · 30 s",
+	LoseHow = "Tap the DUMBEST clip!",
+	GainHow = "Tap the SMART talk!",
+	FreeFeed = "Swiping is just for fun (0 🧠)",
+	FreeTalks = "Browsing is just for fun (0 🧠). Rounds pay.",
+	FeedEnd = "You reached the end of BrainTok 🙃",
+	FeedEndRush = "You reached the end of BrainTok 🙃 Try a Rush?",
+	TalksEnd = "That's all the talks for now 📚",
+	LoseResult = "BRAIN MELTED: %d%%!",
+	GainResult = "FOCUS: %d%%!",
+	Combo = "COMBO ×%d 🔥",
+	BestCombo = "Best combo: ×%d",
+	Hits = "%d right · %d wrong",
+	LosePay = "🧠 −%s brain cells",
+	GainPay = "🧠 +%s brain cells · 😌 −%d stress",
+	NoPay = "No hits this time. Nothing changes.",
+	Again = "Again",
+	Outside = "Go outside 🚶",
+	Rest = { Lose = "Go outside? 🌤", Gain = "Take a walk? 🌳", Animal = "🌤 🚪" },
+	RestSub = "Rush rounds rest for %d s. Try something else!",
+	RestWait = "Again in %d s",
+	SoftCap = "Tired thumbs: rounds give half until tomorrow.",
+	RoundsToday = "Rounds today: %d / %d full",
+	Starting = "Ready…",
+	TimeUp = "TIME!",
+	Off = "Rush rounds are turned off right now.",
+	Busy = "Finish the round you're in first.",
+	Resting = "Take a short break first (%d s).",
+	NotYours = "This round isn't for your path.",
+	Loading = "Loading…",
+	TooFast = "Too fast!",
+	GoOutsideApps = { { key = "clickbait", text = "📰 ClickNews" }, { key = "comments", text = "💬 Comments" }, { key = "road", text = "🛣 Brain Road" } },
+	GoOutsideGain = { { key = "library", text = "📚 eBooks" }, { key = "jobs", text = "💼 Jobs" }, { key = "road", text = "🛣 Brain Road" } },
+	-- animals: pictures only. good = the fun one to tap; bad = the two boring ones
+	AnimalPics = {
+		dog = { good = { "🎾", "🦴", "🥩", "🐿" }, bad = { "📚", "🧮", "📐", "🧾", "🖊" } },
+		fly = { good = { "🍌", "🍎", "🍉", "🍯" }, bad = { "🧼", "📏", "🧽", "🪥", "🧴" } },
+		worm = { good = { "🍂", "🍃", "🥬", "🍄" }, bad = { "🧱", "🔩", "🪨", "🔧", "⚙" } },
+	},
+	AnimalUse = { octopus = "dog", mouse = "dog", bee = "fly", tardigrade = "worm", microbe = "worm" }, -- other animals use the nearest set
+	AnimalHow = "👆 🎾",
+	AnimalPay = "🧠💧💧💧",
+	Updates = "Brainrot Rush: BrainTok swipes are just for fun now. Play 30-second Rush rounds instead (Focus Rush on the Gain path).",
+}
+
 -- 1.9 BrainTalks: the smart scroll for Gain players. Spot the smart talks, skip the brainrot.
 Content.BrainTalks = {
 	Title = "🎓 BrainTalks",
-	Intro = "Skip the brainrot ⏭, watch the smart talks 👀. Smart talks calm you down fast and build a 🔥 focus streak. Watching brainrot costs a little brain power (you get one warning first).",
+	Intro = "Skip the brainrot ⏭, watch the smart talks 👀 and build a 🔥 focus streak. Browsing is just for fun: brain cells come from rounds with an end.", -- vacation feature #1
 	Skip = "⏭ Skip",
 	Watch = "👀 Watch",
 	Watching = "Watching… %d",
@@ -454,6 +503,10 @@ Content.BrainTalks = {
 	Learned = "🧠 You learned something! Stress down, brain cells up.",
 	Warning = "⚠️ That was brainrot! This time is free. Next time it costs a little brain power and adds stress.",
 	Rotted = "😵 Brainrot watched. A little brain power lost, stress up. Streak reset.",
+	-- vacation feature #1: the feed pays nothing now (Roblox rule); these lines say so honestly
+	DodgedFree = "⏭ Brainrot dodged! Streak +1 (just for fun)",
+	LearnedFree = "🧠 Nice talk! (Browsing is just for fun now. Focus Rush rounds pay.)",
+	RotFree = "😵 That was brainrot! Streak reset.",
 	Smart = {
 		{ icon = "🐙", scene = "octopus", title = "Why octopuses have nine brains (kind of)", creator = "Dr. Inkwell" },
 		{ icon = "🌋", scene = "volcano", title = "How volcanoes build new islands", creator = "Prof. Magma" },
@@ -2287,12 +2340,12 @@ Content.Quests = {
 		library = "📚 Answer %d library books",
 		job = "💼 Finish %d work shifts",
 		-- (quickplay removed in 1.9.6: an old quest without a text is dropped by QuestService)
-		braintalks = "🎓 Watch %d BrainTalks",
+		braintalks = "🎯 Finish %d Focus Rush rounds", -- vacation feature #1 (feeds pay nothing; rounds do)
 		theater = "🎬 Watch %d Jack B movies",
 		golden = "🌟 Grab %d Golden Brain",
 		conversation = "💬 Pick %d answers in conversations",
 		clickbait = "📰 Click %d clickbait headlines",
-		scroll = "📱 Swipe %d BrainTok videos",
+		scroll = "⚡ Finish %d Brainrot Rush rounds", -- vacation feature #1
 		comment = "💬 Post %d dumb comments",
 		steal = "🎮 Play Steal A %d times",
 		losejob = "🤡 Finish %d joke job",
