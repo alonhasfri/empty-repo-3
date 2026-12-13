@@ -138,8 +138,9 @@ local function standPicker()
 		UI.new("UIGridLayout", { CellSize = UDim2.new(0.47, 0, 0, 90), CellPadding = UDim2.new(0.03, 0, 0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	for i, key in ipairs(TA.StandOrder) do
-		local part = workspace:FindFirstChild("Station_" .. key, true)
-		if part and part:IsA("BasePart") then
+		-- vacation checks: with streaming a far stand isn't loaded; its shared position is used instead
+		local part = Streaming.findPart("Station_" .. key)
+		if part then
 			bigIcon(grid, TA.StandIcons[key], i, Color3.fromRGB(255, 230, 245), function()
 				m.close()
 				AnimalUI.trail(part.Position.X, part.Position.Z)

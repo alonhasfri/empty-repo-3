@@ -16,7 +16,7 @@ local CN = Config.NpcReact
 local TN = Content.NpcReact
 
 local npcs = {} -- list of { model, head }
-local said = {} -- [model] = os.clock() of the last line
+local said = setmetatable({}, { __mode = "k" }) -- [model] = os.clock() of the last line (weak: unloaded NPCs are forgotten)
 local bags = {} -- [mood] = shuffled list
 local lastAny = 0
 

@@ -61,7 +61,7 @@ local function apply(dumb: boolean)
 				l.Text = original
 			end
 		end
-		flipped = {}
+		table.clear(flipped) -- (same table: keeps its weak mode when streaming is on)
 	end
 end
 
@@ -78,6 +78,22 @@ task.spawn(function()
 			pcall(apply, dumb)
 		end
 	end
+end)
+
+-- vacation checks (streaming): signs that load later are flipped at once, not on the next 30 s rescan.
+-- (Labels that unload are gone for good; their reloaded copy is a new label with the real text.)
+task.spawn(function()
+	local Streaming = require(ReplicatedStorage.Shared.Streaming)
+	if not Streaming.enabled() then
+		return
+	end
+	setmetatable(flipped, { __mode = "k" })
+	Streaming.onAdded(workspace, function(d)
+		if isDumb and d:IsA("TextLabel") and d.Parent and not flipped[d] and hasArrow(d.Text) and (d:FindFirstAncestorWhichIsA("SurfaceGui") or d:FindFirstAncestorWhichIsA("BillboardGui")) then
+			flipped[d] = d.Text
+			d.Text = flip(d.Text)
+		end
+	end)
 end)
 
 return DumbSigns

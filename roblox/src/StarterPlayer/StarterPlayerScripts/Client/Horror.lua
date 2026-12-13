@@ -52,9 +52,15 @@ end)
 
 -- the folder is built a moment after the server starts
 task.spawn(function()
-	workspace:WaitForChild("AverageNotes", 30)
+	local notes = workspace:WaitForChild("AverageNotes", 30)
 	task.wait(1)
 	Remote.call("horror_state")
+	-- vacation checks (streaming): notes far away load later; give them the right look and prompt then
+	local Streaming = require(ReplicatedStorage.Shared.Streaming)
+	if notes and Streaming.enabled() then
+		local again = Streaming.debounce(refreshNotes, 0.5)
+		notes.ChildAdded:Connect(again)
+	end
 end)
 
 -- Sightings: from stage 1, now and then he stands far away for a few seconds

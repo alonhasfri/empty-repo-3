@@ -68,8 +68,8 @@ function Streaming.setMode(m: Instance?, mode: string)
 	end)
 end
 
-local function atomicFor(prompt: Instance)
-	local m = prompt:FindFirstAncestorOfClass("Model")
+local function atomicFor(child: Instance)
+	local m = child:FindFirstAncestorOfClass("Model")
 	if not m or marked[m] or Players:GetPlayerFromCharacter(m) then
 		return
 	end
@@ -108,7 +108,8 @@ local function maybeSpot(d: Instance)
 end
 
 local function look(d: Instance)
-	if d:IsA("ProximityPrompt") then
+	-- a model with a prompt (station, door, exhibit) or a townsperson (Humanoid) loads in one piece
+	if d:IsA("ProximityPrompt") or d:IsA("Humanoid") then
 		atomicFor(d)
 	else
 		maybeSpot(d)
@@ -147,7 +148,7 @@ function Streaming.startServer()
 	end)
 	-- things built later (homes, events, the castle route, new stations)
 	workspace.DescendantAdded:Connect(function(d)
-		if d:IsA("ProximityPrompt") or d:IsA("BasePart") then
+		if d:IsA("ProximityPrompt") or d:IsA("Humanoid") or d:IsA("BasePart") then
 			task.defer(look, d)
 		end
 	end)

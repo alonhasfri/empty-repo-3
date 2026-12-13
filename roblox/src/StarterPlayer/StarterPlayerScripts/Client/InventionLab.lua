@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks
 local Content = require(ReplicatedStorage.Shared.Content)
 local UI = require(script.Parent.UI)
 local Remote = require(script.Parent.Remote)
@@ -115,7 +116,10 @@ end
 
 -- the arrival reveal (~5 s, ~3.8 s on phones)
 local function reveal(key: string, arrive: Vector3)
-	local target = exhibit(key)
+	-- vacation checks (streaming): the exhibit may still be loading right after the teleport (waits ≤ 3 s, only then)
+	local target = Streaming.waitUntil(function()
+		return exhibit(key)
+	end, 3)
 	local s = Cine.begin({
 		phoneScale = 0.75,
 		onDone = function()
