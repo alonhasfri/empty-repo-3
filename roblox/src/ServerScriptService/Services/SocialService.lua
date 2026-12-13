@@ -465,6 +465,7 @@ ACT.experiment = {
 ---------------------------------------------------------------------
 local queues = {} -- [act][roleKey] = { player... }
 local inSession = {} -- [player] = session
+local socialNext = {} -- vacation fixes: [player] = os.clock() when the next Vs activity may start
 local sessions = {} -- [id] = session
 local nextId = 0
 
@@ -610,6 +611,7 @@ local function runSession(sess)
 		local p = sess.players[role]
 		if p then
 			inSession[p] = nil
+			socialNext[p] = os.clock() + 20 -- vacation fixes: a short break between activities
 		end
 	end
 	sessions[sess.id] = nil
@@ -678,6 +680,9 @@ Net.on("social_join", function(player, d)
 	if inSession[player] then
 		return { ok = false, msg = "You're already in an activity." }
 	end
+	if (socialNext[player] or 0) > os.clock() then -- vacation fixes: two players could farm ~2.5 brain points a second
+		return { ok = false, msg = "⏳ Take a short break first." }
+	end
 	local ok, why = eligible(player, actKey, roleKey)
 	if not ok then
 		return { ok = false, msg = why }
@@ -739,6 +744,10 @@ Net.on("sued_accept", function(player)
 	local ok, why = eligible(player, "courtroom", "b")
 	if not ok then
 		return { ok = false, msg = why }
+	end
+	-- vacation fixes: this skipped the "already in an activity" and break checks (two sessions at once, both paid)
+	if inSession[player] or BrainService.blocked(player) or (socialNext[player] or 0) > os.clock() then
+		return { ok = false }
 	end
 	removeFromQueues(player)
 	table.insert(queues.courtroom.b, player)
@@ -971,6 +980,7 @@ function SocialService.start()
 		removeFromQueues(p)
 		inSession[p] = nil
 		journalNext[p] = nil
+		socialNext[p] = nil
 	end)
 	task.spawn(function()
 		while true do
