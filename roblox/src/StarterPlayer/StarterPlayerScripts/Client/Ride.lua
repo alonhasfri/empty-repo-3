@@ -281,6 +281,24 @@ end
 ---------------------------------------------------------------------
 -- pickup: drive up, board, drive off
 ---------------------------------------------------------------------
+-- vacation fixes: cancel the "walk to the bus door" order (after arriving you kept walking for seconds)
+local function stopWalk()
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if hum and hrp then
+		hum:MoveTo(hrp.Position)
+	end
+end
+
+-- vacation fixes: a ride cut short (death, another cutscene) left the bus parked with its engine running
+local function dropVehicle(s)
+	if s and s.vehicle then
+		s.vehicle.model:Destroy()
+		s.vehicle = nil
+	end
+end
+
 local function root(): BasePart?
 	local c = player.Character
 	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -366,6 +384,7 @@ local function pickup(d)
 		return
 	end
 	Cine.hideChar(true)
+	stopWalk() -- vacation fixes: you're on the bus now
 	setDoor(v, false)
 	if not s:wait(0.35) then
 		return
@@ -389,12 +408,11 @@ local function dropoff(d)
 	local s = scene
 	scene = nil
 	waitingEnd = false
+	dropVehicle(s)
+	stopWalk()
 	if not s or s.done then
 		Cine.hideChar(false)
 		return
-	end
-	if s.vehicle then
-		s.vehicle.model:Destroy()
 	end
 	s:unfollow()
 	if d.missed then
@@ -448,6 +466,9 @@ Remote.on("rideEnd", function(d)
 	if waitingEnd or (scene and not scene.done) then
 		dropoff(d)
 	else
+		dropVehicle(scene)
+		scene = nil
+		stopWalk()
 		Cine.hideChar(false)
 	end
 end)
@@ -455,6 +476,7 @@ end)
 -- safety: never leave you invisible
 player.CharacterAdded:Connect(function()
 	if scene then
+		dropVehicle(scene)
 		scene:finish(true)
 		scene = nil
 	end
