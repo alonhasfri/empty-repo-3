@@ -117,7 +117,7 @@ Sources: [GamesRadar](https://www.gamesradar.com/games/simulation/roblox-takes-d
 ## Fair money (follows the rules)
 
 **Must-do first:**
-- **Fix the Store contradiction:** the "VIP Library Card" sells +10% brain cells while the Store says "passes never buy brain cells". Make it cosmetic, or a clearly labelled time-saver, and change the text.
+- **Correction (round 3):** the VIP Library Card was already made cosmetic in batch 2, so it is fine. The real problem is the **"BUY BRAIN" pass** (R$5): its text says "a dunce cap, that's it", but it also takes away 10 billion brain cells, which is progress on the Lose path (`ShopService.lua:35`). The Golden Skip pass takes 1 billion. Fix: set `cellsLost = 0` on both.
 - **Before any paid random item ever:** Roblox tightened the rules on May 26, 2026 (exact odds adding up to 100%, shown before buying, updated live during boosts). Several countries ban paid random items, so the game must check `PolicyService` and offer a fixed-price option. Today the fortune teller and Daily Spin are free, which is fine.
 
 **Good ideas:**
@@ -396,3 +396,40 @@ Each design has its own risks and open questions at the end. Read those before b
 - Learning on Roblox report: https://kidscreen.com/?p=210468
 - Automatic translation results: https://devforum.roblox.com/t/automatic-translation-experiment-results-and-next-steps/3878129
 - Roblox Q3 2025 results (regional growth): https://www.sec.gov/Archives/edgar/data/1315098/000131509825000326/ex991-q32025shareholderl.htm
+
+---
+
+# Round 3 (Dec 13, 2026)
+
+Two new files in `docs/vacation/designs/`:
+
+## 6. Rules check: [6-policy-audit.md](designs/6-policy-audit.md)
+The whole game (1.9.8) was checked against Roblox's 2025-2026 rules. There are 14 findings.
+- **Must-fix: feeds that pay for scrolling or watching.** BrainTok swipes, BrainTalks clips and the "swipe 10 / watch 3" daily quests. This is the only thing that could get the game hidden from kids now. Design #1 fixes it.
+- **Must-fix: the BUY BRAIN pass sells progress.** It quietly takes 10 billion cells, which on the Lose path is progress, so a paid pass moves you forward. The Golden Skip pass takes 1 billion. Fix: set both to 0. This is a one-line change each, and it's honest money.
+- **Should-fix content:**
+  - the "Extra Loud Death" pass name
+  - a joke ad that parodies dating spam ("lonely odd SOCKS near you")
+  - joke ads with a 🎰 slot machine and "YOU WON"
+  - free "BUY NOW" joke stands that need a bigger "FREE · JOKE" label
+  - horror being "Spooky" by default (make it opt-in)
+- **Should-fix privacy:**
+  - deleting a player's data leaves their name on the inventor statue and on the leaderboards
+  - homes are open to visitors by default
+  - unused code that could show real friends' names to everyone should be deleted
+- **Safe already:**
+  - no paid random items (the spin, fortune and fountain are free, with odds shown)
+  - price and effect are shown before every purchase
+  - no typing for players
+  - no ads, no outside links, no romance, no real brands
+- My round 1 doc said the VIP Library Card sells brain cells. That was out of date: it was fixed in batch 2. Corrected above.
+
+## 7. Growth kit: [7-growth-kit.md](designs/7-growth-kit.md)
+Ready-to-paste and ready-to-click material for the game page:
+- **Title and description:** the recommended title is **"Lose or Gain a Brain Cell"**. The description is 952 characters and puts the search words first. Short Portuguese and Spanish versions are included.
+- **Thumbnails and icon:** 5 thumbnail briefs and an icon brief. Of the existing pictures, only `thumb1` shows real gameplay, and it still has the old warm red roofs, so new screenshots are better.
+- **Video and clips:** a 30-second gameplay video shot list, uploaded through Creator Hub. Roblox stopped showing YouTube videos on game pages in Sept 2026. Plus 10 TikTok/Shorts clip ideas.
+- **8-week calendar:** Saturday Brain Storms from Dec 19 to Feb 6, including "Snow-Brained" on Dec 26 and New Year on Jan 2, with a prize and an Event title for each week. The hourly meteor shower stands in until the Brain Storm is built.
+- **Phone steps:** what to click in a phone browser for thumbnails, Events, Standout Games, the content rating, automatic translation and the Friend Referral banner. Each step is marked [YOU] or [CLAUDE].
+- **Week-1 numbers to watch:** Roblox publishes no official targets. A 2025 third-party report puts the typical day-1 return at 8-11% (aim for 12%+) and median daily playtime at about 17 minutes.
+- **Note:** the game has no Friend Referral code yet, so the referral banner must wait until design #3 is built.
