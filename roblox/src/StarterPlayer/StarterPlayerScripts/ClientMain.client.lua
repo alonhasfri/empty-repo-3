@@ -56,6 +56,7 @@ local _WorldLabels = require(Client.WorldLabels) -- batch 3: one clean style for
 local _InventionLab = require(Client.InventionLab) -- batch 4: the Inventions Lab (runs on its own)
 local _MeteorHud = require(Client.MeteorHud) -- batch 4: Meteor Shower countdown (runs on its own)
 local _StormHud = require(Client.StormHud) -- vacation feature #4: weekly Brain Storm pill, checklist, board, shelf (runs on its own)
+local _ServerBrainHud = require(Client.ServerBrainHud) -- vacation feature #5: Server Brain pill, banner, sky brain (runs on its own)
 local _Konami = require(Client.Konami) -- batch 3: the secret code opens the castle path (runs on its own)
 local DoorChoice = require(Client.DoorChoice) -- batch 2 #9: the 3D Lose / Gain door scene
 Hud.doorScene = DoorChoice

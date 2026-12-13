@@ -188,3 +188,48 @@ this server), `stormstop`, `stormweek` (week number, prize, next start), `stormr
 Files: `Services/BrainStormService.lua` (new), `Client/StormHud.lua` (new), `CosmeticService.lua` (meteor hooks, 2 hats),
 `AdminService.lua` (4 commands), `Main.server.lua`, `ClientMain.client.lua`, `Config.lua` (`Config.BrainStorm`, 6 prize
 items, `Features.BrainStorm`, commands), `Content.lua` (`Content.BrainStorm`, prize names).
+
+---
+
+## 5. The Server Brain (`Config.Features.ServerBrain`, default OFF)
+
+What it does when ON: one shared meter per server, shown as a thin pill at the top (🌀 ━━●━━ 🧠). Gain rewards push it
+toward 🧠, Lose rewards and animal powers (Bark / Buzz / Dig) toward 🌀. Bigger teams count a bit less per player, so a
+small team still matters; the meter drifts back to the middle when nobody plays. At an end (and with at least 2
+active players, 2 of them on that side in the last 3 min) a 10 s countdown, then a 2.5-minute town event:
+🧠 Genius Hour (glowing idea orbs) or 🌀 Brainrot Storm (rubber ducks). Everyone can grab both: Gain small brain up,
+Lose small brain down, animals coins only, plus coins for humans. The winning side's own gains are ×1.2 during
+its event. It waits for the meteor shower to end. 15-minute cooldown after. A plaza board and the tap card show this
+week's global score (all public servers) and last week's winner. A floating pink↔blue brain over the plaza.
+
+**Not built:** flying cars, holograms, falling cosmetic ducks, the wobble, the "+1 🧠" float, the weather pause, a
+phone app (the tap card shows the same info), the "Duck Bin". **Check in Studio:** the board at (0, 7, -40) — it
+was guessed; move `Config.ServerBrain.BoardPos` if it stands inside something.
+
+Setup: admin `feature` command with `ServerBrain` (live) or `Config.lua`. Admin: `sbset` (e.g. 90 or -90),
+`sbgenius`, `sbstorm`, `sbend` (end + no cooldown).
+
+1. **Pill.** Feature ON, with a path: the pill shows under the meteor pill and doesn't cover it (iPhone 17 Pro + PC). It hides while a pop-up is open and before you pick a door.
+2. **Smart push.** `setpath Gain`, do Library / Quick Play: the dot moves right a little each 10 s. First push ever: toast "Your choices push the whole town's brain!" (once).
+3. **Silly push.** `setpath Lose`, clickbait / comments: the dot moves left. Dog (`setcells 1000000000`), press F (Bark) a few times: moves left. Pill's left icon becomes 🐶.
+4. **Not counted:** meteors, Golden Brains, event pickups, first wow don't move it.
+5. **Hold rule.** Alone in Studio: `sbset 99`, push once more: the meter stops at 95 and the tap card says "Need one more teammate…".
+6. **Event.** 2-player local server, both Gain, both push, `sbset 99` → countdown banner "🧠 GENIUS HOUR in 10…", then the event: blue orbs appear around town, banner with a timer, a slight cool tint. Grab orbs: Gain +coins & brain, Lose (`setpath Lose`) "Popped an idea", dog coins only. `sbstorm`: yellow ducks; same checks.
+7. **Meteor wait.** Start a countdown during the :30 meteor shower (or admin `meteors`): banner "Waiting for the meteor shower to end…".
+8. **Lighting.** During the event: `timeofday 22` then `timeofday 12` — after the event ends the look's own lighting comes back exactly (the tint is a separate effect that is removed). Go to the Moon/castle: no tint there. Effects slider at 0: no tint.
+9. **Cooldown.** After the event the bar is faded for 15 min and pushes don't count; tap card shows "Recharging". `sbend` clears it.
+10. **Low detail:** no floating sky brain.
+11. **Weekly score.** With DataStore access on, after ~2 min the board shows "🧠 N% vs 🌀 M%" (Studio uses STUDIO_ keys). No red errors if MemoryStore is unavailable.
+12. **Switch OFF:** pill, board, sky brain and pickups disappear within ~10 s; any running event ends.
+
+Files: `Services/ServerBrainService.lua` (new), `Client/ServerBrainHud.lua` (new), `BrainService.lua` (onPush hook,
+eventBoost), `AnimalService.lua` (power push), `AdminService.lua` (4 commands), `Main.server.lua`, `ClientMain.client.lua`,
+`Config.lua` (`Config.ServerBrain`, `Features.ServerBrain`, commands), `Content.lua` (`Content.ServerBrain`).
+
+---
+
+## Screen layout note (all features on at once)
+Top-centre column, from the top: goal line, meteor pill (~50), Server Brain pill (84), Server Brain banner (124),
+storm pill (118 — only around a storm), Starter chip (148 — first 4 minutes only), hint pill (180, 5 s at a time).
+The storm pill and the Server Brain banner can overlap if a town event happens during the weekly storm: check it,
+and move `StormHud` pill lower if needed.

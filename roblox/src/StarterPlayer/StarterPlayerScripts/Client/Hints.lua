@@ -91,8 +91,9 @@ UI.corner(chip, 13)
 UI.new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), Parent = chip })
 
 UI.onScale(function()
-	pill.Position = UDim2.new(0.5, 0, 0, UI.mockY(50))
-	chip.Position = UDim2.new(0.5, 0, 0, UI.mockY(84))
+	-- top-centre column (vacation features): meteor pill ~50, Server Brain 84, storm 116, Starter chip 148, hints 180
+	pill.Position = UDim2.new(0.5, 0, 0, UI.mockY(180))
+	chip.Position = UDim2.new(0.5, 0, 0, UI.mockY(148))
 end)
 
 local function textFor(key: string): string?
