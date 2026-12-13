@@ -42,6 +42,9 @@ local function remember(inst, prop: string, value)
 end
 
 local function dim(inst)
+	if inst:IsDescendantOf(workspace.CurrentCamera) then
+		return -- vacation fixes: short-lived local effects (bursts, the bus) piled up in the saved list forever
+	end
 	if inst:IsA("BasePart") and CollectionService:HasTag(inst, "FarSkyline") then
 		remember(inst, "LocalTransparencyModifier", 1) -- 1.8.1: shorten the fake skyline on slow phones
 		return

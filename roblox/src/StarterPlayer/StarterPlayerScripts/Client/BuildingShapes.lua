@@ -130,10 +130,24 @@ function DRESS.lowpoly(f, cf: CFrame, s: Vector3, i: number)
 end
 
 local blinkThread = nil
+local lastWanted = nil -- vacation fixes: the newest look asked for
+local retrying = false
 
 function BuildingShapes.apply(styleName: string, low: boolean)
 	local key = low and "low" or styleName
 	if key == current then
+		return
+	end
+	lastWanted = { styleName, low }
+	if #buildings() == 0 then
+		-- vacation fixes: the town isn't built yet (first player in a new server): try again in a few seconds
+		if not retrying then
+			retrying = true
+			task.delay(4, function()
+				retrying = false
+				BuildingShapes.apply(lastWanted[1], lastWanted[2])
+			end)
+		end
 		return
 	end
 	current = key
