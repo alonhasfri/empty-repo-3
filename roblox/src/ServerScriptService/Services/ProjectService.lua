@@ -63,6 +63,12 @@ end
 
 -- World firsts that have EVER happened (any player, any server). Used by 1.4:
 -- once anyone invents Space Travel, the Astronaut job unlocks for everybody.
+local testingNow = {} -- [player] = true during the 6 s test-day countdown (vacation checks)
+local prizeOffered = {} -- [player] = true while a Noble Prize pop-up is waiting for an answer (vacation checks)
+game:GetService("Players").PlayerRemoving:Connect(function(pl)
+	prizeOffered[pl] = nil
+	testingNow[pl] = nil
+end)
 local everInvented = {}
 function ProjectService.everInvented(key: string): boolean
 	return everInvented[key] == true
@@ -597,13 +603,14 @@ local function complete(player, p)
 		BrainService.awardBadge(player, "FirstInvented")
 		addStatue(player.UserId, player.DisplayName, p)
 	end
+	prizeOffered[player] = true -- vacation checks: the "refuse the prize" badge needs a real prize first
 	Net.send(player, "prize", { icon = p.icon, name = p.name, unlock = p.unlock, first = first })
 end
 
 Net.on("project_answer", function(player, d)
 	local data = DataService.get(player)
 	local step = steps[player]
-	if not data or not data.project or not step then
+	if not data or not data.project or not step or testingNow[player] then -- (vacation checks: not during test day)
 		return { ok = false }
 	end
 	steps[player] = nil
@@ -619,7 +626,9 @@ Net.on("project_answer", function(player, d)
 		-- test day: the whole server gets a countdown
 		Net.broadcast("announce", { text = "🚀 " .. player.DisplayName .. " is testing " .. p.icon .. " " .. p.name .. " at the Science Lab!", by = "Dr. Wrinkles" })
 		Net.broadcast("testDay", { name = p.name, icon = p.icon, by = player.DisplayName })
+		testingNow[player] = true -- vacation checks: a second answer during the 6 s countdown completed it twice
 		task.delay(6, function()
+			testingNow[player] = nil
 			if player.Parent then
 				complete(player, p)
 			end
@@ -646,6 +655,10 @@ MinigameService.handlers.project = function(player, round, _score, passed)
 end
 
 Net.on("prize_refuse", function(player)
+	if not prizeOffered[player] then
+		return { ok = false }
+	end
+	prizeOffered[player] = nil
 	BrainService.awardBadge(player, "RefusedPrize")
 	return { ok = true, msg = "You refused the Noble Prize. Like Perelman. Legendary." }
 end)

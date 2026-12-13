@@ -194,6 +194,7 @@ Config.Minigames = {
 	ThreeStars = 0.45, -- 1.9.3: goal reached within this share of the round = 3 stars
 	TwoStars = 0.75, -- ... this share = 2 stars, otherwise 1
 	AutoFinishDelay = 0.8, -- seconds the "Goal reached!" flash shows before the result
+	MaxOverPass = 3, -- vacation checks: the server counts at most this many points over the goal (anti-cheat)
 	BonusCoinsPerPoint = 1, -- extra coins for every point over the pass mark
 	JobBrainPoints = 2.5, -- 1.9.1 fun fixes: brain points for a good job shift (was 0.5: the most fun thing paid the least)
 	JobStress = 2, -- stress per shift (was 4)

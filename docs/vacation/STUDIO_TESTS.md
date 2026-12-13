@@ -175,3 +175,9 @@ Files: `Services/Rooms.lua` only, numbers in `Config.RoomPass` (OFF by default).
 - [ ] After you create a pass on Roblox and paste its ID into Config.GamePasses: its HUD button and Shop card show the **real** Robux price from Roblox, even if Config's `price` differs.
 - [ ] Buy a pass in Studio (test purchase): it's granted. A pass you already own doesn't show a HUD button.
 - [ ] If Roblox is slow to confirm a purchase, the pass is granted next time you join (the existing join check).
+
+## Anti-cheat part 3 (Dec 13)
+- [ ] Finish an invention: the Noble Prize pop-up appears, and "Refuse" still gives the "Perelman" badge. Without a prize pop-up, the refuse request does nothing.
+- [ ] Project test day (old step-by-step projects): answer the last question → the 6-second countdown → the invention completes **once** (one prize, one announcement).
+- [ ] Job and genius minigames: a normal win pays as before. The score counted is at most the goal +3 (`Config.Minigames.MaxOverPass`); a real player reaches about the goal anyway, because the round ends at the goal.
+- [ ] A Hoppr group ride where one rider leaves mid-ride: there are no errors, and the others arrive normally.

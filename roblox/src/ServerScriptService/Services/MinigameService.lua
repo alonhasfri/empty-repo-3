@@ -125,6 +125,9 @@ Net.on("mg_finish", function(player, d)
 	if tooFast or tooLate or impossible then
 		score = 0
 	end
+	-- vacation checks: rounds end the moment you reach the goal (plus a 0.8 s flash), so a real player
+	-- scores about the goal. A script could send the most the speed check allows and get a big bonus.
+	score = math.min(score, round.pass + (MG.MaxOverPass or 3))
 	local passed = score >= round.pass
 	local handler = MinigameService.handlers[round.context]
 	local result = handler and handler(player, round, score, passed) or {}

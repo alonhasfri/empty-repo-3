@@ -192,7 +192,7 @@ Net.on("ride_book", function(player, d)
 	task.delay(q.eta + CL.Ride.RideSeconds, function()
 		group.open = false
 		for _, rider in ipairs(group.riders) do
-			local rs = sess(rider)
+			local rs = rider.Parent and sess(rider) or {} -- vacation checks: don't re-create a session for a rider who left
 			rs.riding = false
 			rs.rideAt = os.clock() + CL.Ride.Cooldown
 			local rd = DataService.get(rider)

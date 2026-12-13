@@ -98,9 +98,9 @@ Also noticed: shadows are on and real trees force shadows on every part. Conside
 | 4 | Minigame scores: the server checks time and the maximum score (good), but a bot can still finish every round at the fastest allowed time, about 3× faster than a person (MEDIUM) | Suggested: a ~5 s wait between rounds |
 | 5 | Staff quiz: try all 4 answers and win (MEDIUM) | **FIXED** |
 | 6 | Testers could spawn Golden Brains for friends (MEDIUM) | **FIXED** (self only) |
-| 7 | The "Perelman" badge can be claimed by anyone at any time (LOW) | Suggested: only after a prize was offered |
+| 7 | The "Perelman" badge can be claimed by anyone at any time (LOW) | **FIXED (Dec 13)** |
 | 8 | The castle code is checked only on the phone (LOW, it's a secret, not loot) | OK as is |
-| 9 | Project test day could complete twice in a rare case (LOW) | Suggested fix in ProjectService |
+| 9 | Project test day could complete twice in a rare case (LOW) | **FIXED (Dec 13)** |
 | 10 | Position checks trust the player's position (normal for Roblox; nothing valuable depends on it) | OK |
 
 Still open from the last audit: Robux prices come from Config instead of Roblox; a game pass is granted without re-checking ownership; chat commands match the first name prefix (a moderator could hit the wrong player); admin logs are only in memory; the save "version" is never used.
@@ -228,7 +228,7 @@ Everything new in this round is **switched off by default**, except the cheat/sa
    - **A rock can't catch meteors.**
 
    **Still open (suggested):**
-   - Cap minigame bonus scores near the goal.
+   - ~~Cap minigame bonus scores near the goal.~~ **FIXED (Dec 13)**: at most the goal +3.
    - Only take over a save lock that's 70+ s old.
    - Wait for leave-saves at shutdown.
    - Give the smart-ending reward at once.
