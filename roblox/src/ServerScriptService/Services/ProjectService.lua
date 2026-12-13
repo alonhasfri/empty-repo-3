@@ -541,6 +541,8 @@ Net.on("project_abandon", function(player)
 	return { ok = true, msg = "Project abandoned. The lab is quiet again." }
 end)
 
+local testingNow = {} -- vacation fixes: [player] = true during the 6 s test-day countdown
+
 Net.on("project_step", function(player)
 	local data = DataService.get(player)
 	if not data or not data.project then
@@ -548,6 +550,9 @@ Net.on("project_step", function(player)
 	end
 	if BrainService.blocked(player) then
 		return { ok = false, msg = BrainService.blocked(player) }
+	end
+	if testingNow[player] then -- vacation fixes: no new steps during the test-day countdown
+		return { ok = false, msg = "🚀 Test day is already counting down!" }
 	end
 	local p = projectByKey(data.project.key)
 	-- 1.9.1: research phases are real minigames (no quiz questions)
@@ -617,8 +622,13 @@ Net.on("project_answer", function(player, d)
 		-- test day: the whole server gets a countdown
 		Net.broadcast("announce", { text = "🚀 " .. player.DisplayName .. " is testing " .. p.icon .. " " .. p.name .. " at the Science Lab!", by = "Dr. Wrinkles" })
 		Net.broadcast("testDay", { name = p.name, icon = p.icon, by = player.DisplayName })
+		-- vacation fixes: test day used to be completable again and again during these 6 seconds
+		local proj = data.project
+		testingNow[player] = true
 		task.delay(6, function()
-			if player.Parent then
+			testingNow[player] = nil
+			local d = DataService.get(player)
+			if player.Parent and d and d.project == proj then
 				complete(player, p)
 			end
 		end)
