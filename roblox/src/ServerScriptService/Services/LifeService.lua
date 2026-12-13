@@ -396,6 +396,7 @@ Net.on("bank_state", function(player)
 		savings = b.savings,
 		rate = CL.Bank.SavingsRatePercent,
 		every = CL.Bank.InterestEverySeconds,
+		maxInterest = CL.Bank.MaxInterestPerTick, -- vacation fixes: shown on the bank screen
 		nextIn = b.lastTick == 0 and CL.Bank.InterestEverySeconds or nextIn,
 		hardLife = data.settings and data.settings.hardLife == true,
 		bill = CL.Bank.Bill,

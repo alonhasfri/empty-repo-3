@@ -979,7 +979,7 @@ function PhoneOS.bank()
 	local m = UI.modal(TL.Bank.Title, phoneOpts(Color3.fromRGB(40, 160, 120)))
 	whiteLabel(m.content, string.format(TL.Bank.Checking, r.checking), 1, { Font = Enum.Font.GothamBold, TextSize = UI.textSize(18) })
 	whiteLabel(m.content, string.format(TL.Bank.Savings, r.savings), 2, { Font = Enum.Font.GothamBold, TextSize = UI.textSize(18) })
-	whiteLabel(m.content, string.format(TL.Bank.Rate, r.rate, math.floor(r.every / 60)), 3, { TextColor3 = SOFT })
+	whiteLabel(m.content, string.format(TL.Bank.Rate, r.rate, math.floor(r.every / 60), r.maxInterest or 25), 3, { TextColor3 = SOFT })
 	local nextLabel = whiteLabel(m.content, "", 4, { TextColor3 = SOFT })
 	task.spawn(function()
 		local left = r.nextIn
