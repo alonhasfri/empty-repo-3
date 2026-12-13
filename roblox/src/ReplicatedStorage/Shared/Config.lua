@@ -444,6 +444,30 @@ Config.FirstWow = {
 	GainPoints = 10, -- about +2% of your cells
 }
 
+-- vacation feature #2 (Dec 13, UNTESTED): play in 10 seconds, read later (docs/vacation/designs/2-first-10-seconds.md).
+-- Enabled = false keeps today's start exactly as it was (intro flyover, welcome cards, moment cards, 8 s FirstWow).
+Config.Onboarding = {
+	Enabled = false,
+	IntroBeforeDoors = false, -- false = no flyover before the doors (the doors are the first thing you see)
+	FirstWowDelay = 3, -- seconds after picking a door (was Config.FirstWow.Delay = 8)
+	-- Starter boost: first run only, shown as a chip with a countdown, ends on its own. Free, never sold.
+	StarterSeconds = 240,
+	StarterMult = { Gain = 1.25, Lose = 4 }, -- Lose needs ~169 points to reach the Dog
+	StarterReasons = { firstWow = true, quickplay = true, clickbait = true, comment = true, reading = true, golden = true, library = true, job = true, steal = true }, -- NOT "scroll"
+	FirstGoldenAt = 75, -- a guaranteed Golden Brain this many seconds after the door (first run only)
+	-- one-line hints (Client/Hints.lua)
+	HintSeconds = 5, -- on screen this long
+	HintGap = 8, -- at least this many seconds between two hints
+	IdleHintAfter = 8, -- no movement this long after the door -> the "move" hint
+	QuickPlayHintAfter = 3, -- seconds after the first wow -> the Quick Play hint
+	StuckHintAfter = 25, -- no reward and no movement this long -> the "GO / 🆘" hint
+	StuckHintRepeat = 120, -- the stuck hint at most this often
+	PhoneHintAt = 120, -- seconds into the first run -> the phone hint (if not shown yet)
+	EmbarrassHintAt = 30,
+	StressHintAt = 40,
+	PlayedMinutesStep = 5, -- funnel: "played 5 minutes"
+}
+
 Config.Bus = {
 	WaitSeconds = 6, -- 1.7.2 map review: the town is ~15 s across, so a 20 s wait was slower than walking anywhere
 	Cooldown = 10, -- after a trip

@@ -1437,6 +1437,31 @@ Content.BadgeUI = {
 }
 
 -- 1.7.3: the first big moment of a new run
+-- vacation feature #2 (Dec 13): one-line hints (Client/Hints.lua). Each shows once (settings.hintsSeen bits).
+Content.Hints = {
+	Order = { "move", "quickplay", "go", "skip", "golden", "job", "phone", "road", "embarrass", "stress", "flashy", "money", "stuck", "bark", "buzz", "dig", "starterEnd" }, -- bit = position - 1
+	move = { phone = "🕹 Move with the stick on the left", pc = "🕹 Move with WASD" },
+	quickplay = { Gain = "⚡ Tap Quick Play for fast brain cells", Lose = "⚡ Quick Play: here the WRONG answer wins!" },
+	go = "▶ GO always takes you to your next thing",
+	skip = "Don't read it! Tap SKIP.",
+	golden = "✨ A Golden Brain! Walk into it",
+	job = "💼 Go to the job's building to work. GO takes you there.",
+	phone = "📱 Map, Store and Settings are in your Phone",
+	road = "🛣 Tap the bar to see your whole Brain Road",
+	embarrass = "😳 Too embarrassed = you hide. Keep it under half.",
+	stress = "😰 Stressed? Try ☕ Coffee, 😴 Nap or 🐦 Pigeons",
+	flashy = "👓 Boring names = smarter glasses",
+	money = { Gain = "💰 Passes never buy brain cells", Lose = "🎟 Passes make you lose MORE. Free to finish." },
+	stuck = "Lost? Tap GO. Stuck? Tap 🆘",
+	bark = "🐾 Tap the paw (or F) to BARK",
+	buzz = "🪽 Tap the wings (or F) to buzz up",
+	dig = "🕳 Tap the shovel (or F) to dig",
+	starterEnd = "Starter boost over. You're on your own now! 💪",
+	StarterChip = { Gain = "⚡ Starter boost ×%s · %s", Lose = "🔥 Starter melt ×%s · %s" },
+	StarterStart = { Gain = "⚡ Free Starter boost: brain gains ×%s for %d minutes!", Lose = "🔥 Free Starter melt: brain losses ×%s for %d minutes!" },
+	Animals = { dog = "bark", fly = "buzz", bee = "buzz", worm = "dig" }, -- which power hint each animal gets
+}
+
 Content.FirstWow = {
 	Lose = "💥 BRAIN DROP! A meme just deleted a chunk of your brain!",
 	Gain = "✨ BRAIN BOOST! Your first big idea!",

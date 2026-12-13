@@ -46,6 +46,25 @@ local function rt(player)
 	return r
 end
 
+-- vacation feature #2: the free first-run Starter boost (Config.Onboarding; runtime only, never saved or sold)
+local function starterMult(player, data, reason: string?): number
+	local CO = Config.Onboarding
+	if not CO or not CO.Enabled or not reason or not CO.StarterReasons[reason] then
+		return 1
+	end
+	local r = runtime[player]
+	if not r or not r.starterUntil or os.clock() >= r.starterUntil then
+		return 1
+	end
+	return (CO.StarterMult and CO.StarterMult[data.path or ""]) or 1
+end
+-- seconds left on the Starter boost (0 = none)
+function BrainService.starterLeft(player): number
+	local r = runtime[player]
+	return (r and r.starterUntil) and math.max(0, r.starterUntil - os.clock()) or 0
+end
+BrainService.hooks.onRewardExtra = nil -- vacation feature #2: OnboardingService (funnel: first reward)
+
 ---------------------------------------------------------------------
 -- Helpers
 ---------------------------------------------------------------------
@@ -586,13 +605,16 @@ function BrainService.gain(player, points: number, reason: string?)
 	if BrainService.onReward then -- 1.9.3: daily quests count rewards by reason
 		task.spawn(BrainService.onReward, player, reason)
 	end
+	if BrainService.hooks.onRewardExtra then
+		task.spawn(BrainService.hooks.onRewardExtra, player, reason)
+	end
 	local amount
 	if data.path == "Gain" then
 		local mult = Brain.gainMultiplier(data.cells)
 		local glasses = BrainService.currentGlasses(player)
 		local boost = glasses and glasses.boost or 1
 		-- batch 2 #13 (honest money): the VIP Library Card no longer adds brain cells ("passes never buy brain cells")
-		amount = math.max(1, data.cells * Config.Rates.GainRate) * mult * points * boost * BrainService.boost.Gain * castleMult(data)
+		amount = math.max(1, data.cells * Config.Rates.GainRate) * mult * points * boost * BrainService.boost.Gain * castleMult(data) * starterMult(player, data, reason)
 		-- 1.9.1 inventions: clean water and space travel make every brain gain bigger
 		local IP = Config.InventionPerks
 		amount *= (workspace:GetAttribute("Inv_water") and IP.WaterBrain or 1) * (workspace:GetAttribute("Inv_space") and IP.SpaceBrain or 1)
@@ -629,9 +651,12 @@ function BrainService.lose(player, points: number, reason: string?)
 	if BrainService.onReward then
 		task.spawn(BrainService.onReward, player, reason)
 	end
+	if BrainService.hooks.onRewardExtra then
+		task.spawn(BrainService.hooks.onRewardExtra, player, reason)
+	end
 	local amount
 	if data.path == "Lose" then
-		amount = math.max(data.cells * Config.Rates.LoseRate * points, Config.Rates.MinLoss * points) * BrainService.boost.Lose * castleMult(data)
+		amount = math.max(data.cells * Config.Rates.LoseRate * points, Config.Rates.MinLoss * points) * BrainService.boost.Lose * castleMult(data) * starterMult(player, data, reason)
 		-- vacation checks: optional faster Lose in the animal stages (Config.Balance.AnimalLose; live: {} = off)
 		for _, step in ipairs(Config.Balance and Config.Balance.AnimalLose or {}) do
 			if data.cells < step.below then
@@ -677,6 +702,9 @@ function BrainService.startPath(player, path: string, comeback: boolean?)
 	if not data then
 		return
 	end
+	-- vacation feature #2: a truly new player (never picked a door) gets the free Starter boost once
+	local CO = Config.Onboarding
+	local brandNew = CO and CO.Enabled and data.path == nil and data.starterDone == nil and not comeback
 	data.path = path
 	data.dead = false
 	data.comeback = comeback == true
@@ -708,16 +736,27 @@ function BrainService.startPath(player, path: string, comeback: boolean?)
 	r.lastTier = nil
 	r.overflowHead = nil
 	r.headBucket = nil
+	r.starterUntil = nil
+	if brandNew then
+		data.starterDone = true
+		r.starterUntil = os.clock() + CO.StarterSeconds
+		local mult = CO.StarterMult[path] or 1
+		Net.send(player, "starter", { path = path, mult = mult, seconds = CO.StarterSeconds })
+		BrainService.toast(player, string.format(Content.Hints.StarterStart[path] or "", tostring(mult), math.floor(CO.StarterSeconds / 60)), "LevelUp")
+	end
 	afterChange(player)
 	BrainService.applyCharacter(player)
 	if BrainService.hooks.onPathReset then
 		BrainService.hooks.onPathReset(player)
 	end
+	if BrainService.hooks.onDoorPicked then -- vacation feature #2: OnboardingService (funnel + first Golden Brain)
+		task.spawn(BrainService.hooks.onDoorPicked, player, path, brandNew == true)
+	end
 	-- 1.7.3: a big "wow" moment within the first minute of a new run (YouTuber panel: faster first hook)
 	local runId = data.runStart
 	local FW = Config.FirstWow
 	if FW and not comeback then
-		task.delay(FW.Delay, function()
+		task.delay((CO and CO.Enabled and CO.FirstWowDelay) or FW.Delay, function() -- vacation feature #2: sooner
 			local d = DataService.get(player)
 			if not d or d.dead or d.runStart ~= runId or d.path ~= path then
 				return -- left, died, or started another run meanwhile
@@ -728,6 +767,9 @@ function BrainService.startPath(player, path: string, comeback: boolean?)
 				BrainService.gain(player, FW.GainPoints, "firstWow")
 			end
 			Net.send(player, "firstWow", { up = path == "Gain" })
+			if BrainService.hooks.onFirstWow then
+				task.spawn(BrainService.hooks.onFirstWow, player, brandNew)
+			end
 		end)
 	end
 end

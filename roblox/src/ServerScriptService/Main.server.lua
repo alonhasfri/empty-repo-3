@@ -29,6 +29,7 @@ local QuickPlayService = require(Services.QuickPlayService) -- 1.8.5: ⚡ Quick 
 local LifeStageService = require(Services.LifeStageService) -- 1.8: Life Pack life stages
 WorldService.doorGuard = LifeStageService.doorBlocked
 local _BrainTalksService = require(Services.BrainTalksService) -- 1.9: smart scroll (listens on its own)
+local _OnboardingService = require(Services.OnboardingService) -- vacation feature #2: first-run funnel + first Golden Brain (Config.Onboarding, off)
 local _RushService = require(Services.RushService) -- vacation feature #1: Brainrot / Focus Rush rounds (Config.Features.BrainrotRush, off)
 local PetFriendService = require(Services.PetFriendService) -- 1.8: pets + friends meter
 local _EventService = require(Services.EventService) -- 1.9: big life events (listens on its own)
@@ -263,6 +264,10 @@ Net.on("settings", function(player, d)
 	if isNum(d.fxIntensity) then
 		s.fxIntensity = math.clamp(math.floor(d.fxIntensity * 10 + 0.5) / 10, 0, 1)
 	end
+	-- vacation feature #2: which one-line hints you've seen (bit mask, nil for old saves = none)
+	if isNum(d.hintsSeen) then
+		s.hintsSeen = math.clamp(math.floor(d.hintsSeen), 0, 2 ^ 30)
+	end
 	for _, k in ipairs({ "reduceFlashing", "largeText", "extraTime", "counterBig", "hardLife", "classicHud", "guide", "lowGraphics", "speedrunTimer", "lifePause", "alwaysDay", "fewerToasts", "introSeen" }) do
 		if typeof(d[k]) == "boolean" then
 			s[k] = d[k]
@@ -348,7 +353,13 @@ local function onPlayerAdded(player: Player)
 				local roof = workspace:Raycast(Vector3.new(p.x, p.y + 4, p.z), Vector3.new(0, 60, 0), params)
 				if not roof then
 					Streaming.prepare(player, Vector3.new(p.x, p.y + 3, p.z)) -- (only when streaming is on)
-					char:PivotTo(CFrame.new(p.x, p.y + 3, p.z))
+					local at = Vector3.new(p.x, p.y + 3, p.z)
+					-- vacation feature #2: face the plaza, not a wall (playtest #18). Off = as before.
+					if Config.Onboarding and Config.Onboarding.Enabled and (at.X * at.X + at.Z * at.Z) > 1 then
+						char:PivotTo(CFrame.lookAt(at, Vector3.new(0, at.Y, 0)))
+					else
+						char:PivotTo(CFrame.new(p.x, p.y + 3, p.z))
+					end
 				end
 			end
 			if data.dead then

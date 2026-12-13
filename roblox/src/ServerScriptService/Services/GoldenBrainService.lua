@@ -147,6 +147,9 @@ local function spawnFor(player: Player)
 		end
 	end)
 	Net.send(player, "toast", { text = TF.GoldenSpawn, sound = "NotificationPing" })
+	if Config.Onboarding and Config.Onboarding.Enabled then
+		Net.send(player, "hint", { key = "golden" }) -- vacation feature #2: the one-line hint (shows once)
+	end
 end
 
 local function loop(player: Player)
