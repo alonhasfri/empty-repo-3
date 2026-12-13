@@ -366,6 +366,7 @@ local function workplace(placeKey: string, label: string, cf: CFrame)
 	end
 	local desk = part({ Name = "Work_" .. placeKey, CFrame = real * CFrame.new(0, 3, -2.5), Size = Vector3.new(4, 4, 1), Transparency = 1, CanCollide = false, NoScale = true })
 	sign(desk, "💼 " .. label, 5, 220, 34)
+	desk:SetAttribute("GuideJobPlace", placeKey) -- vacation fixes: the room guide shows this desk only to people who work here
 	WorldService.Workplaces[placeKey] = desk.Position
 	prompt(desk, "Work", label, 12).Triggered:Connect(function(player)
 		if WorldService.onWork then
@@ -1360,7 +1361,8 @@ function WorldService.buildRestaurant(r, center: Vector3, yaw: number)
 	})
 	addPlace(r.key, T.name, cf, size, r.side == "Lose" and "Lose" or nil)
 	if r.job then
-		workplace(r.key, T.work, cf * CFrame.new(0, 0.5, size.Z / 2 - 9))
+		local desk = workplace(r.key, T.work, cf * CFrame.new(0, 0.5, size.Z / 2 - 9))
+		desk:SetAttribute("GuideJobPlace", "restaurant") -- vacation fixes: any restaurant worker works at any restaurant
 		table.insert(WorldService.Restaurants, r.key)
 		if not WorldService.Workplaces.restaurant then
 			WorldService.Workplaces.restaurant = WorldService.Workplaces[r.key] -- fallback for code without a player

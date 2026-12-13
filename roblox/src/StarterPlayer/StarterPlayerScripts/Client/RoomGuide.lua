@@ -66,7 +66,11 @@ local function spotsIn(key: string)
 			local gp = p:GetAttribute("GuidePath")
 			local pp = promptOf(p)
 			local animalOnly = p:GetAttribute("GuideAnimal") == true
-			if (gp == nil or gp == path) and pp and pp.Enabled and animalOnly == isAnimal() then
+			-- vacation fixes: a work desk only counts for people with that job ("even at a restaurant it says it's
+			-- your workplace": every restaurant's desk was shown to everyone as "Work: …")
+			local jp = p:GetAttribute("GuideJobPlace")
+			local mine = jp == nil or (UI.state ~= nil and UI.state.jobPlace == jp)
+			if (gp == nil or gp == path) and pp and pp.Enabled and animalOnly == isAnimal() and mine then
 				table.insert(list, p)
 			end
 		end
