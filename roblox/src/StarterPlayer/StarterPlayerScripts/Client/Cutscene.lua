@@ -25,6 +25,9 @@ end
 
 function Cutscene.play(shots, opts)
 	if playing then
+		if opts and opts.onDone then -- vacation fixes: don't drop what should happen after the scene
+			task.spawn(opts.onDone)
+		end
 		return
 	end
 	opts = opts or {}
@@ -71,11 +74,12 @@ function Cutscene.play(shots, opts)
 		end
 		ContextActionService:UnbindAction("BrainSkipCutscene")
 		cam.CameraType = camWas == Enum.CameraType.Scriptable and Enum.CameraType.Custom or camWas
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local nowChar = player.Character -- vacation fixes: the current body, not one from before a respawn
+		local hum = nowChar and nowChar:FindFirstChildOfClass("Humanoid")
 		if hum then
 			cam.CameraSubject = hum
 		end
-		UI.gui.Enabled = hudWas
+		UI.gui.Enabled = hudWas or UI.gui.Enabled -- vacation fixes: never leave the HUD hidden for good
 		TweenService:Create(fade, TweenInfo.new(Config.Cutscenes.Fade), { BackgroundTransparency = 1 }):Play()
 		task.delay(Config.Cutscenes.Fade + 0.05, function()
 			gui:Destroy()

@@ -142,6 +142,7 @@ function Scene:shot(cf: CFrame, sec: number?, style: Enum.EasingStyle?)
 		return
 	end
 	self.cam.CameraType = Enum.CameraType.Scriptable
+	self.movedCam = true -- vacation fixes
 	if not sec or sec <= 0 or self.calm then
 		self.cam.CFrame = cf
 		return
@@ -154,6 +155,7 @@ end
 -- follow a moving part with the camera at an offset (in the part's space), until stopped
 function Scene:follow(part: BasePart, offset: Vector3, lookOffset: Vector3?)
 	self.cam.CameraType = Enum.CameraType.Scriptable
+	self.movedCam = true -- vacation fixes
 	RunService:UnbindFromRenderStep("BrainCineFollow")
 	RunService:BindToRenderStep("BrainCineFollow", Enum.RenderPriority.Camera.Value + 1, function()
 		if part.Parent then
@@ -167,6 +169,7 @@ end
 -- circle the camera around a point (angles in degrees, over `sec` seconds)
 function Scene:orbit(center: Vector3, radius: number, height: number, fromDeg: number, toDeg: number, sec: number)
 	self.cam.CameraType = Enum.CameraType.Scriptable
+	self.movedCam = true -- vacation fixes
 	local t0 = os.clock()
 	RunService:UnbindFromRenderStep("BrainCineFollow")
 	if self.calm then
@@ -185,6 +188,7 @@ end
 -- stay put and turn to watch a moving part (a drive-by shot)
 function Scene:track(part: BasePart, lookOffset: Vector3?)
 	self.cam.CameraType = Enum.CameraType.Scriptable
+	self.movedCam = true -- vacation fixes
 	local pos = self.cam.CFrame.Position
 	RunService:UnbindFromRenderStep("BrainCineFollow")
 	RunService:BindToRenderStep("BrainCineFollow", Enum.RenderPriority.Camera.Value + 1, function()
@@ -204,7 +208,10 @@ function Scene:fov(v: number, sec: number)
 		self.cam.FieldOfView = v
 		return
 	end
-	TweenService:Create(self.cam, TweenInfo.new(sec, Enum.EasingStyle.Quad), { FieldOfView = v }):Play()
+	-- vacation fixes: track the zoom so Skip cancels it (it used to finish after Skip and leave the camera zoomed in)
+	local tw = TweenService:Create(self.cam, TweenInfo.new(sec, Enum.EasingStyle.Quad), { FieldOfView = v })
+	table.insert(self.tweens, tw)
+	tw:Play()
 end
 
 function Scene:shake(strength: number, sec: number)
@@ -316,11 +323,15 @@ function Scene:finish(quiet: boolean?)
 	end
 	local cam = self.cam
 	cam.FieldOfView = self.fovWas
-	cam.CameraType = Enum.CameraType.Custom
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		cam.CameraSubject = hum
+	-- vacation fixes: only hand the camera back if this scene took it (a milestone pop-up during a
+	-- conversation used to snap the conversation's camera back to the player)
+	if self.movedCam then
+		cam.CameraType = Enum.CameraType.Custom
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			cam.CameraSubject = hum
+		end
 	end
 	UI.gui.Enabled = self.hudWas or UI.gui.Enabled
 	if quiet then
