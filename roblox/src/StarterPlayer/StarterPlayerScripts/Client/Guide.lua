@@ -146,7 +146,8 @@ end
 
 local function bannerBusy(): boolean
 	local o = UI.gui:FindFirstChild("Objective")
-	return o ~= nil and o.Visible
+	-- (UI pass #2: the banner hides behind menus, so ask whether it has a message, not whether it shows)
+	return o ~= nil and o:IsA("TextLabel") and o.Text ~= ""
 end
 
 local function refresh()
@@ -155,7 +156,7 @@ local function refresh()
 	local show = enabled() and text ~= nil and not bannerBusy()
 	currentText = text
 	line.Text = text or ""
-	line.Visible = show
+	line.Visible = show and not (UI.hudHidden and UI.hudHidden()) -- UI pass #2: hidden behind the phone and menus
 	if arrow then
 		arrow.Parent = (show and target) and workspace.CurrentCamera or nil
 	end
@@ -170,6 +171,13 @@ function Guide.onState(st)
 end
 
 player:GetAttributeChangedSignal("OnShift"):Connect(refresh)
+if UI.onHudHidden then
+	UI.onHudHidden(function()
+		if state then
+			refresh()
+		end
+	end)
+end
 
 -- point the arrow every frame (cheap: two parts)
 local cache = {}
@@ -234,14 +242,23 @@ RunService.RenderStepped:Connect(function(dt)
 	local groundY = hit and hit.Position.Y or (root.Position.Y - 3)
 	local near = dist < NEAR
 	local metres = math.floor(dist * 0.28 + 0.5) -- 1 stud ≈ 0.28 m
-	line.Text = (currentText or "") .. (near and ("  •  " .. G.Near) or ("  •  " .. string.format(G.Meters, metres)))
-	local dir = near and Vector3.new(0, 0, -1) or flat.Unit
+	-- UI pass (Dec 13) #4: off the town map (Inventions Lab, Moon, castle, homes) the distance means nothing
+	-- ("Go to work • 3554 m"): show only the goal, and no ground arrows
+	local UP = Config.UIPass
+	local offMap = UP ~= nil and UP.HideGoalDistanceOffMap == true
+		and (dist > (UP.OffMapStuds or 1500) or root.Position.Y > (UP.OffMapAboveY or 500))
+	if offMap then
+		line.Text = currentText or ""
+	else
+		line.Text = (currentText or "") .. (near and ("  •  " .. G.Near) or ("  •  " .. string.format(G.Meters, metres)))
+	end
+	local dir = (near or dist < 0.01) and Vector3.new(0, 0, -1) or flat.Unit
 	for _, p in ipairs(arrow:GetChildren()) do
 		if p:IsA("BasePart") then
 			local i = p:GetAttribute("Index")
 			local side = p:GetAttribute("Side")
-			p.Transparency = near and 1 or 0
-			if not near then
+			p.Transparency = (near or offMap) and 1 or 0
+			if not near and not offMap then
 				-- each chevron sits further ahead; a wave of brightness runs toward the goal
 				local ahead = 4.5 + (i - 1) * 3
 				local pulse = UI.reducedMotion() and 0.15 or (0.5 + 0.5 * math.sin(t * 6 - i * 1.3))

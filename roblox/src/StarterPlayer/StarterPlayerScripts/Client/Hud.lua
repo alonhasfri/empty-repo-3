@@ -52,6 +52,28 @@ end
 -- 1.7.2: HUD buttons stay thumb-sized on small phones (48 px AFTER the device shrink)
 local MT = UI.minTouch()
 
+-- UI pass (Dec 13) #2: HUD parts that hide while the phone, a pop-up or a minigame is open (UI.hudHidden).
+-- hudVis remembers what the game wants each part to show, so it comes back exactly as it should.
+local hudWant = setmetatable({}, { __mode = "k" })
+local function hudVis(el: GuiObject, want: boolean)
+	hudWant[el] = want
+	el.Visible = want and not UI.hudHidden()
+end
+local function hudWanted(el: GuiObject): boolean
+	local w = hudWant[el]
+	if w == nil then
+		return el.Visible
+	end
+	return w
+end
+UI.onHudHidden(function(hidden: boolean)
+	for el, w in pairs(hudWant) do
+		if el.Parent then
+			el.Visible = w and not hidden
+		end
+	end
+end)
+
 local function text(parent, props)
 	local l = UI.new("TextLabel", {
 		BackgroundTransparency = 1,
@@ -519,7 +541,7 @@ local function buildGrid(path: string?)
 	local maxB = Config.UI.HudMaxButtons
 	local shown = #all > maxB and maxB - 1 or #all
 	gridHasItems = #all > 0
-	grid.Visible = grid.Visible and gridHasItems
+	hudVis(grid, hudWanted(grid) and gridHasItems)
 	for i = 1, shown do
 		local item = all[i]
 		Hud.targets[item.key] = iconButton(grid, item, i, function()
@@ -988,7 +1010,7 @@ UI.onScale(function()
 end)
 function Hud.objective(msg: string?)
 	objectiveLabel.Text = msg or ""
-	objectiveLabel.Visible = msg ~= nil and msg ~= ""
+	hudVis(objectiveLabel, msg ~= nil and msg ~= "")
 end
 
 function Hud.say(msg: string, mood: string?)
@@ -1240,6 +1262,9 @@ UI.onScale(function(d)
 	end
 end)
 
+-- UI pass #2: the player card and the stress bar are always wanted; they only hide behind menus
+hudVis(top, hudWanted(top))
+hudVis(bottom, hudWanted(bottom))
 -- 1.9.3: hide Dr. Wrinkles while a pop-up or the phone is open (the right third got crowded on phones)
 RunService.Heartbeat:Connect(function()
 	local want = not UI.isModalOpen()
@@ -1314,7 +1339,7 @@ end
 local function updatePower(st)
 	local power = st and not st.dead and Config.Animals.Powers[st.stage] or nil
 	currentPower = power
-	powerBtn.Visible = power ~= nil
+	hudVis(powerBtn, power ~= nil)
 	if power then
 		powerBtn.Text = Content.Animals.Powers[power] or power
 	end
@@ -1373,7 +1398,7 @@ function Hud.update(st)
 	local b = BANNERS[path or "none"]
 	bannerTitle.Text = b[1]
 	bannerSub.Text = b[2]
-	banner.Visible = path == nil -- 1.8.1 UI review: the big title only in the lobby ("pick a path")
+	hudVis(banner, path == nil) -- 1.8.1 UI review: the big title only in the lobby ("pick a path")
 
 	-- brain bar
 	local p, right = progress(st)
@@ -1433,7 +1458,7 @@ function Hud.update(st)
 		pickRow.Visible = wantDoors
 	end
 	doorDim.Visible = pickRow.Visible
-	grid.Visible = path ~= nil and not calm() and gridHasItems -- 1.9.3 calm start
+	hudVis(grid, path ~= nil and not calm() and gridHasItems) -- 1.9.3 calm start
 	corner.Visible = not st.dead
 	-- 1.9: Shop, Map and Settings are phone apps now; ⚙️ only stays in the lobby (no phone apps yet)
 	shopBtn.Visible = false
@@ -1513,7 +1538,7 @@ end
 task.spawn(function()
 	task.wait((Config.UI.CalmStartSeconds or 0) + 0.1)
 	local st = UI.state or {}
-	grid.Visible = st.path ~= nil and gridHasItems
+	hudVis(grid, st.path ~= nil and gridHasItems)
 	pcall(updateStrip, st)
 end)
 

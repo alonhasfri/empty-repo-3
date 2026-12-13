@@ -496,46 +496,53 @@ local P = Content.Rooms.People
 local LAYOUT = {}
 
 -- 🛍 Brainrot Mall (Lose): arcade zone, product shelves, plushie display
-LAYOUT.lose = function(at)
+LAYOUT.lose = function(at, group)
+	local ga = group(-28.5, 27) -- arcade zone
 	for i, title in ipairs(R.ArcadeTitles) do
-		Props.arcade(at(-36 + (i - 1) * 5, 29, 0), title)
+		Props.arcade(ga(-36 + (i - 1) * 5, 29, 0), title)
 	end
-	roomSign(at(-28.5, 29, 0), R.Signs.arcade)
-	action(at(-28.5, 24, 0), "arcade")
-	Props.shopCounter(at(33, 0, PI / 2))
-	Props.shopCounter(at(33, 12, PI / 2))
-	K.counter(at(24, 26, 0), 8, Color3.fromRGB(255, 90, 180))
+	roomSign(ga(-28.5, 29, 0), R.Signs.arcade)
+	action(ga(-28.5, 24, 0), "arcade")
+	local gs = group(33, 6) -- product shelves
+	Props.shopCounter(gs(33, 0, PI / 2))
+	Props.shopCounter(gs(33, 12, PI / 2))
+	local gp = group(24, 24) -- plushie display
+	K.counter(gp(24, 26, 0), 8, Color3.fromRGB(255, 90, 180))
 	Props.bench(at(-34, 2, -PI / 2))
-	local plush = box(folder, at(24, 26, 0) * CFrame.new(0, 4.4, 0), Vector3.new(2.4, 2.4, 2.4), Color3.fromRGB(255, 210, 60), nil, { Shape = Enum.PartType.Ball })
+	local plush = box(folder, gp(24, 26, 0) * CFrame.new(0, 4.4, 0), Vector3.new(2.4, 2.4, 2.4), Color3.fromRGB(255, 210, 60), nil, { Shape = Enum.PartType.Ball })
 	tag(plush, R.Signs.plushie, 2.5, 220, 30)
-	action(at(24, 22, 0), "plushie")
+	action(gp(24, 22, 0), "plushie")
 	K.plant(at(-38, -30, 0))
 	K.plant(at(38, -30, 0))
 end
 
 -- 🍿 Microwave Diner (Lose): counter, fridge, chairs at the tables
-LAYOUT.diner = function(at)
+LAYOUT.diner = function(at, group, _, k)
 	K.counter(at(-13, 14.5, 0), 10, Color3.fromRGB(255, 143, 163))
-	local fridge = K.fridge(at(17, 14.5, 0))
-	fridgeSpot(at(17, 10.5, 0), fridge)
+	local gf = group(17, 12.5)
+	local fridge = K.fridge(gf(17, 14.5, 0))
+	fridgeSpot(gf(17, 10.5, 0), fridge)
 	for _, x in ipairs({ -12.1, 0, 12.1 }) do
-		K.chair(at(x - 1.8, -7.6, 0), Color3.fromRGB(230, 60, 80))
-		K.chair(at(x + 1.8, -7.6, 0), Color3.fromRGB(230, 60, 80))
+		local gc = group(x, -7.6) -- each pair of chairs stays together
+		K.chair(gc(x - 1.8, -7.6, 0), Color3.fromRGB(230, 60, 80))
+		K.chair(gc(x + 1.8, -7.6, 0), Color3.fromRGB(230, 60, 80))
 	end
-	K.rug(at(0, -3.3, 0), 36, 9, Color3.fromRGB(34, 34, 34))
+	K.rug(at(0, -3.3, 0), 36 * k, 9, Color3.fromRGB(34, 34, 34))
 end
 
 -- 🛒 Supermarket: aisles (Lose players shake the cereal; Gain players work the register)
-LAYOUT.supermarket = function(at)
+LAYOUT.supermarket = function(at, group)
+	local g = group(0, -1) -- the aisles keep their spacing
 	for _, x in ipairs({ -24, -12, 12, 24 }) do
-		Props.shopCounter(at(x, -1, 0))
+		Props.shopCounter(g(x, -1, 0))
 	end
-	action(at(-12, -5, 0), "cereal")
+	action(g(-12, -5, 0), "cereal")
 	K.plant(at(30, -21, 0))
 end
 
 -- 🏫 School: classroom with a whiteboard, students and the teacher
-LAYOUT.gain = function(at)
+LAYOUT.gain = function(_, group)
+	local at = group(16, 21) -- the whole classroom moves as one piece
 	local board = K.whiteboard(at(16, 32.1, 0), 12, R.BoardStart.school.Gain)
 	writableBoard(at(9, 29, 0), board)
 	roomSign(at(16, 32, 0) * CFrame.new(0, 1.5, 0), R.Signs.classroom)
@@ -558,12 +565,13 @@ LAYOUT.gain = function(at)
 end
 
 -- 🎓 University: lecture hall around the Skill Gate
-LAYOUT.university = function(at)
-	K.whiteboard(at(0, 29.4, 0), 14, R.BoardStart.university)
-	roomSign(at(0, 29.4, 0) * CFrame.new(0, 1.5, 0), R.Signs.lecture)
+LAYOUT.university = function(at, _, fixed)
+	-- the lecture hall stays around the Skill Gate (a WorldService station), so it is not moved
+	K.whiteboard(fixed(0, 29.4, 0), 14, R.BoardStart.university)
+	roomSign(fixed(0, 29.4, 0) * CFrame.new(0, 1.5, 0), R.Signs.lecture)
 	for _, z in ipairs({ 18, 24.5 }) do
 		for _, x in ipairs({ -22, -13, 13, 22 }) do
-			Props.desk(at(x, z, PI), false)
+			Props.desk(fixed(x, z, PI), false)
 		end
 	end
 	K.plant(at(-30, 27, 0))
@@ -571,83 +579,92 @@ LAYOUT.university = function(at)
 end
 
 -- 🎬 Jack B Cinema: seats facing the screen, the Debate Show stage, snacks
-LAYOUT.cinema = function(at)
+LAYOUT.cinema = function(_, group, fixed)
 	for _, z in ipairs({ 5, 8.5, 12 }) do
-		K.seatRow(at(0, z, PI), 6)
+		K.seatRow(fixed(0, z, PI), 6) -- the seats belong to the Now Showing station
 	end
-	K.stage(at(-18, 13, 0), 10, 8, Color3.fromRGB(58, 42, 58))
-	convSpot("debate", at(-18, 14, 0), P.host, Color3.fromRGB(210, 76, 76), "debate", R.Signs.debate, { table = false, raise = 0.8, dist = 8 })
-	K.counter(at(19, 12, PI / 2), 8, Color3.fromRGB(255, 210, 60))
-	roomSign(at(19, 12, 0), R.Signs.snacks)
+	local gs = group(-18, 13.5)
+	K.stage(gs(-18, 13, 0), 10, 8, Color3.fromRGB(58, 42, 58))
+	convSpot("debate", gs(-18, 14, 0), P.host, Color3.fromRGB(210, 76, 76), "debate", R.Signs.debate, { table = false, raise = 0.8, dist = 8 })
+	local gc = group(19, 12)
+	K.counter(gc(19, 12, PI / 2), 8, Color3.fromRGB(255, 210, 60))
+	roomSign(gc(19, 12, 0), R.Signs.snacks)
 end
 
 -- ☕ Beethoven's Café: tables, couch, barista
-LAYOUT.cafe = function(at)
+LAYOUT.cafe = function(at, group, fixed)
 	for _, x in ipairs({ -8, 8 }) do
-		K.table(at(x, -4, 0), 3.4, 3.4)
-		K.chair(at(x, -6.6, PI))
-		K.chair(at(x, -1.4, 0))
+		local g = group(x, -4)
+		K.table(g(x, -4, 0), 3.4, 3.4)
+		K.chair(g(x, -6.6, PI))
+		K.chair(g(x, -1.4, 0))
 	end
 	K.couch(at(-8.5, 10.3, 0), Color3.fromRGB(150, 100, 70))
-	person(at(0, 8, 0), P.barista, Color3.fromRGB(107, 66, 38))
+	person(fixed(0, 8, 0), P.barista, Color3.fromRGB(107, 66, 38)) -- stays behind the coffee station
 	K.plant(at(11, 10, 0))
 end
 
 -- 🏥 Hospital: check-ups (Lose), a patient (Gain), and Dr. Calm's therapy corner (everyone)
-LAYOUT.hospital = function(at)
+LAYOUT.hospital = function(at, group)
 	convSpot("doctor", at(-18, -4, 0), P.doctor, Color3.fromRGB(233, 242, 255), { Lose = "doctorL" }, R.Signs.checkup)
 	convSpot("patient", at(-14.5, 10, 0), P.patient, Color3.fromRGB(255, 143, 163), { Gain = "doctorG" }, R.Signs.patient, { table = false })
-	K.rug(at(22, 12, 0), 14, 12, Color3.fromRGB(127, 178, 160))
-	convSpot("therapist", at(22, 17, 0), P.therapist, Color3.fromRGB(160, 200, 184), "therapist", R.Signs.therapy, { table = false })
-	K.couch(at(29, 9, PI / 2), Color3.fromRGB(127, 178, 160))
+	local gt = group(24, 13) -- Dr. Calm's therapy corner
+	K.rug(gt(22, 12, 0), 14, 12, Color3.fromRGB(127, 178, 160))
+	convSpot("therapist", gt(22, 17, 0), P.therapist, Color3.fromRGB(160, 200, 184), "therapist", R.Signs.therapy, { table = false })
+	K.couch(gt(29, 9, PI / 2), Color3.fromRGB(127, 178, 160))
 	K.plant(at(30, 24, 0))
 	K.plant(at(-30, -24, 0))
 end
 
 -- 🏢 Office Tower: desks and the Brainville Times newsroom
-LAYOUT.office = function(at)
+LAYOUT.office = function(at, _, fixed)
+	-- desks and the newsroom sit around the Office Desk workplace, so they are not moved
 	for _, x in ipairs({ -11, 11 }) do
 		for _, z in ipairs({ -8, 6 }) do
-			Props.desk(at(x, z, 0), true)
+			Props.desk(fixed(x, z, 0), true)
 		end
 	end
-	convSpot("journalist", at(0, 15, 0), P.editor, Color3.fromRGB(68, 68, 68), { Lose = "journalistL", Gain = "journalistG" }, R.Signs.newsroom)
+	convSpot("journalist", fixed(0, 15, 0), P.editor, Color3.fromRGB(68, 68, 68), { Lose = "journalistL", Gain = "journalistG" }, R.Signs.newsroom)
 	K.plant(at(-16, 16, 0))
 	K.plant(at(16, 16, 0))
 end
 
 -- 💼 Job Center: counselor desk, waiting bench
-LAYOUT.jobcenter = function(at)
-	Props.desk(at(-8, 7, 0), true)
-	person(at(-8, 11.4, 0), P.counselor, Color3.fromRGB(47, 154, 88))
-	roomSign(at(-8, 7, 0), R.Signs.counselor)
-	spot(at(-8, 3.5, 0), "counselor", R.Counselor.action, R.Counselor.object, function(player)
+LAYOUT.jobcenter = function(at, _, fixed)
+	-- the counselor and the second desk flank the Job Board station, so they are not moved
+	Props.desk(fixed(-8, 7, 0), true)
+	person(fixed(-8, 11.4, 0), P.counselor, Color3.fromRGB(47, 154, 88))
+	roomSign(fixed(-8, 7, 0), R.Signs.counselor)
+	spot(fixed(-8, 3.5, 0), "counselor", R.Counselor.action, R.Counselor.object, function(player)
 		if guard(player, "Gain") and Rooms.onJobs then
 			Rooms.onJobs(player)
 		end
 	end)
-	Props.desk(at(8, 7, 0), true)
+	Props.desk(fixed(8, 7, 0), true)
 	Props.bench(at(-10, -6, -PI / 2))
 	K.plant(at(11, -10, 0))
 end
 
 -- ⚖️ Courthouse: judge, tables, gallery, election podium
-LAYOUT.courthouse = function(at)
-	K.judgeBench(at(0, 19, 0))
-	convSpot("court", at(0, 21.5, 0), P.judge, Color3.fromRGB(29, 29, 36), { Lose = "courtL", Gain = "courtG" }, R.Signs.court, { table = false, raise = 2, dist = 9, labels = true })
+LAYOUT.courthouse = function(at, group, fixed)
+	-- the judge and the two tables face the Lawyer's Desk workplace, so they are not moved
+	K.judgeBench(fixed(0, 19, 0))
+	convSpot("court", fixed(0, 21.5, 0), P.judge, Color3.fromRGB(29, 29, 36), { Lose = "courtL", Gain = "courtG" }, R.Signs.court, { table = false, raise = 2, dist = 9, labels = true })
 	for _, x in ipairs({ -12, 12 }) do
-		K.table(at(x, 9, 0), 7, 3)
-		K.chair(at(x, 6.5, PI))
+		K.table(fixed(x, 9, 0), 7, 3)
+		K.chair(fixed(x, 6.5, PI))
 		Props.bench(at(x, -12, PI))
 	end
-	K.podium(at(-22, 2, 0))
-	convSpot("election", at(-22, 8, 0), P.voter, Color3.fromRGB(85, 119, 170), "election", R.Signs.election, { table = false })
+	local gp = group(-22, 5) -- election podium
+	K.podium(gp(-22, 2, 0))
+	convSpot("election", gp(-22, 8, 0), P.voter, Color3.fromRGB(85, 119, 170), "election", R.Signs.election, { table = false })
 end
 
 -- 🔬 Science Lab: the mouse maze experiment
-LAYOUT.lab = function(at)
-	K.maze(at(18, -6, 0))
-	convSpot("experiment", at(18, -2.5, 0), P.assistant, Color3.fromRGB(230, 251, 255), "experiment", R.Signs.maze, { table = false, dist = 7 })
+LAYOUT.lab = function(at, group)
+	local gm = group(18, -4.25)
+	K.maze(gm(18, -6, 0))
+	convSpot("experiment", gm(18, -2.5, 0), P.assistant, Color3.fromRGB(230, 251, 255), "experiment", R.Signs.maze, { table = false, dist = 7 })
 	K.plant(at(27, -22, 0))
 	K.plant(at(-27, -22, 0))
 end
@@ -699,24 +716,25 @@ local function scrapsSpot(cf: CFrame)
 	p:SetAttribute("GuideAnimal", true)
 end
 
-local function restaurant(key: string, at, accent: Color3)
+local function restaurant(key: string, at, accent: Color3, group, fixed)
 	local P = RT.Places[key]
-	-- counter along the back wall (the workplace desk sits in the middle of it, added by WorldService)
-	K.counter(at(-10, 12.5, 0), 9, accent)
-	local board = K.whiteboard(at(9, 15.2, 0), 9, P.board)
+	-- counter along the back wall (the workplace desk sits in the middle of it, added by WorldService), so not moved
+	K.counter(fixed(-10, 12.5, 0), 9, accent)
+	local board = K.whiteboard(fixed(9, 15.2, 0), 9, P.board)
 	board.TextScaled = true
-	roomSign(at(9, 15, 0), P.name)
+	roomSign(fixed(9, 15, 0), P.name)
 	-- four tables with chairs; two have customers waiting for their food
 	local shirts = { Color3.fromRGB(255, 143, 163), Color3.fromRGB(143, 211, 255), Color3.fromRGB(168, 240, 176), Color3.fromRGB(255, 210, 122) }
 	local i = 0
 	for _, z in ipairs({ -7, 2 }) do
 		for _, x in ipairs({ -10, 10 }) do
 			i += 1
-			K.table(at(x, z, 0), 4, 3)
-			K.chair(at(x - 3, z, PI / 2))
-			K.chair(at(x + 3, z, -PI / 2))
+			local g = group(x, z) -- a table keeps its chairs and customer
+			K.table(g(x, z, 0), 4, 3)
+			K.chair(g(x - 3, z, PI / 2))
+			K.chair(g(x + 3, z, -PI / 2))
 			if i % 2 == 1 then
-				local holder = person(at(x, z + 2.6, PI), RT.Customer, shirts[i])
+				local holder = person(g(x, z + 2.6, PI), RT.Customer, shirts[i])
 				local dish = P.menu[((i - 1) % #P.menu) + 1]
 				task.spawn(function() -- the person model loads in the background
 					for _ = 1, 40 do
@@ -758,21 +776,21 @@ local function restaurant(key: string, at, accent: Color3)
 end
 
 for _, key in ipairs({ "pizza", "burger", "sushi", "taco" }) do
-	LAYOUT[key] = function(at)
+	LAYOUT[key] = function(at, group, fixed)
 		local accent = Color3.fromRGB(255, 210, 60)
 		for _, r in ipairs(RC.List) do
 			if r.key == key then
 				accent = r.accent
 			end
 		end
-		restaurant(key, at, accent)
+		restaurant(key, at, accent, group, fixed)
 	end
 end
 
 -- 🌈 Brainrot Café (Lose): the same restaurant plus a rainbow mystery-drink bar and an influencer
-LAYOUT.rotcafe = function(at)
-	restaurant("rotcafe", at, Color3.fromRGB(80, 255, 200))
-	local mp = spot(at(-10, 9, 0), "mystery", RT.Mystery.action, RT.Mystery.object, function(player)
+LAYOUT.rotcafe = function(at, group, fixed)
+	restaurant("rotcafe", at, Color3.fromRGB(80, 255, 200), group, fixed)
+	local mp = spot(fixed(-10, 9, 0), "mystery", RT.Mystery.action, RT.Mystery.object, function(player)
 		if not guard(player, nil) then
 			return
 		end
@@ -786,7 +804,44 @@ LAYOUT.rotcafe = function(at)
 	end)
 	mp:SetAttribute("GuidePath", "Lose")
 	mp:SetAttribute("GuideMain", true)
-	person(at(10, 9, PI), RT.Influencer, Color3.fromRGB(255, 120, 220))
+	person(fixed(10, 9, PI), RT.Influencer, Color3.fromRGB(255, 120, 220))
+end
+
+---------------------------------------------------------------------
+-- Dec 13 room pass (Config.RoomPass): smaller, fuller rooms
+---------------------------------------------------------------------
+local RP = Config.RoomPass or { Enabled = false }
+
+local function roomPassOn(key: string): boolean
+	return RP.Enabled == true and not (RP.Skip and RP.Skip[key])
+end
+
+-- Ceiling lamps in a grid over a rectangle (local x0..x1, z0..z1 of rcf), at height y
+local function lampGrid(rcf: CFrame, x0: number, x1: number, z0: number, z1: number, y: number)
+	local CR = Config.Rooms
+	local step = CR.LampSpacing
+	local w, d = x1 - x0, z1 - z0
+	local nx = math.max(1, math.floor(w / step))
+	local nz = math.max(1, math.floor(d / step))
+	for ix = 1, nx do
+		for iz = 1, nz do
+			local x = x0 + (ix - 0.5) * (w / nx)
+			local z = z0 + (iz - 0.5) * (d / nz)
+			local lamp = box(folder, rcf * CFrame.new(x, y, z), Vector3.new(3, 0.3, 3), Color3.fromRGB(255, 240, 210), Enum.Material.Neon)
+			lamp.Name = "CeilingLamp"
+			lamp.CanCollide = false
+			lamp.CastShadow = false
+			CollectionService:RemoveTag(lamp, "Styled")
+			local light = Instance.new("SurfaceLight")
+			light.Face = Enum.NormalId.Bottom
+			light.Color = Color3.fromRGB(255, 220, 170)
+			light.Brightness = CR.LampBrightness
+			light.Range = CR.LampRange
+			light.Angle = 120
+			light.Shadows = false
+			light.Parent = lamp
+		end
+	end
 end
 
 -- Furnish one building. rcf = real CFrame at the building's center on the ground, half = real half size.
@@ -802,42 +857,42 @@ function Rooms.furnish(key: string, rcf: CFrame, half: Vector3, outsideKey: stri
 		zone:SetAttribute("Path", path)
 	end
 	local build = LAYOUT[key]
-	if not build then
-		return
-	end
-	local function at(x: number, z: number, yaw: number?): CFrame
-		return rcf * CFrame.new(x, 0.5, z) * CFrame.Angles(0, yaw or 0, 0)
-	end
-	local ok, err = pcall(build, at)
-	if not ok then
-		warn("[Rooms] " .. key .. ": " .. tostring(err))
-	end
-	-- 1.7.3 (user feedback "inside looks uncanny"): warm ceiling lamps in a grid, so rooms are lit like real rooms
-	local CR = Config.Rooms
-	local step = CR.LampSpacing
-	local nx = math.max(1, math.floor(half.X * 2 / step))
-	local nz = math.max(1, math.floor(half.Z * 2 / step))
-	for ix = 1, nx do
-		for iz = 1, nz do
-			local x = -half.X + (ix - 0.5) * (half.X * 2 / nx)
-			local z = -half.Z + (iz - 0.5) * (half.Z * 2 / nz)
-			local lamp = box(folder, rcf * CFrame.new(x, CR.LampHeight, z), Vector3.new(3, 0.3, 3), Color3.fromRGB(255, 240, 210), Enum.Material.Neon)
-			lamp.Name = "CeilingLamp"
-			lamp.CanCollide = false
-			lamp.CastShadow = false
-			CollectionService:RemoveTag(lamp, "Styled")
-			local light = Instance.new("SurfaceLight")
-			light.Face = Enum.NormalId.Bottom
-			light.Color = Color3.fromRGB(255, 220, 170)
-			light.Brightness = CR.LampBrightness
-			light.Range = CR.LampRange
-			light.Angle = 120
-			light.Shadows = false
-			light.Parent = lamp
+	local compact = roomPassOn(key)
+	if build then
+		local function fixed(x: number, z: number, yaw: number?): CFrame
+			return rcf * CFrame.new(x, 0.5, z) * CFrame.Angles(0, yaw or 0, 0)
+		end
+		local at, group, k = fixed, function(_, _)
+			return fixed
+		end, 1
+		if compact then
+			-- Dec 13 room pass: single things are pulled toward the middle (and a bit toward the door);
+			-- a group (a table with its chairs, a whole classroom) moves as one piece and keeps its spacing
+			k = RP.Scale
+			local zShift = -(1 - k) * half.Z * 0.5
+			at = function(x: number, z: number, yaw: number?): CFrame
+				return rcf * CFrame.new(x * k, 0.5, z * k + zShift) * CFrame.Angles(0, yaw or 0, 0)
+			end
+			group = function(cx: number, cz: number)
+				local dx, dz = cx * k - cx, cz * k + zShift - cz
+				return function(x: number, z: number, yaw: number?): CFrame
+					return rcf * CFrame.new(x + dx, 0.5, z + dz) * CFrame.Angles(0, yaw or 0, 0)
+				end
+			end
+		end
+		local ok, err = pcall(build, at, group, fixed, k)
+		if not ok then
+			warn("[Rooms] " .. key .. ": " .. tostring(err))
 		end
 	end
+	-- 1.7.3 (user feedback "inside looks uncanny"): warm ceiling lamps in a grid, so rooms are lit like real rooms.
+	-- With the room pass on, the lamps go up later with the inner walls, sized to the smaller room.
+	if not compact then
+		lampGrid(rcf, -half.X, half.X, -half.Z, half.Z, Config.Rooms.LampHeight)
+	end
 	-- Exit door: a lit EXIT sign above the doorway (inside) and a Leave prompt by the door
-	local exitSign = box(folder, rcf * CFrame.new(0, 14.6, -half.Z + 0.9) * CFrame.Angles(0, PI, 0), Vector3.new(6, 1.6, 0.3), Color3.fromRGB(40, 200, 90), Enum.Material.Neon)
+	local exitY = compact and math.min(14.6, RP.CeilingHeight - 0.9) or 14.6 -- stays under the lower ceiling
+	local exitSign = box(folder, rcf * CFrame.new(0, exitY, -half.Z + 0.9) * CFrame.Angles(0, PI, 0), Vector3.new(6, 1.6, 0.3), Color3.fromRGB(40, 200, 90), Enum.Material.Neon)
 	exitSign.Name = "ExitSign_" .. key
 	CollectionService:RemoveTag(exitSign, "Styled")
 	painted(exitSign, R.Exit.sign, Color3.fromRGB(30, 170, 70), Color3.new(1, 1, 1), Enum.Font.FredokaOne)

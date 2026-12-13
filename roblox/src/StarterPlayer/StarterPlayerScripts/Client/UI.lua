@@ -429,6 +429,14 @@ function UI.button(parent, text: string, onClick, props)
 	if b.Size.Y.Scale == 0 and b.Size.Y.Offset < UI.minTouch() then
 		b.Size = UDim2.new(b.Size.X.Scale, math.max(b.Size.X.Offset, b.Size.X.Scale == 0 and UI.minTouch() or 0), 0, UI.minTouch())
 	end
+	-- UI pass (Dec 13) #11: ...and never a giant slab on a phone (some were 70-110 px tall and pushed text off the card)
+	local capH = Config.UIPass and Config.UIPass.MaxButtonHPhone or 0
+	if capH > 0 and UI.isPhone() and b.Size.Y.Scale == 0 and b.Size.Y.Offset > capH and b.AutomaticSize == Enum.AutomaticSize.None then
+		b.Size = UDim2.new(b.Size.X.Scale, b.Size.X.Offset, 0, math.max(capH, UI.minTouch()))
+		if not b.TextScaled and b.TextSize > capH - 16 then
+			b.TextSize = math.max(14, capH - 16)
+		end
+	end
 	local base = b.BackgroundColor3
 	UI.gradient(b, Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 210), 90)
 	if T.shine then
@@ -787,6 +795,49 @@ function UI.isModalOpen(): boolean
 end
 
 ---------------------------------------------------------------------
+-- UI pass (Dec 13) #2: the HUD (player card, goal line, objective, Quick Play, stress bar) hides while the phone,
+-- a pop-up or a minigame is open. Screens that are not UI.modal pop-ups can ask too: UI.setHudBusy("myScreen", true)
+-- when they open and UI.setHudBusy("myScreen", false) when they close. HUD parts read UI.hudHidden() and listen
+-- with UI.onHudHidden(fn).
+---------------------------------------------------------------------
+local hudBusy = {} -- [key] = true
+local hudHiddenNow = false
+local hudListeners = {}
+local hudClearSince = nil
+function UI.setHudBusy(key: string, on: boolean)
+	hudBusy[key] = on and true or nil
+end
+function UI.hudHidden(): boolean
+	return hudHiddenNow
+end
+function UI.onHudHidden(fn)
+	table.insert(hudListeners, fn)
+end
+game:GetService("RunService").Heartbeat:Connect(function()
+	local cfg = Config.UIPass
+	local want = cfg ~= nil and cfg.HideHudBehindMenus == true and (current ~= nil or next(hudBusy) ~= nil)
+	if want then
+		hudClearSince = nil
+		if hudHiddenNow then
+			return
+		end
+	elseif not hudHiddenNow then
+		return
+	else
+		-- (wait a moment before showing it again: one pop-up often closes right before the next one opens)
+		hudClearSince = hudClearSince or os.clock()
+		if os.clock() - hudClearSince < (cfg and cfg.HudShowDelay or 0.25) then
+			return
+		end
+		hudClearSince = nil
+	end
+	hudHiddenNow = want
+	for _, fn in ipairs(hudListeners) do
+		task.spawn(fn, want)
+	end
+end)
+
+---------------------------------------------------------------------
 -- 1.9.1 pop-up styles by brain level (user picked from docs/screens/popup-styles/: "integrate all of
 -- them according to how smart/dumb you are"). Low brain = loud and silly, high brain = calm and real:
 --   neon (Lose, really dumb) · bubbly (Lose, and animals) · storybook (new / average, matches the start town)
@@ -916,6 +967,25 @@ for key, L in pairs(UI.Looks) do
 	}
 end
 
+-- UI pass (Dec 13) #11: does this look (a UI.Looks entry or its key) get the stronger 3D blocks?
+function UI.strong3D(L): boolean
+	local UP = Config.UIPass
+	if not (UP and UP.Strong3D) then
+		return false
+	end
+	local key = L
+	if type(L) == "table" then
+		key = nil
+		for k, v in pairs(UI.Looks) do
+			if v == L then
+				key = k
+				break
+			end
+		end
+	end
+	return key ~= nil and (UP.Strong3DLooks or {})[key] == true
+end
+
 -- DEPTH: a shadow / raised edge / glow that sits BEHIND a panel (a sibling, since a child would draw on top).
 -- It follows the panel's real on-screen spot and size (so UIScale and moving panels are fine).
 function UI.backing(target: GuiObject, L)
@@ -937,8 +1007,13 @@ function UI.backing(target: GuiObject, L)
 	-- batch 2 rebuild: the border is drawn outside the box, so every layer is widened by it (the lip used to hide
 	-- behind the border: 2 of its 5 px showed)
 	local bw = (L.strokeT or 0) < 0.9 and (L.strokeW or 0) or 0
-	if L.lip then
-		table.insert(layers, { color = L.lip, t = 0, spread = bw, y = L.lipY or 5 })
+	local lipColor, lipY = L.lip, L.lipY
+	if not lipColor and UI.strong3D(L) then
+		-- UI pass #11: the glass and fancy cards get a darker lip under them too (they were flat)
+		lipColor, lipY = darken(L.card2 or L.card1, 0.45), 4
+	end
+	if lipColor then
+		table.insert(layers, { color = lipColor, t = 0, spread = bw, y = lipY or 5 })
 	end
 	if L.shadow then
 		table.insert(layers, { color = L.shadow, t = L.shadowT or 0.6, spread = 2 + bw, y = L.shadowY or 8 })
@@ -1141,6 +1216,16 @@ end
 -- a gloss band over the top (buttons and tiles), a light rim just inside the edge, and its words/icons on top.
 -- Called addLip for history: every styled element already goes through here.
 local PARTS3D = { Lip = true, LipOutline = true, Shade1 = true, Shade2 = true, Gloss = true, Rim = true, Body = true }
+-- UI pass #11: pressed 3D blocks pop back up when the finger or mouse lets go anywhere (it may have slid off)
+local pressedNow = setmetatable({}, { __mode = "k" }) -- [button] = function(on)
+UserInputService.InputEnded:Connect(function(input)
+	local t = input.UserInputType
+	if t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1 then
+		for _, fn in pairs(pressedNow) do
+			task.defer(fn, false)
+		end
+	end
+end)
 local function addLip(d: GuiObject, color: Color3, h: number?, opts)
 	opts = opts or {}
 	if d:FindFirstChild("Lip") or (opts.noSide and d:FindFirstChild("Gloss")) then
@@ -1230,7 +1315,16 @@ local function addLip(d: GuiObject, color: Color3, h: number?, opts)
 		rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		rs.Parent = rim
 	end
+	-- UI pass (Dec 13) #11: pressed = the block sinks into its lip (the side gets thinner, the gloss goes)
+	local baseH = h
+	local pressed = false
+	local UP = Config.UIPass
+	local pressDepth = (UP and UP.Strong3D and UP.PressDepth) or 0
 	local function place()
+		local h = (pressed and math.max(1, baseH - pressDepth)) or baseH
+		if gloss then
+			gloss.Visible = not pressed
+		end
 		local st = nil
 		for _, k in ipairs(d:GetChildren()) do
 			if k:IsA("UIStroke") and k.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then
@@ -1276,6 +1370,30 @@ local function addLip(d: GuiObject, color: Color3, h: number?, opts)
 		end
 	end
 	place()
+	if pressDepth > 0 and not opts.noSide and d:IsA("GuiButton") then
+		local function setPressed(on: boolean)
+			if pressed ~= on then
+				pressed = on
+				place()
+			end
+			pressedNow[d] = on and setPressed or nil
+		end
+		d.MouseButton1Down:Connect(function()
+			setPressed(true)
+		end)
+		d.MouseButton1Up:Connect(function()
+			setPressed(false)
+		end)
+		d.MouseLeave:Connect(function()
+			setPressed(false)
+		end)
+		d.Activated:Connect(function()
+			task.delay(0.08, setPressed, false)
+		end)
+		d.SelectionLost:Connect(function()
+			setPressed(false)
+		end)
+	end
 	local function watch(k)
 		if k:IsA("UIStroke") or k:IsA("UICorner") or k:IsA("UIPadding") then
 			k.Changed:Connect(place)
@@ -1423,6 +1541,32 @@ function UI.litFromAbove(b: GuiObject)
 	g.Parent = b
 end
 
+-- UI pass (Dec 13) #11: the glass and fancy looks had flat buttons and cards. With Config.UIPass.Strong3D they get
+-- the review's 3D block too: a 2 px darker outline, lit from above, white words with a hard shadow, and a darker
+-- lip under the block (toy and cash grab keep their own chunky version below).
+local function extra3D(P): boolean
+	return P ~= nil and P.look ~= "toy" and P.look ~= "cashgrab" and UI.strong3D(P.look)
+end
+local function deepen(d: GuiObject, isButton: boolean)
+	if d:FindFirstChild("Lip") or d:GetAttribute("Deep3D") or d.BackgroundTransparency >= 0.5 then
+		return
+	end
+	d:SetAttribute("Deep3D", true)
+	local base = d.BackgroundColor3
+	local s = d:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Color, s.Thickness, s.Transparency = darken(base, 0.5), 2, 0
+	s.Parent = d
+	if isButton and d:IsA("TextButton") and d.Text ~= "" and lum(d.TextColor3) > 0.8 then
+		local h0, s0, v0 = base:ToHSV()
+		UI.dropShadow(d, Color3.fromHSV(h0, math.min(1, s0 + 0.2), v0 * 0.45), 1)
+	end
+	if isButton and (not d:IsA("TextButton") or d.Text == "" or d:FindFirstChild("DropText") or lum(d.TextColor3) < 0.35) then
+		UI.litFromAbove(d)
+	end
+	addLip(d, darken(base, 0.55), isButton and 4 or 3)
+end
+
 -- restyle one thing a screen put into a skinned pop-up (runs after the caller set its own colours)
 local function skinOne(d: Instance, P, outside: boolean?)
 	-- outside = a screen that is not a light pop-up (camera, cutscenes, dark overlays): only the 3D shape and the
@@ -1443,7 +1587,7 @@ local function skinOne(d: Instance, P, outside: boolean?)
 		end
 		-- (UI check: buttons that start see-through while locked, like the Library answers during the reading timer,
 		-- get the 3D style as soon as they turn solid)
-		if (P.look == "toy" or P.look == "cashgrab") and d.BackgroundTransparency >= 0.5 and d.BackgroundTransparency < 0.95 and not d:GetAttribute("Wait3D") then
+		if (P.look == "toy" or P.look == "cashgrab" or extra3D(P)) and d.BackgroundTransparency >= 0.5 and d.BackgroundTransparency < 0.95 and not d:GetAttribute("Wait3D") then
 			d:SetAttribute("Wait3D", true)
 			local cn
 			cn = d:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
@@ -1475,6 +1619,9 @@ local function skinOne(d: Instance, P, outside: boolean?)
 			if (d.AbsoluteSize.Y >= 28 or d.Size.Y.Offset >= 28 or d.Size.Y.Scale > 0) and d.BackgroundTransparency < 0.5 then
 				addLip(d, P.stroke, 4)
 			end
+		end
+		if extra3D(P) and d.BackgroundTransparency < 0.5 and (d.AbsoluteSize.Y >= 28 or d.Size.Y.Offset >= 28 or d.Size.Y.Scale > 0) then
+			deepen(d, true) -- UI pass #11
 		end
 		if P.outlineButtons then
 			local s = d:FindFirstChildOfClass("UIStroke")
@@ -1516,9 +1663,11 @@ local function skinOne(d: Instance, P, outside: boolean?)
 				cs.Parent = d
 				if P.look == "toy" or P.look == "cashgrab" then
 					addLip(d, P.stroke, 3) -- (the mockup rows: 0 3px 0)
+				elseif extra3D(P) then
+					addLip(d, darken(P.card, 0.45), 3) -- UI pass #11: glass / fancy rows are blocks too
 				end
 			end
-		elseif (P.look == "toy" or P.look == "cashgrab") and d.BackgroundTransparency < 0.3 and d:FindFirstChildOfClass("UICorner")
+		elseif (P.look == "toy" or P.look == "cashgrab" or extra3D(P)) and d.BackgroundTransparency < 0.3 and d:FindFirstChildOfClass("UICorner")
 			and not d:FindFirstChild("Lip") then
 			-- (UI check: cards a screen paints in its OWN colour, like the gadget rows, are 3D blocks too; thin bars
 			-- such as progress meters are left alone)
@@ -1529,6 +1678,10 @@ local function skinOne(d: Instance, P, outside: boolean?)
 					return
 				end
 				styled = true
+				if extra3D(P) then
+					deepen(d, false) -- UI pass #11
+					return
+				end
 				do
 					-- (a faint thin border the screen gave it becomes the full one)
 					local cs = d:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
@@ -1582,6 +1735,62 @@ activate = function(entry)
 			end
 			return Enum.ContextActionResult.Sink
 		end, false, Enum.KeyCode.ButtonB)
+	end
+end
+
+-- UI pass (Dec 13) #1: on touch screens the phone must never cover Roblox's jump button (bottom-right) or the
+-- thumbstick (bottom-left). It stands centred in the gap between them, a bit shorter if the gap is narrow.
+local function placePhone(frame: Frame, inset: Vector2)
+	local UP = Config.UIPass
+	if not (UP and UP.PhoneAvoidControls and UserInputService.TouchEnabled) then
+		return
+	end
+	local function fit()
+		if not frame.Parent then
+			return
+		end
+		local D = UI.D
+		local gp, gs = UI.gui.AbsolutePosition, UI.gui.AbsoluteSize
+		local cam = workspace.CurrentCamera
+		local vpX = cam and cam.ViewportSize.X or (gs.X + gp.X)
+		-- left edge of the free gap (thumbstick zone) and right edge (jump button), in BrainUI pixels
+		local left = (UP.ReserveLeft or 230) * D - gp.X
+		local rightScreen = vpX - (UP.ReserveRight or 180) * D
+		local tg = player:FindFirstChildOfClass("PlayerGui") and player.PlayerGui:FindFirstChild("TouchGui")
+		local jump = tg and tg:IsA("ScreenGui") and tg.Enabled and tg:FindFirstChild("JumpButton", true)
+		if jump and jump:IsA("GuiObject") and jump.Visible and jump.AbsoluteSize.X > 0 then
+			rightScreen = math.min(rightScreen, jump.AbsolutePosition.X + tg.AbsolutePosition.X)
+		end
+		local right = rightScreen - gp.X
+		local gap = (UP.ReserveGap or 8) * D
+		local avail = right - left - 2 * gap
+		local fullH = gs.Y + inset.Y -- (the backdrop also covers the top bar)
+		local share = Config.UI.PhoneHeight
+		local w = share * fullH * Config.UI.PhoneAspect
+		if avail > 0 and w > avail then
+			share = math.max(UP.PhoneMinHeight or 0.62, avail / (fullH * Config.UI.PhoneAspect))
+		end
+		local cx = (left + right) / 2
+		if avail <= 0 then
+			cx = gs.X / 2 -- (a very narrow screen: centred is the best we can do)
+		end
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.Position = UDim2.new(0, math.floor(cx + 0.5), 0.5, inset.Y / 2)
+		frame.Size = UDim2.fromScale(share / D, share / D)
+	end
+	fit()
+	-- (the jump button can appear a moment later, and phones can rotate)
+	task.delay(0.3, fit)
+	local cam = workspace.CurrentCamera
+	if cam then
+		local cn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			task.defer(fit)
+		end)
+		frame.AncestryChanged:Connect(function()
+			if not frame:IsDescendantOf(game) then
+				cn:Disconnect()
+			end
+		end)
 	end
 end
 
@@ -1639,6 +1848,7 @@ function UI.modal(title: string, opts)
 	if phone then
 		-- 1.9: always a tall phone (target: docs/reference/phone_target.jpg), also on sideways phones
 		UI.new("UIAspectRatioConstraint", { AspectRatio = Config.UI.PhoneAspect, DominantAxis = Enum.DominantAxis.Height, Parent = frame })
+		placePhone(frame, inset) -- UI pass #1: clear of the jump button and thumbstick on touch screens
 		UI.corner(frame, 34)
 		UI.stroke(frame, Color3.fromRGB(10, 10, 12), 8, 0)
 		-- batch 2 (user: the phone in the mockup style): chunky looks get a bezel in the look edge colour with a
@@ -1831,7 +2041,7 @@ function UI.modal(title: string, opts)
 		local home = UI.new("TextButton", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -8),
-			Size = UDim2.fromOffset(170, 56),
+			Size = (Config.UIPass and Config.UIPass.PhoneHomeSize) and UDim2.fromOffset(Config.UIPass.PhoneHomeSize.X, math.max(UI.minTouch(), Config.UIPass.PhoneHomeSize.Y)) or UDim2.fromOffset(170, 56), -- UI pass #11 (was 170x56)
 			Text = opts.onHome and "⌂  Home" or "",
 			Font = Enum.Font.GothamBold,
 			TextSize = 14,
