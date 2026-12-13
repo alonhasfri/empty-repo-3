@@ -758,7 +758,21 @@ function Effects.launch(d)
 	fadeOut(o, 1)
 end
 
+-- vacation fixes: the Watchdog didn't know this scene was playing and snapped its camera back after 4 s
+local smartestPlaying = false
+function Effects.isPlaying(): boolean
+	return smartestPlaying
+end
+local smartestBody
 function Effects.worldsSmartest(d)
+	smartestPlaying = true
+	local ok, err = pcall(smartestBody, d)
+	smartestPlaying = false
+	if not ok then
+		warn("[Effects] worldsSmartest: " .. tostring(err))
+	end
+end
+function smartestBody(d)
 	UI.closeModal()
 	local o = overlay(Color3.new(0, 0, 0), 1, 80)
 	TweenService:Create(o, TweenInfo.new(1), { BackgroundTransparency = 0.25 }):Play()

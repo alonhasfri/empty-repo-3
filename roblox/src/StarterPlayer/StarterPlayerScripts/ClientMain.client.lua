@@ -60,8 +60,10 @@ Hud.doorScene = DoorChoice
 Watchdog.isLocked = function(): boolean
 	local lp = game:GetService("Players").LocalPlayer
 	local BE = Client:FindFirstChild("BrainEnding") and require(Client.BrainEnding)
-	return Conversation.isOpen() or Cine.isPlaying() or Ride.isPlaying() or Cutscene.isPlaying() or Tutorial.isPlaying() or DoorChoice.isPlaying() or Machines.isBusy() or GeniusIntro.isPlaying() or (BE ~= nil and BE.isPlaying()) or lp:GetAttribute("AdminFrozen") == true or (UI.state ~= nil and UI.state.dead == true)
+	return Conversation.isOpen() or Cine.isPlaying() or Ride.isPlaying() or Cutscene.isPlaying() or Tutorial.isPlaying() or DoorChoice.isPlaying() or Machines.isBusy() or GeniusIntro.isPlaying() or (BE ~= nil and BE.isPlaying()) or Effects.isPlaying() or lp:GetAttribute("AdminFrozen") == true or (UI.state ~= nil and UI.state.dead == true)
 end
+-- vacation fixes: no Lose-path joke ads over cutscenes, the door scene, the tutorial or the endings either
+LoseFX.isBusy = Watchdog.isLocked
 local SpeedrunTimer = require(Client.SpeedrunTimer)
 local DayNight = require(Client.DayNight)
 local _Horror = require(Client.Horror) -- 1.7.3: The Average Files (listens on its own)
