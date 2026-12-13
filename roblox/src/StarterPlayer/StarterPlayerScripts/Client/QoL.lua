@@ -20,6 +20,7 @@ local CQ = Config.QoL
 ---------------------------------------------------------------------
 local sprinting = false
 local added = 0
+local setTo = 0 -- vacation fixes: the speed we set; if the server changed it meanwhile, don't take the bonus off again
 local function setSprint(on: boolean)
 	local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
 	if not hum then
@@ -28,11 +29,15 @@ local function setSprint(on: boolean)
 	if on and not sprinting then
 		if hum.WalkSpeed > 0 and not me:GetAttribute("AdminFrozen") then
 			added = CQ.SprintBonus
-			hum.WalkSpeed += added
+			setTo = hum.WalkSpeed + added
+			hum.WalkSpeed = setTo
 			sprinting = true
 		end
 	elseif not on and sprinting then
-		hum.WalkSpeed = math.max(0, hum.WalkSpeed - added)
+		-- (a server speed change while sprinting used to leave you 8 slower than normal after letting go)
+		if hum.WalkSpeed == setTo then
+			hum.WalkSpeed = math.max(0, hum.WalkSpeed - added)
+		end
 		added = 0
 		sprinting = false
 	end

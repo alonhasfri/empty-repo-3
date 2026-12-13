@@ -785,6 +785,10 @@ end
 function UI.isModalOpen(): boolean
 	return current ~= nil
 end
+-- vacation fixes: shortcuts (M / P keys) must not close pop-ups that are meant to stay (death screen, Vs round)
+function UI.modalClosable(): boolean
+	return current ~= nil and not current.noClose
+end
 
 ---------------------------------------------------------------------
 -- 1.9.1 pop-up styles by brain level (user picked from docs/screens/popup-styles/: "integrate all of

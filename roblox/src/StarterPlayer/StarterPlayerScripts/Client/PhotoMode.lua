@@ -146,6 +146,12 @@ local function snap()
 	if not ok then
 		flash()
 	end
+	-- vacation fixes: if the capture never calls back (denied/failed), bring the buttons back anyway
+	task.delay(3, function()
+		if controls then
+			controls.Visible = true
+		end
+	end)
 	if not ok then
 		task.wait(0.5)
 		if controls then

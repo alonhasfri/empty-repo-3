@@ -582,7 +582,9 @@ end)
 ContextActionService:BindAction("BrainMenu", function(_, inputState)
 	if inputState == Enum.UserInputState.Begin then
 		if UI.isModalOpen() then
-			UI.closeModal()
+			if UI.modalClosable() then -- vacation fixes: don't skip the death screen / a Vs round
+				UI.closeModal()
+			end
 		else
 			Stations.settings()
 		end
@@ -602,7 +604,9 @@ end, false, Enum.KeyCode.F, Enum.KeyCode.ButtonX)
 ContextActionService:BindAction("BrainAdmin", function(_, inputState)
 	if inputState == Enum.UserInputState.Begin then
 		if UI.isModalOpen() then
-			UI.closeModal()
+			if UI.modalClosable() then -- vacation fixes: don't skip the death screen / a Vs round
+				UI.closeModal()
+			end
 		else
 			AdminPanel.open()
 		end
