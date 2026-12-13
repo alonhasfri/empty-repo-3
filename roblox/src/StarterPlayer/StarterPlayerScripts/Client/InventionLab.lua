@@ -123,6 +123,8 @@ local function reveal(key: string, arrive: Vector3)
 				setHover(target)
 			end
 			InventionLab.card(key)
+			-- vacation fixes: the hint used to show during the cutscene, hidden behind it
+			UI.toast(UI.isPhone() and TL.Look or TL.LookPC, nil, 5)
 		end,
 	})
 	s:shot(CFrame.lookAt(arrive + Vector3.new(0, 26, 20), CENTER), 0)
@@ -149,13 +151,14 @@ end
 
 Remote.on("invLabArrive", function(d)
 	task.spawn(reveal, tostring(d.key), typeof(d.arrive) == "Vector3" and d.arrive or CENTER)
-	UI.toast(UI.isPhone() and TL.Look or TL.LookPC, nil, 5)
 end)
 
 -- looking at machines
-local function hitAt(screen: Vector2): Model?
+local function hitAt(screen: Vector2, fromTouch: boolean?): Model?
 	local cam = workspace.CurrentCamera
-	local ray = cam:ViewportPointToRay(screen.X, screen.Y)
+	-- vacation fixes: touch positions don't include the top bar, so they need ScreenPointToRay
+	-- (taps on phones used to aim too high)
+	local ray = fromTouch and cam:ScreenPointToRay(screen.X, screen.Y) or cam:ViewportPointToRay(screen.X, screen.Y)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { player.Character, cam }
@@ -191,7 +194,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 			InventionLab.card(hovered:GetAttribute("Key"))
 		end
 	elseif input.UserInputType == Enum.UserInputType.Touch then
-		local m = hitAt(Vector2.new(input.Position.X, input.Position.Y))
+		local m = hitAt(Vector2.new(input.Position.X, input.Position.Y), true)
 		if m and m == hovered then
 			InventionLab.card(m:GetAttribute("Key")) -- second tap: open
 		elseif m then
