@@ -476,11 +476,18 @@ Net.on("death_comeback", function(player)
 	return { ok = true }
 end)
 
+local lastSwitch = {} -- vacation fixes: [player] = os.clock() of the last path switch
+
 Net.on("switch_path", function(player, d)
 	local data = DataService.get(player)
 	if not data or (d.path ~= "Lose" and d.path ~= "Gain") then
 		return { ok = false }
 	end
+	local now = os.clock() -- vacation fixes: switching had no cooldown (it stacked the first-minute bonus)
+	if now - (lastSwitch[player] or -100) < 5 then
+		return { ok = false, msg = "Slow down! Wait a few seconds before switching again." }
+	end
+	lastSwitch[player] = now
 	BrainService.startPath(player, d.path)
 	BrainService.narrate(player, d.path == "Lose" and "choseLose" or "choseGain")
 	WorldService.teleport(player, string.lower(d.path))
@@ -498,6 +505,7 @@ function LoseService.start()
 	BrainService.hooks.onDeath = LoseService.death
 	Players.PlayerRemoving:Connect(function(p)
 		sessions[p] = nil
+		lastSwitch[p] = nil
 	end)
 	task.spawn(function()
 		while true do

@@ -714,11 +714,14 @@ function BrainService.startPath(player, path: string, comeback: boolean?)
 	end
 	-- 1.7.3: a big "wow" moment within the first minute of a new run (YouTuber panel: faster first hook)
 	local runId = data.runStart
+	-- vacation fixes: runStart is in whole seconds, so several new runs in one second all got the bonus
+	r.runToken = (r.runToken or 0) + 1
+	local token = r.runToken
 	local FW = Config.FirstWow
 	if FW and not comeback then
 		task.delay(FW.Delay, function()
 			local d = DataService.get(player)
-			if not d or d.dead or d.runStart ~= runId or d.path ~= path then
+			if not d or d.dead or d.runStart ~= runId or d.path ~= path or rt(player).runToken ~= token then
 				return -- left, died, or started another run meanwhile
 			end
 			if path == "Lose" then
