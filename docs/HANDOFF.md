@@ -1,3 +1,19 @@
+# Handoff (Dec 13, 2026): vacation features — all 5 built, NONE play-tested (branch claude/vacation-features)
+
+- Written in the cloud with no Studio, on top of claude/vacation-checks. Nothing published. Selene: 0 parse errors.
+- **Always on (not behind a switch): BrainTok swipes and BrainTalks clips pay nothing** (Roblox Aug 2026 rule against
+  paid endless feeds). `Config.FeedPays = false`. The swipe/BrainTalks daily quests are dropped while Rush is off.
+  Version bumped to 1.9.9 ("Fair Feeds") for this. The Lose path is slower until Brainrot Rush is switched on.
+- Each feature is behind its own switch, all OFF:
+  1. Brainrot Rush — `Config.Features.BrainrotRush` (RushService.lua, Client/Rush.lua)
+  2. Play in 10 seconds — `Config.Onboarding.Enabled` (OnboardingService.lua, Client/Hints.lua; Starter boost in BrainService)
+  3. Brain Buddy — `Config.Buddy.Enabled` (BuddyService.lua, Client/Buddy.lua)
+  4. Weekly Brain Storm — `Config.Features.BrainStorm` (BrainStormService.lua, Client/StormHud.lua)
+  5. Server Brain — `Config.Features.ServerBrain` (ServerBrainService.lua, Client/ServerBrainHud.lua)
+- Step-by-step Studio tests for each: `docs/vacation/STUDIO_TESTS_FEATURES.md` (also lists what was NOT built per feature).
+- Map positions that were guessed and must be checked: Storm brain/board, Server Brain board (see the test doc).
+- Owner jobs before Brain Buddy goes live: Notification asset + Referral Rewards banner in Creator Dashboard.
+
 # Handoff (Dec 4, 2026, later): batch 4 gameplay is DONE (1.9.8 "Brain Road", pushed, NOT published)
 
 - After batch 3, at the user's request: realistic neutral town for the regular + smart looks (no warm colours) and Client/MapSync.lua (the ~19,000 old-map parts follow every look). CLAUDE.md art rules updated.
