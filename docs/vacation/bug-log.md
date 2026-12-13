@@ -11,6 +11,7 @@ Severity: **URGENT** = breaks the game, loses progress or lets cheaters farm; **
 |---|---|---|
 | 1 | Dec 13 | Batch 3-4: Ride (bus), minigames, Konami, Cutscenes3 / Cine / Cutscene, BuildingShapes, MapSync, Inventions Lab, CosmeticService (wardrobe, Daily Spin, meteors), EndgameService / Prestige, Brain Road. Plus the list from the earlier lost run. |
 | 2 | Dec 13 | Every server service: jobs/shifts/school/bank, brain cells + animals + Golden Brains, social/shops/homes/pets/quests/events/boards, castle/space/horror/machines/conversations/Life Pack/weather/genius. |
+| 3 | Dec 13 | Client (phone side): HUD + UI kit + ClientMain (layout maths at 844x390), PhoneOS + Stations (every screen vs its server handler), Tutorial / Conversation / Effects / BrainEnding / scenes, every other client module, and a whole-project remote-name cross-check (no mismatches). |
 
 ---
 
@@ -85,3 +86,47 @@ How: 4 read-only reviewers in parallel + my own checks; selene (with a Roblox gl
 | AnimalForms | Octopus, tardigrade and microbe have no animal body, so the human avatar shows again (small) for those stages. | check | Intended? |
 | LifeService payslip | "Wages" count every coin gained during the shift (quests, bank…). Display only. | small | Track shift pay separately. |
 | Castle/Space/Machine | A few tiny per-player tables never cleared. | small | — |
+
+---
+
+## Run 3 (Dec 13): client (phone side)
+
+(Paused ~3 hours by the usage limit, then finished.) 4 read-only reviewers + my checks. Whole-project check: every remote the client calls exists on the server and vice versa. Selene: 0 errors.
+
+### Fixed (6 commits, 21 bugs)
+| # | Where | What broke for the player | Severity |
+|---|---|---|---|
+| 1 | Main.server.lua (after the save loads) | **Leaving before picking your World's Smartest title lost the smart ending forever** (no title, reward or party; nothing ever asked again). The picker now comes back ~8 s after rejoining. | URGENT |
+| 2 | ClientMain + Effects.lua | World's Smartest reached during a conversation: the whole scene and the title picker were invisible and the camera could get stuck. It now waits for the conversation/cutscene to end, and never restores a "stuck" camera. | normal |
+| 3 | Effects.lua + ClientMain (Watchdog) | The stuck-camera watchdog snapped the World's Smartest scene's camera back after 4 s. | normal |
+| 4 | ClientMain `death` + Conversation.lua | The death ending started with a conversation still open (fighting cameras, Backspace still bound). | normal |
+| 5 | Conversation.lua `close` | Closing a Vs scene also deleted a brand-new conversation on the server (first choice failed, scene closed). | small |
+| 6 | Tutorial.lua | An unfinished tutorial never came back after a death (until rejoining); a note cut off by a path switch blocked every later "moment" note for the session. | small |
+| 7 | FeedScenes.lua, Effects.lua | Lightning flashes and the shredder's ~7 Hz blinking lights ignored "Reduce flashing". | small (safety) |
+| 8 | ClientMain (LoseFX) | Lose-path joke ads popped up over cutscenes, the door scene, the tutorial and the endings. | normal |
+| 9 | PhoneOS.lua (Daily Spin) | **My run-1 fix didn't work** (`Remote.call` never returns nil): after the 2 s throttle or a hiccup the button said "come back tomorrow". Now only "already spun today" locks it. | normal |
+| 10 | Content + LifeService + PhoneOS (Brain Bank) | **Honest money:** the bank promised "+0.5% every 10 minutes" but the server caps it at 25 coins each time. The cap is now shown. | normal |
+| 11 | PhoneOS.lua wardrobe, Stations.lua Steal A | Double taps: hat on and straight off again; Steal A's second tap closed the copycat game; the copycat timer pulled the phone over other screens. | small |
+| 12 | PhoneOS.lua Items | The greyed "Wait Ns" gadget button still fired and closed the backpack. | small |
+| 13 | QoL.lua sprint | If the server changed your speed while sprinting, letting go left you 8 slower than normal. | normal |
+| 14 | UI.lua + ClientMain (M / P keys) | Pressing M or P closed pop-ups that must stay: the death screen, a Vs round, Steal A. | normal |
+| 15 | PhotoMode.lua | If the screenshot never called back, all Photo mode buttons (including Close) stayed hidden. | small |
+
+### Written up only
+| Where | What happens | Severity | Suggested |
+|---|---|---|---|
+| UI.lua:605 toast position | Toasts sit over the lower half of the 📱 Phone button (top-right) and eat taps meant for it. | normal | Move the toast column (e.g. left of the corner buttons) and check in Studio at 844x390. |
+| Hud.lua:1096 counter position setting | "bottomright" puts the brain counter half off the top of a phone screen; "topcenter" covers the stress meter. | normal | Positions relative to screen height; check in Studio. |
+| Hud.lua:76 / ~1322 | Two UIScales on the brain counter card: one of them does nothing (bounce or device scale lost). | small | Bounce `topScale` instead. |
+| Config.UI.PhoneHeight 0.92 | The in-game phone runs 3-14 px past the bottom edge on 390 px tall screens. | small | 0.85. |
+| Config.UI.MinTouch 44 | Many buttons are 44 px (rule says 48); GO is 50x40; conversation Leave ~93x32; tutorial quiz buttons 24-36 px tall on phones. | small | 48 and re-check layouts in Studio. |
+| Hud.lua:846 | The fallback 2D door picker (only if the 3D door scene fails) is cut off at the bottom. | small | 310 px tall. |
+| BrainEnding.lua / GeniusIntro.lua | If either scene errors halfway, the camera, HUD and touch controls stay off and the watchdog thinks it's still playing. | normal (rare) | Always run the cleanup (xpcall). |
+| Effects.lua banCutscene | The shredder overlay is never removed if the ban fails. | small (staff) | Destroy after 8 s. |
+| LifeService payslip | Wages = any coin change during the shift (a purchase makes it 0). | small | Track shift pay. |
+| Stations.lua clickbait Back | Back within 2 s of another Lose action silently loses the result. | small | Return a message; keep the card open. |
+| PhotoMode / Weather | Small connection leaks (one per sticker; one per holder rebuild). Rain also falls on the Moon / castle. | small | — |
+| Style.lua lowGravity | Always restores normal gravity, even on the Moon. | small | Skip on the Moon. |
+| NpcReact.lua, DumbSigns.lua | `workspace:GetDescendants()` every 20-30 s: hitches on phones. | small | CollectionService tags. |
+| Style.lua:409/420, TownMood.lua:150-174 | Warm colours (red/yellow/pink flowers, red banners, warm lamp) in the regular/smart looks break the Dec 4 "no warm colours" rule. | design | Swap to neutral colours. |
+| SelfTest.lua | A throwing check leaves the self-test stuck "running" (staff only). | small | pcall. |
