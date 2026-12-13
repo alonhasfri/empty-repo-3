@@ -12,6 +12,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks: load far areas before teleports
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -113,6 +114,7 @@ local function tp(player, pos: Vector3, lookDir: Vector3?)
 	local char = player.Character
 	if char then
 		local look = lookDir or Vector3.new(0, 0, -1)
+		Streaming.prepare(player, pos)
 		char:PivotTo(CFrame.lookAt(pos, pos + look))
 	end
 end

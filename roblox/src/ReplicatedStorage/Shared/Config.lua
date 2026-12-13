@@ -521,6 +521,18 @@ Config.Konami = {
 	Sequence = { "up", "up", "down", "down", "left", "right", "left", "right" },
 	Torches = 7,
 }
+-- vacation checks: ready for Roblox "streaming" (phones only load the town near them; see
+-- docs/vacation/STREAMING_PLAN.md). OFF by default. Enabled MUST match Workspace.StreamingEnabled in Studio.
+Config.Streaming = {
+	Enabled = false,
+	TargetRadius = 512, -- studs: put the same numbers in Studio's Workspace properties
+	MinRadius = 128,
+	RequestTimeout = 5, -- seconds the server waits for the area to load before a teleport
+	AtomicMaxParts = 400, -- a model with a prompt loads all at once, unless it is bigger than this
+	Persistent = {}, -- names of Models every player always keeps loaded (folders can't be; teleports pre-load instead)
+	SpotPrefixes = { "Station_", "Work_", "CrossroadsSpot" }, -- far parts whose positions are shared (guide arrow, sniff trail)
+	RestyleDebounce = 2, -- seconds between client re-runs of the look-wide decorations when new parts load
+}
 Config.ElectionMinutes = 20 -- an election starts this often (update 1.2)
 Config.ComebackMakeoverIQ = 145 -- Comeback players who reach this get Complete Makeover
 

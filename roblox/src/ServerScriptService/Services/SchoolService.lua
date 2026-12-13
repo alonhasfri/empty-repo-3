@@ -7,6 +7,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks: load far areas before teleports
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Content = require(ReplicatedStorage.Shared.Content)
@@ -189,6 +190,7 @@ local function step(player, s, dt: number)
 				if hum then
 					Rooms.standUp(hum)
 				end
+				Streaming.prepare(player, spot.stand.Position)
 				char:PivotTo(spot.stand * CFrame.new(0, 3, -4))
 			end
 			startClass(player, s)

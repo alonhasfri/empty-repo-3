@@ -4,6 +4,7 @@
 -- (The real dumb-only shortcut is still WorldService's crawl hole in the plaza.)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks: load far areas before teleports
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Content = require(ReplicatedStorage.Shared.Content)
@@ -116,6 +117,7 @@ local function hole(design: Vector3)
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
 			if hum then
 				Rooms.standUp(hum)
+				Streaming.prepare(player, pitCF.Position)
 				char:PivotTo(pitCF * CFrame.new(0, 4, -DW.PitSize.Z / 2 + 6))
 				BrainService.toast(player, TD.Fell[math.random(1, #TD.Fell)], "CartoonBoing")
 			end

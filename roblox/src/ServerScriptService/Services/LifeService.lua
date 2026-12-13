@@ -10,6 +10,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks: load far areas before teleports
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -201,6 +202,7 @@ Net.on("ride_book", function(player, d)
 					if q.key ~= "work" and WorldService.Spots[q.key] then
 						WorldService.teleport(rider, q.key)
 					elseif pos and rider.Character then
+						Streaming.prepare(rider, pos)
 						rider.Character:PivotTo(CFrame.new(pos + Vector3.new(3, 3, -8)))
 					end
 					Net.send(rider, "rideDone", { fare = q.fare, name = q.name, plate = plate })
@@ -229,6 +231,7 @@ Net.on("ride_book", function(player, d)
 		if q.key ~= "work" and WorldService.Spots[q.key] then
 			WorldService.teleport(player, q.key)
 		elseif pos and player.Character then
+			Streaming.prepare(player, pos)
 			player.Character:PivotTo(CFrame.new(pos + Vector3.new(0, 3, -8)))
 		end
 		Net.send(player, "rideDone", { fare = q.fare, name = q.name, plate = plate })

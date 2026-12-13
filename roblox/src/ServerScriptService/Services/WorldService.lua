@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Content = require(ReplicatedStorage.Shared.Content)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Streaming = require(ReplicatedStorage.Shared.Streaming)
 
 local Net = require(script.Parent.Net)
 local DataService = require(script.Parent.DataService)
@@ -958,6 +959,7 @@ function WorldService.teleport(player: Player, where: string)
 	local char = player.Character
 	local spot = WorldService.Spots[where]
 	if char and spot then
+		Streaming.prepare(player, sp(spot)) -- vacation checks: load the far area first (only when streaming is on)
 		char:PivotTo(CFrame.new(sp(spot) + Vector3.new(math.random(-3, 3), 0, math.random(-3, 3))))
 	end
 end

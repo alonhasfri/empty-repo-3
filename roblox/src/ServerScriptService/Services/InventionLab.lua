@@ -8,6 +8,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks: load far areas before teleports
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -168,6 +169,7 @@ Net.on("invlab_go", function(player, d)
 	if not char then
 		return { ok = false }
 	end
+	Streaming.prepare(player, InventionLab.Arrive.Position) -- the lab is far away (only when streaming is on)
 	char:PivotTo(InventionLab.Arrive)
 	Net.send(player, "invLabArrive", { key = p.key, center = CENTER, arrive = InventionLab.Arrive.Position })
 	return { ok = true }

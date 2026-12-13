@@ -8,6 +8,7 @@ local TextChatService = game:GetService("TextChatService")
 local MessagingService = game:GetService("MessagingService")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks: load far areas before teleports
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -361,6 +362,7 @@ end
 
 H.tp = function(actor, target)
 	if actor.Character and target.Character then
+		Streaming.prepare(actor, target.Character:GetPivot().Position)
 		actor.Character:PivotTo(target.Character:GetPivot() * CFrame.new(0, 0, 4))
 	end
 	return "Teleported to " .. target.Name .. "."
@@ -368,6 +370,7 @@ end
 
 H.bring = function(actor, target)
 	if actor.Character and target.Character then
+		Streaming.prepare(target, actor.Character:GetPivot().Position)
 		target.Character:PivotTo(actor.Character:GetPivot() * CFrame.new(0, 0, -4))
 	end
 	return "Brought " .. target.Name .. "."

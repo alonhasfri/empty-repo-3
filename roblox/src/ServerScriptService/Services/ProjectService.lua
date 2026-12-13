@@ -12,6 +12,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local MessagingService = game:GetService("MessagingService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks: load far areas before teleports
 
 local Shared = ReplicatedStorage.Shared
 local Content = require(Shared.Content)
@@ -928,6 +929,7 @@ EFFECTS.robots = function(on)
 				local pos = job and WorldService.workPos(player, job.place)
 				local char = player.Character
 				if pos and char then
+					Streaming.prepare(player, pos)
 					char:PivotTo(CFrame.new(pos + Vector3.new(0, 3, 4)))
 				else
 					WorldService.teleport(player, "lobby")

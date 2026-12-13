@@ -8,6 +8,7 @@
 -- and the owner can close the door to visitors (data.homeClosed).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks: load far areas before teleports
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Content = require(ReplicatedStorage.Shared.Content)
@@ -284,6 +285,7 @@ local function goInto(player: Player, owner: Player): boolean
 		return false
 	end
 	Rooms.standUp(hum)
+	Streaming.prepare(player, (rec.cf * CFrame.new(0, 3, -rec.size.Z / 2 + 5)).Position)
 	char:PivotTo(rec.cf * CFrame.new(0, 3, -rec.size.Z / 2 + 5))
 	return true
 end

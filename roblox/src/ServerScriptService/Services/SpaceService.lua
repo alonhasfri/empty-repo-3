@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Streaming = require(ReplicatedStorage.Shared.Streaming) -- vacation checks: load far areas before teleports
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -282,6 +283,7 @@ function SpaceService.launch(player)
 	launching[player] = true
 	data.timesLaunched = (data.timesLaunched or 0) + 1
 	Net.send(player, "launch", { first = data.timesLaunched == 1 })
+	task.spawn(Streaming.prepare, player, MOON + Vector3.new(0, 4, 66)) -- load the Moon during the launch scene
 	task.delay(6.5, function()
 		launching[player] = nil
 		local char = player.Character
@@ -298,6 +300,7 @@ function SpaceService.returnHome(player)
 		return
 	end
 	Net.send(player, "launch", { home = true })
+	task.spawn(Streaming.prepare, player, WorldService.sp(PAD_RAW) + Vector3.new(0, 4, 26))
 	task.delay(3.5, function()
 		if char.Parent then
 			char:PivotTo(CFrame.new(WorldService.sp(PAD_RAW) + Vector3.new(0, 4, 26)))

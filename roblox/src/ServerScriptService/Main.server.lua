@@ -51,6 +51,9 @@ AdminService.ringBell = SchoolService.ring
 BrainService.hooks.onStageChange = GainService.applyUniform -- 1.6: no work vest on animals
 
 WorldService.build()
+-- vacation checks: streaming helpers (no-op while streaming is off). After the services above built their places.
+local Streaming = require(game:GetService("ReplicatedStorage").Shared.Streaming)
+task.delay(3, Streaming.startServer)
 
 local STATION_PATH = {
 	clickbait = "Lose",
@@ -342,6 +345,7 @@ local function onPlayerAdded(player: Player)
 				params.FilterDescendantsInstances = { char }
 				local roof = workspace:Raycast(Vector3.new(p.x, p.y + 4, p.z), Vector3.new(0, 60, 0), params)
 				if not roof then
+					Streaming.prepare(player, Vector3.new(p.x, p.y + 3, p.z)) -- (only when streaming is on)
 					char:PivotTo(CFrame.new(p.x, p.y + 3, p.z))
 				end
 			end
