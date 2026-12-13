@@ -213,10 +213,14 @@ Net.on("conv_pick", function(player, d)
 	local m, b = nums[i][1], nums[i][2]
 	local said = s.opts[i]
 	s.meter = math.clamp(s.meter + m, 0, 100)
+	-- vacation fixes: the repeat rule only cut the end reward, so replaying a scene farmed each choice's
+	-- brain points (~3x the Library). A repeat within CoinRewardEvery now gives RepeatBrainFactor per choice too.
+	local paid = coinPaidAt[player] and coinPaidAt[player][s.key]
+	local f = (paid and os.clock() - paid < CC.CoinRewardEvery) and CC.RepeatBrainFactor or 1
 	if b > 0 then
-		BrainService.gain(player, b * CC.BrainScale, "conversation")
+		BrainService.gain(player, b * CC.BrainScale * f, "conversation")
 	elseif b < 0 then
-		BrainService.lose(player, -b * CC.BrainScale, "conversation")
+		BrainService.lose(player, -b * CC.BrainScale * f, "conversation")
 	end
 	local out = { ok = true, said = said, delta = m, meter = s.meter, slam = opt.slam == true }
 	if opt.n then
