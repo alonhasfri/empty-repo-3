@@ -151,3 +151,40 @@ by you), `buddyfriend` (you two count as Roblox friends in this server), `buddyr
 Files: `Services/BuddyService.lua` (new), `Client/Buddy.lua` (new), `CosmeticService.lua` (2 hats, animal badge),
 `AdminService.lua` (3 commands), `Main.server.lua`, `Client/PhoneOS.lua`, `Client/Stations.lua`, `Client/AnimalUI.lua`,
 `Config.lua` (`Config.Buddy`, 3 cosmetic items, phone app list, commands), `Content.lua` (`Content.Buddy`, names).
+
+---
+
+## 4. The weekly Brain Storm (`Config.Features.BrainStorm`, default OFF)
+
+What it does when ON: a ⛈ Storm Board in the plaza (next storm in your own time + this week's free prize). Every
+Saturday 18:00 UTC for 15 minutes (all servers): a giant pink brain floats down in the plaza, meteors fall twice as
+fast, and a checklist shows 3 tasks; any 2 = the week's free prize (a hat or trail) + 1 ⛈ stamp + 50 coins.
+Gain: 3 meteors · enter the brain (Brain Attic) · fix the Thinking Machine (circuit minigame).
+Lose: 3 meteors · the Attic · bounce on the jelly brain 5×. Animals: 3 meteors · the Attic · sniff 3 snacks in the Attic.
+The Storm Shelf (prompt on the board): 1 stamp = any OLD prize. Prizes rotate every 6 weeks.
+
+**Not built:** the slightly darker sky, the MessagingService "stormall" command, the notification opt-in, a Storm
+tab in the Daily Spin app (the Shelf is on the board instead), the weekly drop list (`Config.WeeklyDrops`).
+**Check in Studio:** `Config.BrainStorm.BrainPos` (-45, 0.6, 10) and `BoardPos` (-52, 8, -44) were guessed from the
+code: make sure the brain isn't on spawn, a tree or a road, and the board isn't inside something.
+
+Setup: turn it on with the admin `feature` command (`BrainStorm`) or in `Config.lua`. Admin: `stormnow` (15-min storm in
+this server), `stormstop`, `stormweek` (week number, prize, next start), `stormreset` (clears your storm data).
+
+1. **Board.** Feature ON: the board appears in the plaza within ~5 s. It says "Next storm: Saturday 19:00 (your time)" (your PC's time zone), the prize and "Every prize comes back…". Feature OFF: the board disappears.
+2. **Pill.** It shows "⛈ Brain Storm in mm:ss" only in the last hour before a storm (test by temporarily setting `Starts` to a time 30 min from now in UTC). Calm colours, no flashing.
+3. **Start.** `stormnow`: toast "⛈ The Brain Storm is here!", the brain floats down, the pill says "⛈ BRAIN STORM! 14:59 left", the checklist appears on the left (not over the thumbstick on a phone, not over menus).
+4. **Meteors.** Meteors fall even if it isn't :30, about twice as often. Touching 3 ticks the first task (Gain "Scan", Lose "Bounce", animal 🌠×3).
+5. **Attic.** "Enter the brain" prompt → you're in a pink room; toast; the 🧠 task ticks. "Back to town" door works.
+6. **Gain machine.** In the Attic, "Fix the machine" → the circuit minigame. Win → the 🔧 task ticks. Lose it → nothing.
+7. **Lose jelly.** `setpath Lose`: jump on the pink glass pad next to the brain 5× (1.5 s apart) → 🍮 5/5.
+8. **Animals.** `setcells 1000000000` (dog): checklist is icons. Sniff the 3 glowing snacks in the Attic → 🦴×3. Try fly (`100000`) and worm (`250`). Put cells back to 70000000000.
+9. **Prize.** After any 2 tasks: "🎉 You earned the Storm Prize: … (+1 ⛈ stamp, 💰 +50)". Wardrobe (Daily Spin app) has it. Doing the 3rd task gives nothing more. AFK players don't count.
+10. **Shelf.** Board prompt "⛈ Storm Shelf": stamps shown; this week's prize can't be taken; an old prize costs exactly 1 stamp; with 0 stamps → "You need a ⛈ stamp…". `stormreset` to try again.
+11. **End.** `stormstop` (or wait 15 min): toast "The storm is over", the brain goes, anyone in the Attic is sent back, the checklist hides.
+12. **Daily Spin never gives storm items** (`freespin` a few times).
+13. Rejoin: prize and stamps are kept (save field `data.storm`).
+
+Files: `Services/BrainStormService.lua` (new), `Client/StormHud.lua` (new), `CosmeticService.lua` (meteor hooks, 2 hats),
+`AdminService.lua` (4 commands), `Main.server.lua`, `ClientMain.client.lua`, `Config.lua` (`Config.BrainStorm`, 6 prize
+items, `Features.BrainStorm`, commands), `Content.lua` (`Content.BrainStorm`, prize names).

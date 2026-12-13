@@ -251,7 +251,12 @@ local function playerFrom(hit: BasePart): Player?
 	return m and (Players:GetPlayerFromCharacter(m) or Players:GetPlayerFromCharacter(m.Parent))
 end
 
+local boardBuilt = false
 local function buildBoard()
+	if boardBuilt then
+		return
+	end
+	boardBuilt = true
 	local pos = CS.BoardPos
 	local board = part({ Name = "StormBoard", Size = Vector3.new(10, 6, 0.6), Color = Color3.fromRGB(45, 50, 70), Material = Enum.Material.SmoothPlastic })
 	board.CFrame = CFrame.lookAt(pos, pos + CS.BoardFacing)
@@ -552,7 +557,6 @@ function BrainStormService.resetPlayer(player): string
 end
 
 function BrainStormService.start()
-	buildBoard()
 	local Cos = require(script.Parent.CosmeticService)
 	Cos.stormBoost = BrainStormService.boost
 	Cos.onMeteor = BrainStormService.onMeteor
@@ -564,6 +568,18 @@ function BrainStormService.start()
 		while true do
 			local on, left, nextAbs, id = BrainStormService.state()
 			on = on and featureOn()
+			-- the Storm Board only stands in town while the feature is on (OFF = the town looks exactly as before)
+			if featureOn() and not boardBuilt then
+				buildBoard()
+			elseif not featureOn() and boardBuilt then
+				boardBuilt = false
+				for _, n in ipairs({ "StormBoard", "StormBoardPost" }) do
+					local x = folder:FindFirstChild(n)
+					if x then
+						x:Destroy()
+					end
+				end
+			end
 			if on ~= wasOn then
 				wasOn = on
 				if on then
