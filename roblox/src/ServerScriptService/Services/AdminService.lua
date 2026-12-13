@@ -885,6 +885,21 @@ H.resettutorial = function(actor, target)
 	Net.send(target, "tutorialReset", {})
 	return "Tutorial reset for " .. target.Name .. "."
 end
+-- vacation feature #4: the weekly Brain Storm
+H.stormnow = function()
+	require(script.Parent.BrainStormService).forceNow()
+	return "⛈ Brain Storm started in this server (15 min). It needs the BrainStorm feature ON."
+end
+H.stormstop = function()
+	require(script.Parent.BrainStormService).stop()
+	return "⛈ Brain Storm stopped in this server."
+end
+H.stormweek = function()
+	return require(script.Parent.BrainStormService).weekInfo()
+end
+H.stormreset = function(_actor, target)
+	return require(script.Parent.BrainStormService).resetPlayer(target)
+end
 -- vacation feature #3: Brain Buddy test commands (real invites can't be sent from Studio)
 H.buddyfake = function(actor, target)
 	return require(script.Parent.BuddyService).fakeInvite(actor, target)

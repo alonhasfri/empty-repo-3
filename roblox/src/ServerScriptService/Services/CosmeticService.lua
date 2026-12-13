@@ -144,6 +144,18 @@ function HATS.buddy_gold(f, head)
 	hatPart(f, head, CFrame.new(0, 1.05, 0), Vector3.new(0.35, 0.35, 0.35), Color3.fromRGB(255, 240, 160), { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon })
 end
 
+-- vacation feature #4: weekly Brain Storm prize hats (never from the spin)
+function HATS.storm_cloud(f, head)
+	for _, off in ipairs({ Vector3.new(0, 1.1, 0), Vector3.new(0.45, 1.0, 0.1), Vector3.new(-0.45, 1.0, -0.1), Vector3.new(0.1, 1.05, 0.45) }) do
+		hatPart(f, head, CFrame.new(off), Vector3.new(0.8, 0.8, 0.8), Color3.fromRGB(235, 240, 250), { Shape = Enum.PartType.Ball })
+	end
+	hatPart(f, head, CFrame.new(0.15, 0.55, -0.2) * CFrame.Angles(0, 0, math.rad(20)), Vector3.new(0.12, 0.4, 0.12), Color3.fromRGB(255, 230, 80), { Material = Enum.Material.Neon })
+end
+function HATS.storm_umbrella(f, head)
+	hatPart(f, head, CFrame.new(0, 1.0, 0), Vector3.new(0.12, 1.1, 0.12), Color3.fromRGB(60, 60, 70))
+	hatPart(f, head, CFrame.new(0, 1.55, 0) * CFrame.Angles(0, 0, math.rad(90)), Vector3.new(0.25, 2.4, 2.4), Color3.fromRGB(90, 140, 255), { Shape = Enum.PartType.Cylinder })
+end
+
 local function wear(player: Player)
 	local char = player.Character
 	local data = DataService.get(player)
@@ -383,12 +395,27 @@ local function spawnMeteor()
 			BrainService.toast(player, string.format(TC.MeteorGain, CM.Coins), "BrainCellGained")
 		end
 		BrainService.push(player)
+		if CosmeticService.onMeteor then
+			task.spawn(CosmeticService.onMeteor, player)
+		end
 	end)
 	task.delay(CM.MeteorLife, function()
 		if m.Parent then
 			m:Destroy()
 		end
 	end)
+end
+
+CosmeticService.stormBoost = nil -- vacation feature #4: set by BrainStormService -> (on, everyFactor, maxFactor)
+CosmeticService.onMeteor = nil -- vacation feature #4: set by BrainStormService (counts storm meteors)
+local function storm(): (boolean, number, number)
+	if CosmeticService.stormBoost then
+		local ok, on, ef, mf = pcall(CosmeticService.stormBoost)
+		if ok and on then
+			return true, ef or 1, mf or 1
+		end
+	end
+	return false, 1, 1
 end
 
 local forced = 0 -- admin: a shower right now (until this os.time())
@@ -414,14 +441,17 @@ function CosmeticService.start()
 			if not on and os.time() < forced then
 				on, left = true, forced - os.time() -- a shower started by staff: its own clock
 			end
+			-- vacation feature #4: during the weekly Brain Storm meteors fall (twice as fast) even outside :30
+			local stormOn, everyF, maxF = storm()
+			local meteorsOn = on or stormOn
 			if on ~= wasOn then
 				wasOn = on
 				Net.broadcast("meteorShower", { on = on, seconds = left })
 			end
-			if on and #meteorFolder:GetChildren() < CM.MaxMeteors then
+			if meteorsOn and #meteorFolder:GetChildren() < CM.MaxMeteors * maxF then
 				spawnMeteor()
 			end
-			task.wait(on and CM.Every or 5)
+			task.wait(meteorsOn and CM.Every * everyF or 5)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)

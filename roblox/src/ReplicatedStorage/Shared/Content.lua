@@ -1437,6 +1437,43 @@ Content.BadgeUI = {
 }
 
 -- 1.7.3: the first big moment of a new run
+-- vacation feature #4 (Dec 13): the weekly Brain Storm. Calm wording: no "last chance", prizes come back.
+Content.BrainStorm = {
+	BoardTitle = "⛈ BRAIN STORM",
+	Next = "Next storm: %s (your time)",
+	NowBoard = "⛈ The Brain Storm is ON! Find the giant brain.",
+	Prize = "This week's prize: %s %s\nFree. Take part to earn it.",
+	ComesBack = "Missed one? Every prize comes back, or pick it from the Storm Shelf.",
+	Soon = "⛈ Brain Storm in %d:%02d",
+	Now = "⛈ BRAIN STORM! %d:%02d left",
+	Start = "⛈ The Brain Storm is here! 15 minutes of fun.",
+	Over = "⛈ The storm is over. See you next Saturday!",
+	Tasks = {
+		Gain = { "🌠 Scan 3 meteors", "🧠 Visit the Brain Attic", "🔧 Fix the Thinking Machine" },
+		Lose = { "🌠 Bounce on 3 meteors", "🧠 Visit the Brain Attic", "🍮 Bounce on the jelly brain 5×" },
+		Animal = { "🌠×3", "🧠", "🦴×3" },
+	},
+	Need = "Any 2 = the prize",
+	Won = "🎉 You earned the Storm Prize: %s %s! (+1 ⛈ stamp, 💰 +%d)",
+	AlreadyWon = "✅ Prize earned this week",
+	Enter = "Enter the brain",
+	Exit = "Back to town",
+	Machine = "Fix the machine",
+	Jelly = "🍮 BOING! (%d/%d)",
+	Snack = "🦴 Snack! (%d/%d)",
+	AtticHello = "🧠 The Brain Attic! A secret room inside the giant brain.",
+	NotNow = "The brain is closed until the next storm.",
+	ShelfTitle = "⛈ Storm Shelf",
+	Shelf = "Old prizes come back here. 1 ⛈ stamp each.",
+	Stamps = "Your stamps: %d",
+	Pick = "Take (1 ⛈)",
+	NoStamps = "You need a ⛈ stamp. Finish a storm to get one.",
+	ThisWeek = "This week's prize is earned in the storm.",
+	Owned = "✅ owned",
+	ShelfOpen = "⛈ Storm Shelf",
+	Updates = "The weekly Brain Storm: every Saturday a giant brain lands in the plaza. Take part for a free prize.",
+}
+
 -- vacation feature #3 (Dec 13): Bring a Brain Buddy. Buddies and 🤝 only (no hearts, no romance).
 Content.Buddy = {
 	App = { icon = "🤝", name = "Buddies" },
@@ -2238,6 +2275,8 @@ Content.Cosmetics = {
 		wizard = { "🧙", "Wizard Hat" }, crown = { "👑", "Crown" }, bubble = { "🔵", "Bubble Trail" }, ghost = { "👻", "Ghost Trail" },
 		sparkle = { "✨", "Sparkle Trail" }, toxic = { "🧪", "Toxic Trail" }, rainbow = { "🌈", "Rainbow Trail" }, lava = { "🔥", "Lava Trail" },
 		trophy_smart = { "🏆", "Brain Trophy" }, trophy_chaos = { "🦆", "Chaos Crown" },
+		storm_thunder = { "⚡", "Thunder Trail" }, storm_cloud = { "☁", "Cloud Hat" }, storm_rainbowbolt = { "🌈", "Rainbow Bolt Trail" }, -- vacation feature #4
+		storm_umbrella = { "☂", "Umbrella Hat" }, storm_hail = { "🧊", "Hail Trail" }, storm_aurora = { "🌌", "Aurora Trail" },
 		buddy_cap = { "🧢", "Brain Buddies Cap" }, buddy_trail = { "🤝", "Buddy Trail" }, buddy_gold = { "🏅", "Best Buddies Cap" }, -- vacation feature #3
 	},
 	MeteorSoon = "🌠 Meteors in %d:%02d",

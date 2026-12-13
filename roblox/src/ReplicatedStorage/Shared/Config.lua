@@ -497,7 +497,36 @@ Config.Cosmetics = {
 		{ key = "buddy_cap", kind = "hat", tier = "buddy" },
 		{ key = "buddy_trail", kind = "trail", tier = "buddy", c1 = Color3.fromRGB(80, 160, 255), c2 = Color3.fromRGB(255, 110, 200), glow = true },
 		{ key = "buddy_gold", kind = "hat", tier = "buddy" },
+		-- vacation feature #4: weekly Brain Storm prizes (tier "storm" = never from the spin; earned by taking part)
+		{ key = "storm_thunder", kind = "trail", tier = "storm", c1 = Color3.fromRGB(255, 240, 120), c2 = Color3.fromRGB(120, 140, 255), glow = true },
+		{ key = "storm_cloud", kind = "hat", tier = "storm" },
+		{ key = "storm_rainbowbolt", kind = "trail", tier = "storm", c1 = Color3.fromRGB(255, 120, 200), c2 = Color3.fromRGB(120, 255, 220), glow = true },
+		{ key = "storm_umbrella", kind = "hat", tier = "storm" },
+		{ key = "storm_hail", kind = "trail", tier = "storm", c1 = Color3.fromRGB(230, 245, 255), c2 = Color3.fromRGB(150, 190, 230) },
+		{ key = "storm_aurora", kind = "trail", tier = "storm", c1 = Color3.fromRGB(90, 255, 160), c2 = Color3.fromRGB(150, 90, 255), glow = true },
 	},
+}
+-- vacation feature #4 (Dec 13, UNTESTED): the weekly Brain Storm (Services/BrainStormService.lua, Client/StormHud.lua).
+-- Switched by Config.Features.BrainStorm (default OFF; the admin `feature` command flips it live).
+Config.BrainStorm = {
+	Starts = { { wday = 7, hour = 18, min = 0 } }, -- UTC. wday: 1 = Sunday … 7 = Saturday. Add a line for a 2nd slot.
+	Minutes = 15,
+	SoonMinutes = 60, -- the HUD pill shows a countdown only in the last hour (calm colours, no flashing)
+	MeteorEveryFactor = 0.5, -- Config.Meteors.Every × this while the storm is on (double meteors)
+	MeteorMaxFactor = 2, -- Config.Meteors.MaxMeteors × this
+	BrainPos = Vector3.new(-45, 0.6, 10), -- open plaza ground (CHECK IN STUDIO: not on spawn, trees or a road)
+	BoardPos = Vector3.new(-52, 8, -44), -- next to the town board row (z = -44)
+	BoardFacing = Vector3.new(0, 0, 1),
+	AtticCenter = Vector3.new(-9000, 2500, 9000), -- far off-map like the Inventions Lab
+	TasksNeeded = 2, -- any 2 of the 3
+	MeteorGoal = 3,
+	JellyGoal = 5,
+	SnackGoal = 3,
+	JellyCooldown = 1.5,
+	GainGame = "circuit", -- an existing Config.Minigames.Games key
+	DoneCoins = 50,
+	Prizes = { "storm_thunder", "storm_cloud", "storm_rainbowbolt", "storm_umbrella", "storm_hail", "storm_aurora" }, -- one per week, repeats
+	StampsPerStorm = 1, -- 1 ⛈ stamp per storm you finish; 1 stamp = any OLD prize from the Storm Shelf
 }
 -- vacation feature #3 (Dec 13, UNTESTED): Bring a Brain Buddy (Services/BuddyService.lua, Client/Buddy.lua).
 -- Free cosmetics and small capped coins only, never Robux. Enabled = false: no app, no rewards, no beams.
@@ -922,6 +951,7 @@ Config.Features = {
 	Comments = true,
 	Scroller = true,
 	BrainTalks = true, -- 1.9 smart scroll (Gain)
+	BrainStorm = false, -- vacation feature #4 (Dec 13, UNTESTED): the weekly Brain Storm (BrainStormService.lua). See Config.BrainStorm
 	BrainrotRush = false, -- vacation feature #1 (Dec 13, UNTESTED): 30 s Brainrot Rush / Focus Rush rounds (RushService.lua). See Config.Rush
 	Zones = true,
 	Library = true,
@@ -1020,6 +1050,10 @@ Config.Commands = {
 	buddyfake = { min = 1, cat = "Players", label = "🧪 Buddy: pretend I invited them", target = true }, -- vacation feature #3 (target was "invited" by you)
 	buddyfriend = { min = 1, cat = "Players", label = "🧪 Buddy: fake friends (this server)", target = true }, -- vacation feature #3 (Studio test players aren't Roblox friends)
 	buddyreset = { min = 1, cat = "Players", label = "🧪 Buddy: reset", target = true, selfBelow = 3 }, -- vacation feature #3
+	stormnow = { min = 3, cat = "Server", label = "⛈ Brain Storm now (this server, 15 min)" }, -- vacation feature #4
+	stormstop = { min = 3, cat = "Server", label = "⛈ Stop the Brain Storm" },
+	stormweek = { min = 1, cat = "Server", label = "⛈ Storm week / prize / next start" },
+	stormreset = { min = 1, cat = "Players", label = "🧪 Storm: reset my storm data", target = true, selfBelow = 3 },
 	rushreset = { min = 1, cat = "Players", label = "Reset Rush Rounds", target = true, selfBelow = 3 }, -- vacation feature #1: clears today's Rush count + rest card
 	bringall = { min = 3, cat = "Server", label = "Bring Everyone" },
 	muteall = { min = 3, cat = "Server", label = "Mute Everyone (not staff)" },
