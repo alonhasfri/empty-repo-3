@@ -195,6 +195,8 @@ task.spawn(function()
 				endAdoption(pet, nil)
 			elseif not Rooms.isAnimal(pet) then
 				endAdoption(pet, TA.Grown)
+			elseif Rooms.isAnimal(o) or stageKey(pet) == "dead" then
+				endAdoption(pet, nil) -- vacation fixes: an animal can't own a pet, and a dead Rock isn't one
 			else
 				local head = pet.Character and pet.Character:FindFirstChild("Head")
 				if head and not head:FindFirstChild("PetTag") then

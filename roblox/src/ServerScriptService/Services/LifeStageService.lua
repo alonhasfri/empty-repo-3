@@ -64,7 +64,9 @@ local function applyBody(player, data)
 	local info = LifeStageService.info(data)
 	local s = info and LifeStageService.stage(data)
 	-- vacation fixes: outside a Life Pack life keep the brain stage's size (animals grew back to human size on respawn)
-	local scale = s and s.scale or (char:GetAttribute("AppliedScale") or 1)
+	-- (a brain-stage animal keeps its animal size inside a Life Pack life too)
+	local brainScale = char:GetAttribute("AppliedScale") or 1
+	local scale = (s and brainScale >= 1) and s.scale or brainScale
 	pcall(function()
 		if math.abs(char:GetScale() - scale) > 0.01 then
 			char:ScaleTo(scale)

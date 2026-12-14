@@ -358,7 +358,10 @@ local function onPlayerAdded(player: Player)
 				local params = RaycastParams.new()
 				params.FilterDescendantsInstances = { char }
 				local roof = workspace:Raycast(Vector3.new(p.x, p.y + 4, p.z), Vector3.new(0, 60, 0), params)
-				if not roof then
+				-- vacation fixes: also needs ground below (leaving from inside a home, which is deleted when its owner
+				-- leaves, put you in the empty sky on rejoin and you fell to your death)
+				local ground = workspace:Raycast(Vector3.new(p.x, p.y + 4, p.z), Vector3.new(0, -60, 0), params)
+				if not roof and ground then
 					char:PivotTo(CFrame.new(p.x, p.y + 3, p.z))
 				end
 			end

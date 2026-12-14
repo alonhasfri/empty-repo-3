@@ -1407,7 +1407,10 @@ function Hud.update(st)
 
 	adminBtn.Visible = (st.rank or 0) >= 1
 	-- batch 2 #9: the 3D door scene (DoorChoice) when it can be built; the 2D picker is the fallback
-	local wantDoors = (path == nil and not st.dead) or doorsForced
+	-- vacation fixes: Life Pack little kids can't use the doors (they pick at the Crossroads Ceremony), so the
+	-- door scene used to reopen after every refusal and trap them for ~16 minutes
+	local littleKid = st.life ~= nil and (st.life.age or 0) < ((Config.LifeStages and Config.LifeStages.CrossroadsFrom) or 8)
+	local wantDoors = (path == nil and not st.dead and not littleKid) or doorsForced
 	if wantDoors and Hud.doorScene and not doorSceneFailed then
 		pickRow.Visible = false
 		doorDim.Visible = false
