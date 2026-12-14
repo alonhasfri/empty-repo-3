@@ -234,3 +234,8 @@ Switches are in `Config.UIPassPhone` (all ON; set one to `false` for the old beh
 - [ ] **8. Button sizes.** Buttons with no size of their own are 56 px tall; no button is under 44 px.
 - [ ] **12. No notch.** The phone has no black notch and no clock / signal / battery line; the X and the app title sit higher, and apps have ~18 px more room. The X is not clipped by the phone's rounded corner. `NoNotch = false` brings them back.
 - [ ] Output has no red errors after opening every phone app once in each look.
+
+## UI review follow-up fixes (Dec 14)
+- [ ] Robot (coding genius) minigame on a tall phone (e.g. 932x430 in the emulator): the maze and the arrow pad don't overlap.
+- [ ] Daily Spin on a short phone: the wheel shrinks so the odds line (60/30/10) is visible without scrolling. Order: wheel, then "one free spin", then the odds.
+- [ ] Hold the GO button on the player card while the card updates, then let go: GO isn't left 3 px too high.

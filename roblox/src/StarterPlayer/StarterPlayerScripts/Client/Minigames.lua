@@ -969,7 +969,7 @@ function GAMES.robot(area, ctx)
 	-- UI review C: on a phone three columns side by side: the map (full height), the arrow pad (arrows 48 px,
 	-- were 24), then the program with CLEAR and RUN stacked under it (were 29 px)
 	local B = bands(ctx, { 1, FIT.Button or 48, FIT.Button or 48 }, nil)
-	local grid = UI.new("Frame", { Position = UDim2.fromScale(0.01, 0), Size = UDim2.fromScale(0.5, ctx.fit and 1 or 0.75), BackgroundColor3 = Color3.fromRGB(30, 34, 46), Parent = area }, {
+	local grid = UI.new("Frame", { Position = UDim2.fromScale(0.01, 0), Size = UDim2.fromScale(ctx.fit and 0.34 or 0.5, ctx.fit and 1 or 0.75), BackgroundColor3 = Color3.fromRGB(30, 34, 46), Parent = area }, {
 		UI.new("UIAspectRatioConstraint", { AspectRatio = 1 }),
 		UI.new("UIGridLayout", { CellSize = UDim2.new(1 / n - 0.01, 0, 1 / n - 0.01, 0), CellPadding = UDim2.fromScale(0.01, 0.01), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})

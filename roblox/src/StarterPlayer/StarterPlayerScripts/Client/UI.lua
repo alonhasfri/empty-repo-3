@@ -1410,6 +1410,7 @@ local function addLip(d: GuiObject, color: Color3, h: number?, opts)
 		-- UI review A #7: pressed = the whole face moves DOWN pressDepth px into its lip (a free-standing button;
 		-- inside a list or grid the layout owns its spot, so there only the lip gets thinner, as before)
 		local moved = 0
+		local pressedAt = nil -- (the Position right after we moved it: undo only if nobody moved it since)
 		local function setPressed(on: boolean)
 			if pressed ~= on then
 				pressed = on
@@ -1419,9 +1420,13 @@ local function addLip(d: GuiObject, color: Color3, h: number?, opts)
 					if on and not inLayout and moved == 0 then
 						moved = pressDepth
 						d.Position += UDim2.fromOffset(0, moved)
+						pressedAt = d.Position
 					elseif not on and moved ~= 0 then
-						d.Position -= UDim2.fromOffset(0, moved)
+						if d.Position == pressedAt then
+							d.Position -= UDim2.fromOffset(0, moved)
+						end
 						moved = 0
+						pressedAt = nil
 					end
 				end
 				place()

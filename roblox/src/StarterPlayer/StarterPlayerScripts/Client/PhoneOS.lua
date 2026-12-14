@@ -719,9 +719,9 @@ function PhoneOS.spin()
 	local fitWheel = UPP ~= nil and UPP.SpinFitWheel == true
 	-- UI review A #4: the wheel comes first and fits the space left, the Spin button is pinned above the Home bar
 	-- (it was cut off by the Home bar, under the wheel); the "one free spin" line moves under the wheel
-	plainLabel(m.content, TC.Free, fitWheel and 3 or 1)
+	plainLabel(m.content, TC.Free, fitWheel and 2 or 1)
 	-- the wheel: 12 slices around a circle, a pointer on top
-	local holder = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 190), LayoutOrder = 2, Parent = m.content })
+	local holder = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 190), LayoutOrder = fitWheel and 1 or 2, Parent = m.content })
 	local wheel = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(160, 160), BackgroundColor3 = Color3.fromRGB(255, 245, 230), Parent = holder })
 	UI.corner(wheel, 80)
 	UI.stroke(wheel, Color3.fromRGB(120, 60, 140), 4, 0)
@@ -770,6 +770,12 @@ function PhoneOS.spin()
 			local sc = m.frame and m.frame:FindFirstChildOfClass("UIScale")
 			local k = math.max(0.1, sc and sc.Scale or UI.D)
 			local free = m.content.AbsoluteSize.Y / k - 16 -- (the list's top/bottom padding)
+			-- (minus the other lines in the list, so the odds always stay on screen: honest money)
+			for _, c in ipairs(m.content:GetChildren()) do
+				if c:IsA("GuiObject") and c ~= holder and c.Visible then
+					free -= c.AbsoluteSize.Y / k + 8
+				end
+			end
 			sizeWheel(math.clamp(math.floor(free), UPP.SpinWheelMin or 110, UPP.SpinWheelMax or 190))
 		end
 		task.defer(fit)
