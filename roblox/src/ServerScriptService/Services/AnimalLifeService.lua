@@ -112,6 +112,7 @@ local function clearQuest(player: Player)
 	end
 	quests[player] = nil
 end
+AnimalLifeService.clear = clearQuest -- vacation fixes: a new run removes a leftover animal-job target
 
 -- a glowing icon on the ground with a prompt only its owner can use
 local function target(player: Player, pos: Vector3, icon: string, onReach)

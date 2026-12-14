@@ -215,6 +215,8 @@ BrainService.hooks.onPathReset = function(player)
 	LoseService.reset(player)
 	GainService.reset(player)
 	LifeService.endShift(player) -- vacation fixes
+	pcall(_AnimalLifeService.clear, player) -- vacation fixes: no leftover animal-job target
+	pcall(require(Services.CosmeticService).wear, player) -- vacation fixes: hats/trails back on after a new run
 end
 
 -- a real, finite number (NaN and infinity from a cheating client are refused)

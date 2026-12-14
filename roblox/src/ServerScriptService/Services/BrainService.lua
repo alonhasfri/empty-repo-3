@@ -694,6 +694,9 @@ function BrainService.startPath(player, path: string, comeback: boolean?)
 	-- Genius story chapters (geniusStory) are kept.
 	data.career = nil
 	data.genius = nil
+	-- vacation fixes: the death screen showed counts and moments from earlier runs (only "Do it again" reset them)
+	data.stats = { textsSkipped = 0, textsRead = 0, clickbaitClicked = 0, commentsPosted = 0, gatesFailed = 0 }
+	data.embarrassingMoments = {}
 	data.astroNotified = nil
 	data.worldsSmartest = nil
 	data.smartestTitle = nil -- vacation checks: walking through the other door after the smart ending used to block every later smart ending

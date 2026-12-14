@@ -459,11 +459,9 @@ Net.on("death_again", function(player)
 		return { ok = false }
 	end
 	if BrainService.hooks.onEnding then -- batch 4: the dumb ending's party, coins, trophy and Prestige
-		BrainService.hooks.onEnding(player, "chaos")
+		BrainService.hooks.onEnding(player, "chaos", 1.5) -- vacation fixes: party after the teleport, not during it
 	end
-	data.stats = { textsSkipped = 0, textsRead = 0, clickbaitClicked = 0, commentsPosted = 0, gatesFailed = 0 }
-	data.embarrassingMoments = {}
-	BrainService.startPath(player, "Lose")
+	BrainService.startPath(player, "Lose") -- (stats and embarrassing moments are reset in startPath now)
 	task.delay(1, function()
 		WorldService.teleport(player, "lose")
 	end)
@@ -476,7 +474,7 @@ Net.on("death_comeback", function(player)
 		return { ok = false }
 	end
 	if BrainService.hooks.onEnding then -- batch 4: same reward as playing again (and it counts as Prestige)
-		BrainService.hooks.onEnding(player, "chaos")
+		BrainService.hooks.onEnding(player, "chaos", 7) -- vacation fixes: party after the comeback scene, not under it
 	end
 	Net.send(player, "comebackCutscene", {})
 	BrainService.startPath(player, "Gain", true)
@@ -491,7 +489,7 @@ local lastSwitch = {} -- vacation fixes: [player] = os.clock() of the last path 
 
 Net.on("switch_path", function(player, d)
 	local data = DataService.get(player)
-	if not data or (d.path ~= "Lose" and d.path ~= "Gain") then
+	if not data or data.dead or (d.path ~= "Lose" and d.path ~= "Gain") then -- vacation fixes: not while dead
 		return { ok = false }
 	end
 	local now = os.clock() -- vacation fixes: switching had no cooldown (it stacked the first-minute bonus)
