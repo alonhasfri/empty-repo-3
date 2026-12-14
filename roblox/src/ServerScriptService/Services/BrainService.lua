@@ -689,6 +689,11 @@ function BrainService.startPath(player, path: string, comeback: boolean?)
 	data.runStart = os.time()
 	data.gatesPassed = {}
 	data.job = nil
+	-- vacation fixes: a new run starts its career and the Genius Crossroads fresh (the old career level carried
+	-- over: top title and +150% pay at once, and Genius opened at IQ ~0 on every later Gain run).
+	-- Genius story chapters (geniusStory) are kept.
+	data.career = nil
+	data.genius = nil
 	data.astroNotified = nil
 	data.worldsSmartest = nil
 	data.smartestTitle = nil -- vacation checks: walking through the other door after the smart ending used to block every later smart ending

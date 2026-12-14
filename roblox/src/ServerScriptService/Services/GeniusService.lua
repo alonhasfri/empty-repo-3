@@ -25,6 +25,9 @@ function GeniusService.isOpen(data): boolean
 	if not data or data.path ~= "Gain" or data.dead then
 		return false
 	end
+	if data.genius then
+		return true -- vacation fixes: once you picked a branch this run, a new job (back to level 1) doesn't lock it again
+	end
 	if typeof(data.career) == "table" and (data.career.level or 1) >= 4 then
 		return true
 	end

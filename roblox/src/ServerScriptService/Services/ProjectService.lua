@@ -551,6 +551,10 @@ Net.on("project_step", function(player)
 	if BrainService.blocked(player) then
 		return { ok = false, msg = BrainService.blocked(player) }
 	end
+	local okP, whyP = canDoProjects(player) -- vacation fixes: a project kept going after quitting Scientist / Prestige
+	if not okP then
+		return { ok = false, msg = whyP }
+	end
 	if testingNow[player] then -- vacation fixes: no new steps during the test-day countdown
 		return { ok = false, msg = "🚀 Test day is already counting down!" }
 	end

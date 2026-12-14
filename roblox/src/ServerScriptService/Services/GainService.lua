@@ -456,6 +456,12 @@ Net.on("job_take", function(player, d)
 	if not data or not job or not onGain(player) or not jobAvailable(data, job) then
 		return { ok = false, msg = "You can't take that job right now." }
 	end
+	if data.job ~= job.id then -- vacation fixes: a new job ends the old shift (you stayed clocked in at the old one)
+		local okL, LS = pcall(require, script.Parent.LifeService)
+		if okL and LS and LS.endShift then
+			LS.endShift(player)
+		end
+	end
 	data.job = job.id
 	local c = careerOf(data) -- a new job starts at the bottom of its ladder
 	-- 1.9.1 big ideas #7: a "first day at a new job" life event arrives a little after you take a job
