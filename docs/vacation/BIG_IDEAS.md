@@ -433,3 +433,18 @@ Ready-to-paste and ready-to-click material for the game page:
 - **Phone steps:** what to click in a phone browser for thumbnails, Events, Standout Games, the content rating, automatic translation and the Friend Referral banner. Each step is marked [YOU] or [CLAUDE].
 - **Week-1 numbers to watch:** Roblox publishes no official targets. A 2025 third-party report puts the typical day-1 return at 8-11% (aim for 12%+) and median daily playtime at about 17 minutes.
 - **Note:** the game has no Friend Referral code yet, so the referral banner must wait until design #3 is built.
+
+---
+
+# Round 4 (Dec 14, 2026)
+
+Ready-to-build designs for top ideas 6-9, in the same format as the first five (what the player sees, Config numbers, files, save fields, safety checks, Studio-testable build order):
+
+| # | Design | File | Key points |
+|---|---|---|---|
+| 6 | Brain Zoo | [8-brain-zoo.md](designs/8-brain-zoo.md) | 24 original critters in 6 families (pun names on real animals, no meme sound-alikes). Lose players befriend them, Gain players study them, and animals reveal the hidden ones. A phone book with ??? slots. The shiny chance is 2%, shown in the book. Never sold, no trading. **To decide:** whether friends see the same critters, and whether to keep the "every 25th find is shiny" rule, since it could push farming. |
+| 7 | Secret animal world | [9-secret-animal-world.md](designs/9-secret-animal-world.md) | 3 paw doors, 3 roof vents and 3 dirt mounds lead to a Worm Kingdom with 3 tap puzzles and a hidden throne. The server keeps humans out. Rewards are coins, badges and a free crown, never cells. Animals get faster (Buzz wait 6 s → 1.2 s, worms walk faster). **Big catch:** worms only exist right before the rock ending, so the design suggests letting dogs into the Kingdom hall. |
+| 8 | Opposites team up | [10-opposites-team-up.md](designs/10-opposites-team-up.md) | Two-pad doors (Castle Twin Hatch, Brain Tower Lookout, Bridge Vault). A jailbreak from the truant officer. A dog sniffer built on the existing adopt-a-dog consent. Helper characters for solo players, so nothing is locked when you're alone. Team-ups don't move the Server Brain meter. |
+| 9 | Moments made for sharing | [11-sharing-moments.md](designs/11-sharing-moments.md) | A Brain Card photo after big moments, using Roblox's newer screenshot API (the old one was deprecated in Jan 2026). Video recording is off by default. At endings, a gold statue appears for 10 minutes, never saved, so deleting a player's data leaves nothing behind. Sharing never gives rewards, and the Share button hides where Roblox doesn't allow sharing. |
+
+All 11 designs are listed in `docs/vacation/designs/`. A good build order is: the must-fix items from the rules check (#6) and Brainrot Rush (#1) first, then the first 3 minutes (#2), then the weekly Brain Storm (#5) and invites (#3), then everything else.
