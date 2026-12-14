@@ -13,6 +13,7 @@ Severity: **URGENT** = breaks the game, loses progress or lets cheaters farm; **
 | 2 | Dec 13 | Every server service: jobs/shifts/school/bank, brain cells + animals + Golden Brains, social/shops/homes/pets/quests/events/boards, castle/space/horror/machines/conversations/Life Pack/weather/genius. |
 | 3 | Dec 13 | Client (phone side): HUD + UI kit + ClientMain (layout maths at 844x390), PhoneOS + Stations (every screen vs its server handler), Tutorial / Conversation / Effects / BrainEnding / scenes, every other client module, and a whole-project remote-name cross-check (no mismatches). |
 | 4 | Dec 13 | Saves / DataStore (every store, lock, shutdown, boards), Config/Content consistency (2,457 references and 233 text formats checked by script), and a full review of every fix from runs 1-3. |
+| 5 | Dec 13-14 | Second pass, real player flows: the whole Lose path (every animal, death, Do it again, Come back smart, Prestige), the whole Gain path (jobs, promotions, Genius, space, IQ 200, Prestige), a new player's first 10 minutes, the Life Pack, and two players together. |
 
 ---
 
@@ -159,3 +160,35 @@ How: 4 read-only reviewers in parallel + my own checks; selene (with a Roblox gl
 | AdminService shutdown commands | Save twice per player during shutdown (harmless now). | small | — |
 | LowGraphics.lua | My run-1 change skips everything under the camera in Low detail (also Vs stage / Konami effects, which then aren't dimmed). | small | Use a weak-key table for `saved` instead. |
 | CLAUDE.md | Still says Roblox 1.7; the game is 1.9.8. | doc | Update when you're back (I don't edit it from here). |
+
+---
+
+## Run 5 (Dec 13-14): second pass, following real players
+
+(Paused ~3 hours by the usage limit.) 3 reviewers each followed one player through the code from joining to the end.
+
+### Fixed (4 commits)
+| # | Where | What broke for the player | Severity |
+|---|---|---|---|
+| 1 | Client/Hud.lua `wantDoors` | **Life Pack babies and little kids were trapped in the 3D door scene** (no HUD, no controls): the server refuses doors under age 8, and the scene reopened after every refusal, for ~16 minutes and on every rejoin. The paid Life Pack was unplayable at the start. | URGENT |
+| 2 | BrainService.lua `startPath` | Your career level carried over into every new run (Scientist level 4 at once after Prestige: top title, +150% pay), and the Genius Crossroads opened at IQ ~0 on every later Gain run (even "come back smart" from 1 cell). A new run now starts its career and Genius choice fresh; Genius story chapters are kept. | normal |
+| 3 | GeniusService.lua `isOpen` | Changing to a better job (back to level 1) locked the Genius branch you had already picked until IQ 140. | normal |
+| 4 | GainService.lua `job_take` | Taking a new job while clocked in kept the old shift ("Already clocked in", wages without clock-in, lost bonus). | small |
+| 5 | ProjectService.lua `project_step` | An unfinished project could be continued after quitting Scientist, or on the Lose path after Prestige (gaining cells the wrong way, inventing for the whole server). | small |
+| 6 | Main.server.lua `onPathReset` | Hats and trails missing after "Do it again" or switching path as an animal (until a respawn); a leftover animal-job target stayed in town and still paid as a human. | normal |
+| 7 | LoseService.lua `death_again` / `death_comeback` | The chaos-ending party played under the comeback scene / during the teleport. Now 1.5 s / 7 s later. | normal |
+| 8 | BrainService.lua `startPath` | The death screen showed clickbait/skip counts and embarrassing moments from earlier runs. Reset for every new run now. | small |
+| 9 | LoseService.lua `switch_path` | Refused while dead (cheat-only path that skipped the ending). | small |
+| 10 | LifeStageService.lua `applyBody` | Animals inside a Life Pack life still grew back to human size on respawn (run 2's fix only covered players outside a life). | normal |
+| 11 | Main.server.lua (rejoin position) | Leaving from inside a home (homes are deleted when the owner leaves) put you in the empty sky on rejoin: you fell to your death ("Fell over for no reason" on Lose). Now also needs ground below. | normal |
+| 12 | AdoptService.lua loop | An owner who turned into an animal kept their pet; a pet that became the dead Rock stayed adopted and kept getting treat coins. | small |
+
+### Written up only
+| Where | What happens | Severity | Suggested |
+|---|---|---|---|
+| Main.server.lua:121 `stationProblem`, FunService.lua:46 | Life Pack babies/kids have no path, so Kindergarten, daycare, toy store and party all say "Pick a path first": the places made for them are closed to them. | normal | Let those stations through when `data.life.on`, with a small no-path reward. |
+| ClientMain.client.lua:191-206 | A brand-new player's intro flyover and the 3D door scene start together and fight over the camera. | normal | Hold the door scene until the intro ends (check in Studio). |
+| AnimalLifeService.lua:61-84 | On the Lose path, the animal menu's main activity (animal jobs) climbs you back UP a form and cheers it, against the Lose goal. | normal (design) | Lose path: coins only, or point the climb bar down. |
+| AdoptService.lua:118-128, SocialService exp_answer | A second adopt/experiment request replaces the first; answering the first then silently does nothing. Old pop-ups (30 s+) also fail silently. Adopt prompt shows over a dead Rock. | small | Match the asker; "That question expired" message; skip dead. |
+| Client/Guide.lua:125-138 | "What do I do now?" never points at a better job, the Lab, the Launch Pad at IQ 160 or the Genius app; comeback players under IQ 75 are told to read even though Janitor/Sweeper are open. | small | Add those steps. |
+| GainService.lua `eureka` | Once every gadget is invented, Eureka only gives coins (a machine card is never offered). | small | — |
